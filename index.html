@@ -1,0 +1,1254 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Mes générateurs — CLIS Pouembout</title>
+<style>
+  :root {
+    --bleu: #1d4e89;
+    --bleu-clair: #d6e4f0;
+    --jaune: #f4c430;
+    --vert: #4caf50;
+    --violet: #7e57c2;
+    --orange: #f57c00;
+    --gris: #555;
+    --gris-clair: #f5f7fa;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; height: 100%; }
+  body {
+    font-family: 'Verdana', 'Arial', sans-serif;
+    background: var(--gris-clair);
+    color: #222;
+    overflow: hidden;
+  }
+
+  /* ====== VUE MENU (page d'accueil) ====== */
+  #vue-menu {
+    height: 100vh;
+    overflow-y: auto;
+    padding: 40px 30px;
+  }
+  .menu-header {
+    text-align: center;
+    margin-bottom: 30px;
+  }
+  .menu-header h1 {
+    color: var(--bleu);
+    font-size: 32px;
+    margin: 0 0 8px 0;
+    letter-spacing: 0.5px;
+  }
+  .menu-header .sous-titre {
+    color: var(--gris);
+    font-size: 16px;
+    font-style: italic;
+  }
+  .menu-header .deco {
+    width: 100px; height: 4px;
+    background: var(--jaune);
+    border-radius: 2px;
+    margin: 14px auto;
+  }
+  /* ====== BANDEAU QUESTIONNAIRE HEBDO ====== */
+  #notif-hebdo {
+    margin: 0 0 24px 0;
+    border-radius: 12px;
+    padding: 14px 20px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    font-size: 15px;
+    font-weight: bold;
+    cursor: pointer;
+    transition: transform .15s, box-shadow .15s;
+    box-shadow: 0 2px 8px rgba(0,0,0,.1);
+  }
+  #notif-hebdo:hover { transform: translateY(-2px); box-shadow: 0 4px 14px rgba(0,0,0,.15); }
+  #notif-hebdo.a-remplir { background: #fff3e0; border-left: 6px solid #f57c00; color: #e65100; }
+  #notif-hebdo.rempli    { background: #e8f5e9; border-left: 6px solid #4caf50; color: #2e7d32; }
+  #notif-hebdo.cache     { display: none; }
+  #notif-hebdo .notif-icone { font-size: 26px; flex-shrink: 0; }
+  #notif-hebdo .notif-texte { flex: 1; }
+  #notif-hebdo .notif-texte small { font-weight:normal; font-size:12px; display:block; opacity:.75; margin-top:2px; }
+  #notif-hebdo .notif-btn {
+    background: #f57c00; color: white; border: none; border-radius: 8px;
+    padding: 7px 16px; font-size: 13px; font-weight: bold; cursor: pointer;
+    font-family: inherit; white-space: nowrap;
+  }
+  #notif-hebdo.rempli .notif-btn { background: #4caf50; }
+
+  .grille-modules {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 22px;
+    max-width: 1200px;
+    margin: 0 auto;
+  }
+  .carte-module {
+    background: white;
+    border-radius: 12px;
+    padding: 24px 22px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+    cursor: pointer;
+    transition: transform 0.15s, box-shadow 0.15s;
+    border-top: 5px solid var(--bleu);
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    min-height: 180px;
+  }
+  .carte-module:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 6px 16px rgba(0,0,0,0.12);
+  }
+  .carte-module.bleu    { border-top-color: var(--bleu); }
+  .carte-module.vert    { border-top-color: var(--vert); }
+  .carte-module.violet  { border-top-color: var(--violet); }
+  .carte-module.orange  { border-top-color: var(--orange); }
+  .carte-module h2 {
+    margin: 0;
+    font-size: 19px;
+    color: var(--bleu);
+  }
+  .carte-module .description {
+    color: var(--gris);
+    font-size: 14px;
+    line-height: 1.5;
+    flex: 1;
+  }
+  .carte-module .tag {
+    align-self: flex-start;
+    background: var(--bleu-clair);
+    color: var(--bleu);
+    padding: 3px 10px;
+    border-radius: 12px;
+    font-size: 11px;
+    font-weight: bold;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+  .carte-module.indispo {
+    opacity: 0.55;
+    cursor: not-allowed;
+    background: #fafafa;
+  }
+  .carte-module.indispo:hover {
+    transform: none;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+  }
+  .carte-module.indispo .tag {
+    background: #eee;
+    color: #999;
+  }
+
+  .menu-footer {
+    text-align: center;
+    margin-top: 40px;
+    color: var(--gris);
+    font-size: 12px;
+  }
+
+  /* ====== BOUTON AJOUTER ====== */
+  .btn-ajouter {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0 auto 30px auto;
+    background: var(--bleu);
+    color: white;
+    border: none;
+    padding: 10px 22px;
+    border-radius: 8px;
+    font-size: 15px;
+    font-weight: bold;
+    cursor: pointer;
+    transition: background 0.15s;
+  }
+  .btn-ajouter:hover { background: #163a6b; }
+  .btn-ajouter-wrap { text-align: center; margin-bottom: 10px; }
+
+  /* ====== MODAL ====== */
+  .modal-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.45);
+    z-index: 100;
+    align-items: center;
+    justify-content: center;
+  }
+  .modal-overlay.actif { display: flex; }
+  .modal {
+    background: white;
+    border-radius: 14px;
+    padding: 30px 28px;
+    width: 420px;
+    max-width: 95vw;
+    box-shadow: 0 8px 32px rgba(0,0,0,0.18);
+  }
+  .modal h3 {
+    margin: 0 0 20px 0;
+    color: var(--bleu);
+    font-size: 20px;
+  }
+  .modal label {
+    display: block;
+    font-size: 13px;
+    font-weight: bold;
+    color: var(--gris);
+    margin-bottom: 4px;
+    margin-top: 14px;
+  }
+  .modal input, .modal textarea, .modal select {
+    width: 100%;
+    padding: 8px 10px;
+    border: 1.5px solid #ddd;
+    border-radius: 6px;
+    font-size: 14px;
+    font-family: inherit;
+    transition: border-color 0.15s;
+  }
+  .modal input:focus, .modal textarea:focus, .modal select:focus {
+    outline: none;
+    border-color: var(--bleu);
+  }
+  .modal textarea { height: 70px; resize: vertical; }
+  .modal-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+    margin-top: 22px;
+  }
+  .btn-annuler {
+    background: #eee;
+    border: none;
+    padding: 8px 18px;
+    border-radius: 6px;
+    font-size: 14px;
+    cursor: pointer;
+  }
+  .btn-valider {
+    background: var(--bleu);
+    color: white;
+    border: none;
+    padding: 8px 20px;
+    border-radius: 6px;
+    font-size: 14px;
+    font-weight: bold;
+    cursor: pointer;
+  }
+  .btn-valider:hover { background: #163a6b; }
+
+  /* ====== BOUTONS sur carte ====== */
+  .carte-module { position: relative; }
+  .carte-actions {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    display: flex;
+    gap: 4px;
+    opacity: 0;
+    transition: opacity 0.15s;
+  }
+  .carte-module:hover .carte-actions { opacity: 1; }
+  .carte-actions button {
+    background: white;
+    border: 1.5px solid #ddd;
+    border-radius: 5px;
+    width: 26px;
+    height: 26px;
+    font-size: 13px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    line-height: 1;
+  }
+  .carte-actions .btn-edit:hover  { border-color: var(--bleu); color: var(--bleu); }
+  .carte-actions .btn-suppr:hover { border-color: #e53935; color: #e53935; }
+
+  /* ====== VUE MODULE (iframe) ====== */
+  #vue-module {
+    display: none;
+    height: 100vh;
+    flex-direction: column;
+  }
+  #vue-module.actif { display: flex; }
+
+  .barre-module {
+    background: var(--bleu);
+    color: white;
+    padding: 10px 18px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.15);
+    z-index: 10;
+  }
+  .barre-module .titre-actif {
+    font-weight: bold;
+    font-size: 15px;
+    flex: 1;
+  }
+  .barre-module button {
+    background: var(--jaune);
+    color: #222;
+    border: none;
+    padding: 7px 14px;
+    border-radius: 4px;
+    font-weight: bold;
+    cursor: pointer;
+    font-size: 13px;
+  }
+  .barre-module button:hover { filter: brightness(0.92); }
+
+  #frame-module {
+    flex: 1;
+    width: 100%;
+    border: none;
+    background: white;
+  }
+
+  /* ====== SETTINGS ====== */
+  .btn-settings {
+    position: fixed;
+    bottom: 22px;
+    right: 22px;
+    background: var(--bleu);
+    color: white;
+    border: none;
+    width: 46px;
+    height: 46px;
+    border-radius: 50%;
+    font-size: 20px;
+    cursor: pointer;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.22);
+    z-index: 50;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: background 0.15s;
+  }
+  .btn-settings:hover { background: #163a6b; }
+  .api-badge {
+    font-size: 11px;
+    font-weight: bold;
+    padding: 2px 8px;
+    border-radius: 10px;
+    background: #e8f4e8;
+    color: #2e7d32;
+    margin-left: 8px;
+  }
+  .api-badge.grok { background: #e8e8e8; color: #222; }
+  #grok-section { margin-top: 4px; }
+  #grok-status { font-size: 12px; color: #555; margin-top: 6px; min-height: 18px; font-style: italic; }
+  .btn-autotest {
+    width: 100%;
+    margin-top: 8px;
+    background: #222;
+    color: white;
+    border: none;
+    padding: 9px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-weight: bold;
+    font-size: 13px;
+    font-family: inherit;
+  }
+  .btn-autotest:hover { background: #444; }
+  .provider-btns { display: flex; gap: 10px; margin: 6px 0 10px 0; flex-wrap: wrap; }
+  .provider-btns button {
+    flex: 1;
+    padding: 9px;
+    border-radius: 6px;
+    font-weight: bold;
+    font-size: 14px;
+    cursor: pointer;
+    font-family: inherit;
+    transition: all 0.15s;
+    min-width: 80px;
+  }
+  /* ====== BOUTON PDFs ====== */
+  .btn-pdfs {
+    position: fixed;
+    bottom: 22px;
+    left: 22px;
+    background: #7e57c2;
+    color: white;
+    border: none;
+    padding: 10px 18px;
+    border-radius: 10px;
+    font-size: 14px;
+    font-weight: bold;
+    cursor: pointer;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.22);
+    z-index: 50;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    transition: background 0.15s;
+  }
+  .btn-pdfs:hover { background: #5e35b1; }
+
+  /* ====== BOUTON SYNC & CLEAN ====== */
+  .btn-sync {
+    position: fixed;
+    bottom: 118px;
+    left: 22px;
+    background: #2e7d32;
+    color: white;
+    border: none;
+    padding: 10px 18px;
+    border-radius: 10px;
+    font-size: 14px;
+    font-weight: bold;
+    cursor: pointer;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.22);
+    z-index: 50;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    transition: background 0.15s;
+  }
+  .btn-sync:hover { background: #1b5e20; }
+  .sync-commande {
+    background: #f1f8e9;
+    border: 2px solid #4caf50;
+    border-radius: 8px;
+    padding: 12px 16px;
+    font-family: monospace;
+    font-size: 15px;
+    margin: 10px 0;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    color: #1b5e20;
+    transition: background 0.15s;
+  }
+  .sync-commande:hover { background: #dcedc8; }
+  .sync-step {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 10px 0;
+    border-bottom: 1px solid #eee;
+  }
+  .sync-step:last-child { border-bottom: none; }
+  .sync-num {
+    background: var(--bleu);
+    color: white;
+    border-radius: 50%;
+    width: 24px;
+    height: 24px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 12px;
+    font-weight: bold;
+    flex-shrink: 0;
+    margin-top: 2px;
+  }
+  .sync-todo-urgents {
+    background: #fff3e0;
+    border-left: 4px solid #f57c00;
+    border-radius: 6px;
+    padding: 10px 14px;
+    margin: 12px 0;
+    font-size: 13px;
+    line-height: 1.8;
+    white-space: pre-wrap;
+    max-height: 200px;
+    overflow-y: auto;
+    color: #333;
+  }
+  .sync-ok { color: #2e7d32; font-weight: bold; }
+
+  /* ====== BOUTON NETTOYAGE ====== */
+  .btn-nettoyage {
+    position: fixed;
+    bottom: 70px;
+    left: 22px;
+    background: #c62828;
+    color: white;
+    border: none;
+    padding: 10px 18px;
+    border-radius: 10px;
+    font-size: 14px;
+    font-weight: bold;
+    cursor: pointer;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.22);
+    z-index: 50;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    transition: background 0.15s;
+  }
+  .btn-nettoyage:hover { background: #b71c1c; }
+
+  /* ====== MODAL NETTOYAGE ====== */
+  .nettoyage-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 9px 0;
+    border-bottom: 1px solid #f0f0f0;
+  }
+  .nettoyage-item:last-child { border-bottom: none; }
+  .nettoyage-item input[type="checkbox"] {
+    width: 18px; height: 18px; flex-shrink: 0; cursor: pointer;
+  }
+  .nettoyage-item label {
+    flex: 1;
+    font-size: 13px;
+    color: #333;
+    margin: 0;
+    font-weight: normal;
+    line-height: 1.4;
+    cursor: pointer;
+  }
+  .nettoyage-item label.fait {
+    text-decoration: line-through;
+    color: #aaa;
+  }
+  .nettoyage-item .btn-ouvrir {
+    background: var(--bleu);
+    color: white;
+    border: none;
+    padding: 5px 11px;
+    border-radius: 5px;
+    font-size: 12px;
+    cursor: pointer;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  .nettoyage-item .btn-ouvrir:hover { background: #163a6b; }
+  .nettoyage-note {
+    font-size: 12px;
+    color: #888;
+    margin-top: 12px;
+    font-style: italic;
+    line-height: 1.5;
+  }
+</style>
+</head>
+<body>
+
+<!-- ======= VUE MENU ======= -->
+<div id="vue-menu">
+  <div class="menu-header">
+    <h1>Mes générateurs</h1>
+    <div class="deco"></div>
+    <div class="sous-titre">CLIS Pouembout — Nouvelle-Calédonie</div>
+  </div>
+
+  <div id="notif-hebdo" class="cache" onclick="ouvrirNotifQuestionnaire()">
+    <span class="notif-icone">📋</span>
+    <span class="notif-texte">
+      <span id="notif-titre">Questionnaire hebdo</span>
+      <small id="notif-detail"></small>
+    </span>
+    <button class="notif-btn" id="notif-btn-txt">Ouvrir</button>
+  </div>
+
+  <div class="btn-ajouter-wrap">
+    <button class="btn-ajouter" onclick="ouvrirModal()">＋ Ajouter un module</button>
+  </div>
+
+  <div class="grille-modules" id="grille"></div>
+
+  <div class="menu-footer">
+    Modules fixes définis dans <code>MODULES</code> · Modules ajoutés via le bouton sauvegardés dans le navigateur.
+  </div>
+</div>
+
+<!-- ======= MODAL AJOUT MODULE ======= -->
+<div class="modal-overlay" id="modal-overlay">
+  <div class="modal">
+    <h3 id="modal-titre">＋ Ajouter un module</h3>
+    <!-- état interne : 'add' | 'edit-fixed:{idx}' | 'edit-custom:{idx}' -->
+    <input type="hidden" id="m-mode" value="add">
+
+    <label for="m-titre">Titre</label>
+    <input id="m-titre" type="text" placeholder="Ex : Calcul mental" maxlength="60">
+
+    <label for="m-desc">Description</label>
+    <textarea id="m-desc" placeholder="Courte description du générateur…"></textarea>
+
+    <label for="m-fichier">Fichier HTML (dans le même dossier)</label>
+    <input id="m-fichier" type="text" placeholder="Ex : calcul-mental.html">
+
+    <label for="m-tag">Étiquette</label>
+    <input id="m-tag" type="text" placeholder="Maths, Français, Lecture…" value="Maths">
+
+    <label for="m-couleur">Couleur de la carte</label>
+    <select id="m-couleur">
+      <option value="bleu">Bleu</option>
+      <option value="vert">Vert</option>
+      <option value="violet">Violet</option>
+      <option value="orange">Orange</option>
+    </select>
+
+    <div class="modal-actions">
+      <button class="btn-annuler" onclick="fermerModal()">Annuler</button>
+      <button class="btn-valider" id="modal-btn-valider" onclick="sauvegarderModal()">Ajouter</button>
+    </div>
+  </div>
+</div>
+
+<!-- ======= BOUTON SYNC & CLEAN ======= -->
+<button class="btn-sync" onclick="ouvrirSync()" title="Pointage matin — nettoyage, agenda, todos">🔄 Pointage</button>
+
+<!-- ======= MODAL SYNC & CLEAN ======= -->
+<div class="modal-overlay" id="sync-overlay" style="display:none">
+  <div class="modal" style="max-width:600px">
+    <h3>🔄 Pointage & Nettoyage</h3>
+    <p style="font-size:13px;color:#555;margin:0 0 14px 0">Une seule commande dans Cowork pour tout faire : agenda, inbox, todos, tâches cochées.</p>
+
+    <div class="sync-step">
+      <div class="sync-num">1</div>
+      <div>
+        <strong>Ouvre Cowork</strong><br>
+        <span style="font-size:13px;color:#555">Lance une nouvelle session Cowork (ou reprends la session en cours).</span>
+      </div>
+    </div>
+
+    <div class="sync-step">
+      <div class="sync-num">2</div>
+      <div>
+        <strong>Envoie cette commande</strong> (clique pour copier) :<br>
+        <div class="sync-commande" onclick="copierCommande(this)" title="Cliquer pour copier">
+          <span>Pointage matin</span>
+          <span style="font-size:12px;opacity:0.6">📋 copier</span>
+        </div>
+        <span style="font-size:12px;color:#888">Claude fera : agenda Google Calendar → inbox → todos → tâches passées cochées automatiquement.</span>
+      </div>
+    </div>
+
+    <div class="sync-step">
+      <div class="sync-num">3</div>
+      <div>
+        <strong>Résumé de la journée</strong><br>
+        <span style="font-size:13px;color:#555">Pour intégrer ton résumé de journée, dépose le fichier dans l'Inbox Obsidian — il sera traité automatiquement au prochain pointage.</span>
+      </div>
+    </div>
+
+    <div style="margin-top:16px">
+      <strong style="font-size:13px">📌 Tâches urgentes (depuis Todo.md)</strong>
+      <div class="sync-todo-urgents" id="sync-todos">Chargement…</div>
+    </div>
+
+    <div class="modal-actions" style="margin-top:16px">
+      <button class="btn-annuler" onclick="fermerSync()">Fermer</button>
+    </div>
+  </div>
+</div>
+
+<!-- ======= BOUTON NETTOYAGE ======= -->
+<button class="btn-nettoyage" onclick="ouvrirNettoyage()" title="Fichiers à supprimer dans Obsidian">🗑️ Nettoyage</button>
+
+<!-- ======= MODAL NETTOYAGE ======= -->
+<div class="modal-overlay" id="nettoyage-overlay">
+  <div class="modal" style="max-width:580px">
+    <h3>🗑️ Nettoyage du vault</h3>
+    <p style="font-size:13px;color:#555;margin:0 0 14px 0">Fichiers doublons à supprimer dans Obsidian (clic droit → Supprimer). Coche au fur et à mesure.</p>
+    <div id="nettoyage-liste"></div>
+    <div class="nettoyage-note">
+      ⚠️ Les 371 fichiers système (<code>desktop.ini</code>, <code>._*</code>, <code>.DS_Store</code>) dans <code>Ecole/</code> se suppriment via Windows Explorer (Affichage → Éléments masqués).
+    </div>
+    <div class="modal-actions">
+      <button class="btn-annuler" onclick="fermerNettoyage()">Fermer</button>
+      <button class="btn-valider" style="background:#c62828" onclick="resetNettoyage()">↺ Tout décocher</button>
+    </div>
+  </div>
+</div>
+
+<!-- ======= BOUTON PDFs ======= -->
+<button class="btn-pdfs" onclick="ouvrirDossierPDFs()" title="Accéder au dossier PDFs">📄 Mes PDFs</button>
+
+<!-- ======= BOUTON SETTINGS ======= -->
+<button class="btn-settings" onclick="ouvrirSettings()" title="Paramètres API">⚙</button>
+
+<!-- ======= MODAL SETTINGS ======= -->
+<div class="modal-overlay" id="settings-overlay">
+  <div class="modal">
+    <h3>⚙ Paramètres API</h3>
+    <label>Fournisseur IA</label>
+    <div class="provider-btns">
+      <button id="sbtn-claude" onclick="selectProvider('claude')">Claude</button>
+      <button id="sbtn-grok"   onclick="selectProvider('grok')">🤖 Grok (xAI)</button>
+      <button id="sbtn-or"     onclick="selectProvider('openrouter')">OpenRouter (gratuit)</button>
+    </div>
+    <div id="grok-section" style="display:none">
+      <label for="s-grok-key">Clé xAI <small style="font-weight:normal;color:#888">(api.x.ai)</small></label>
+      <input id="s-grok-key" type="password" placeholder="xai-...">
+      <label for="s-grok-model" style="margin-top:8px">Modèle</label>
+      <select id="s-grok-model">
+        <option value="grok-3-mini">grok-3-mini (rapide, économique)</option>
+        <option value="grok-3">grok-3 (puissant)</option>
+      </select>
+      <button class="btn-autotest" style="margin-top:10px" onclick="testerCleGrok()">🔌 Tester Grok</button>
+      <div id="grok-test-status" style="font-size:12px;margin-top:6px;min-height:18px;font-style:italic;color:#555"></div>
+    </div>
+    <div id="or-section" style="display:none">
+      <label for="s-or-key">Clé OpenRouter <small style="font-weight:normal;color:#888">(openrouter.ai)</small></label>
+      <input id="s-or-key" type="password" placeholder="sk-or-...">
+      <label for="s-di-key" style="margin-top:10px">Clé DeepInfra <small style="font-weight:normal;color:#888">optionnel, payant – backup si OR saturé</small></label>
+      <input id="s-di-key" type="password" placeholder="...">
+      <div style="font-size:11px;color:#888;margin-top:6px;margin-bottom:8px">Cascade : Gemini → Llama → DeepSeek → Mistral → DeepInfra</div>
+      <button class="btn-autotest" onclick="testerCleOR()">🔌 Tester la connexion</button>
+      <div id="or-test-status" style="font-size:12px;margin-top:6px;min-height:18px;font-style:italic;color:#555"></div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn-annuler" onclick="fermerSettings()">Annuler</button>
+      <button class="btn-valider" onclick="sauvegarderSettings()">Sauvegarder</button>
+    </div>
+  </div>
+</div>
+
+<!-- ======= VUE MODULE (iframe) ======= -->
+<div id="vue-module">
+  <div class="barre-module">
+    <button onclick="retourMenu()">← Retour au menu</button>
+    <div class="titre-actif" id="titre-actif"></div>
+  </div>
+  <iframe id="frame-module" src=""></iframe>
+</div>
+
+<script>
+/* ============ LISTE DES MODULES ============
+   Pour ajouter un nouveau générateur :
+   1. Crée un fichier .html à côté de celui-ci
+   2. Ajoute une entrée ci-dessous avec son nom, sa description et le chemin
+*/
+const MODULES = [
+  {
+    titre: "Résolution de problèmes",
+    description: "Génère des fiches de problèmes mathématiques (additif, multiplicatif) avec progression de difficulté, contexte calédonien et page de garde MHM.",
+    fichier: "generateur_problemes.html",
+    couleur: "bleu",
+    tag: "Maths",
+    dispo: true
+  },
+  {
+    titre: "Calcul mental",
+    description: "Calcul simple, nombre manquant, vrai/faux, série éclair. 4 niveaux (jusqu'à 10 / 20 / dizaines / 100). Mode livret avec cycles de types mixables.",
+    fichier: "generateur-calcul-mental.html",
+    couleur: "vert",
+    tag: "Maths",
+    dispo: true
+  },
+  {
+    titre: "Calcul mental v2",
+    description: "Version enrichie : calcul horizontal, nombre manquant, calcul posé, constellations de dés, droite numérique. Mode livret configurable par type.",
+    fichier: "generateur-calcul-v2.html",
+    couleur: "vert",
+    tag: "Maths",
+    dispo: true
+  },
+  {
+    titre: "Mesures & tracés",
+    description: "Mesurer des segments avec une règle, tracer des segments de longueur donnée, reproduire des figures sur quadrillé. Impression à 100% pour exactitude.",
+    fichier: "generateur-mesures.html",
+    couleur: "bleu",
+    tag: "Géométrie",
+    dispo: true
+  },
+  {
+    titre: "Lecture / phonologie",
+    description: "Génère des fiches de lecture avec syllabes, mots et phrases adaptés (sons étudiés, niveau de difficulté).",
+    fichier: "",
+    couleur: "violet",
+    tag: "Français",
+    dispo: false
+  },
+  {
+    titre: "Conjugaison",
+    description: "Tableaux de conjugaison à compléter, par temps et par groupe de verbes.",
+    fichier: "",
+    couleur: "orange",
+    tag: "Français",
+    dispo: false
+  },
+  {
+    titre: "Ordre alphabétique",
+    description: "Ranger des mots par 1ère, 2ème ou 3ème lettre. 3 types d'exercices : ranger, entourer 1er/dernier, compléter la suite. 6 thèmes de mots.",
+    fichier: "generateur-ordre-alpha.html",
+    couleur: "violet",
+    tag: "Français",
+    dispo: true
+  },
+  {
+    titre: "📋 Questionnaire hebdo",
+    description: "Observations hebdomadaires par élève (5 min/élève). Suivi des acquisitions sur l'échelle 1-5. Sauvegarde automatique dans le vault (Resources/Questionnaires/).",
+    fichier: "questionnaire_hebdo.html",
+    couleur: "orange",
+    tag: "Organisation",
+    dispo: true
+  },
+  {
+    titre: "📊 Dashboard — Second Cerveau",
+    description: "Vue d'ensemble : deadlines (LSU, sorties), projets actifs, todos urgents, élèves en un coup d'œil. Mis à jour automatiquement par Claude en fin de session.",
+    fichier: "dashboard.html",
+    couleur: "bleu",
+    tag: "Organisation",
+    dispo: true
+  },
+  {
+    titre: "📖 Guide — Comment s'en servir",
+    description: "Architecture du second cerveau, workflows quotidiens (matin / cours / Claude / soir), aide-mémoire et état du système. À consulter quand c'est flou.",
+    fichier: "guide-workflows.html",
+    couleur: "orange",
+    tag: "Organisation",
+    dispo: true
+  }
+];
+
+/* ============ STORAGE ============ */
+function chargerCustom() {
+  try { return JSON.parse(localStorage.getItem('modules_custom') || '[]'); }
+  catch(e) { return []; }
+}
+function sauvegarderCustom(l) { localStorage.setItem('modules_custom', JSON.stringify(l)); }
+
+function chargerOverrides() {
+  try { return JSON.parse(localStorage.getItem('modules_overrides') || '{}'); }
+  catch(e) { return {}; }
+}
+function sauvegarderOverrides(o) { localStorage.setItem('modules_overrides', JSON.stringify(o)); }
+
+/* ============ RENDU DU MENU ============ */
+function rendreMenu() {
+  const grille    = document.getElementById('grille');
+  const custom    = chargerCustom();
+  const overrides = chargerOverrides();
+
+  // Modules fixes (avec éventuels overrides)
+  const fixes = MODULES.map((m, i) => ({
+    ...m,
+    ...(overrides[i] || {}),
+    _type: 'fixed', _idx: i
+  }));
+  // Modules custom
+  const persos = custom.map((m, i) => ({
+    ...m, dispo: true, _type: 'custom', _idx: i
+  }));
+
+  grille.innerHTML = [...fixes, ...persos].map(m => {
+    const indispo = m.dispo ? '' : ' indispo';
+    const tag     = m.dispo ? m.tag : 'Bientôt';
+    const action  = m.dispo ? `onclick="ouvrirModule('${m.fichier}', \`${m.titre.replace(/`/g,'\\`')}\`)"` : '';
+
+    const btnEdit  = `<button class="btn-edit"  title="Modifier" onclick="event.stopPropagation();editerModule('${m._type}',${m._idx})">✏</button>`;
+    const btnSuppr = m._type === 'custom'
+      ? `<button class="btn-suppr" title="Supprimer" onclick="event.stopPropagation();supprimerCustom(${m._idx})">✕</button>`
+      : '';
+
+    return `
+      <div class="carte-module ${m.couleur}${indispo}" ${action}>
+        <div class="carte-actions">${btnEdit}${btnSuppr}</div>
+        <span class="tag">${tag}</span>
+        <h2>${m.titre}</h2>
+        <div class="description">${m.description}</div>
+      </div>`;
+  }).join('');
+}
+
+function supprimerCustom(idx) {
+  if (!confirm('Supprimer ce module du menu ?')) return;
+  const l = chargerCustom(); l.splice(idx, 1); sauvegarderCustom(l); rendreMenu();
+}
+
+/* ============ MODAL ============ */
+function remplirModal(m) {
+  document.getElementById('m-titre').value   = m.titre || '';
+  document.getElementById('m-desc').value    = m.description || '';
+  document.getElementById('m-fichier').value = m.fichier || '';
+  document.getElementById('m-tag').value     = m.tag || 'Maths';
+  document.getElementById('m-couleur').value = m.couleur || 'bleu';
+}
+function resetModal() {
+  remplirModal({ tag: 'Maths', couleur: 'bleu' });
+  document.getElementById('m-mode').value = 'add';
+  document.getElementById('modal-titre').textContent = '＋ Ajouter un module';
+  document.getElementById('modal-btn-valider').textContent = 'Ajouter';
+  document.getElementById('m-fichier').disabled = false;
+}
+
+function ouvrirModal() {
+  resetModal();
+  document.getElementById('modal-overlay').classList.add('actif');
+  document.getElementById('m-titre').focus();
+}
+
+function editerModule(type, idx) {
+  let m;
+  if (type === 'fixed') {
+    const overrides = chargerOverrides();
+    m = { ...MODULES[idx], ...(overrides[idx] || {}) };
+  } else {
+    m = chargerCustom()[idx];
+  }
+  remplirModal(m);
+  document.getElementById('m-mode').value = `edit-${type}:${idx}`;
+  document.getElementById('modal-titre').textContent = '✏ Modifier le module';
+  document.getElementById('modal-btn-valider').textContent = 'Enregistrer';
+  // Pour les modules fixes, le fichier source est fixe
+  document.getElementById('m-fichier').disabled = (type === 'fixed');
+  document.getElementById('modal-overlay').classList.add('actif');
+  document.getElementById('m-titre').focus();
+}
+
+function fermerModal() {
+  document.getElementById('modal-overlay').classList.remove('actif');
+}
+document.getElementById('modal-overlay').addEventListener('click', function(e) {
+  if (e.target === this) fermerModal();
+});
+
+function sauvegarderModal() {
+  const titre   = document.getElementById('m-titre').value.trim();
+  const desc    = document.getElementById('m-desc').value.trim();
+  const fichier = document.getElementById('m-fichier').value.trim();
+  const tag     = document.getElementById('m-tag').value.trim() || 'Perso';
+  const couleur = document.getElementById('m-couleur').value;
+  const mode    = document.getElementById('m-mode').value;
+
+  if (!titre) { alert('Le titre est obligatoire.'); return; }
+
+  if (mode === 'add') {
+    if (!fichier) { alert('Le nom de fichier est obligatoire.'); return; }
+    const l = chargerCustom();
+    l.push({ titre, description: desc, fichier, tag, couleur });
+    sauvegarderCustom(l);
+
+  } else {
+    const [editType, idxStr] = mode.replace('edit-', '').split(':');
+    const idx = parseInt(idxStr);
+
+    if (editType === 'fixed') {
+      const o = chargerOverrides();
+      o[idx] = { titre, description: desc, tag, couleur };
+      sauvegarderOverrides(o);
+    } else {
+      const l = chargerCustom();
+      l[idx] = { ...l[idx], titre, description: desc, fichier, tag, couleur };
+      sauvegarderCustom(l);
+    }
+  }
+
+  fermerModal();
+  resetModal();
+  rendreMenu();
+}
+
+/* ============ NAVIGATION ============ */
+function ouvrirModule(fichier, titre) {
+  const cfg = chargerApiConfig();
+  let url = fichier;
+  if (cfg && cfg.provider === 'openrouter' && cfg.key) {
+    url += (fichier.includes('?') ? '&' : '?') + 'orkey=' + encodeURIComponent(cfg.key);
+    if (cfg.dikey) url += '&dikey=' + encodeURIComponent(cfg.dikey);
+  }
+  document.getElementById('frame-module').src = url;
+  document.getElementById('titre-actif').textContent = titre;
+  document.getElementById('vue-menu').style.display = 'none';
+  document.getElementById('vue-module').classList.add('actif');
+}
+
+function retourMenu() {
+  document.getElementById('vue-module').classList.remove('actif');
+  document.getElementById('vue-menu').style.display = 'block';
+  document.getElementById('frame-module').src = '';
+  document.getElementById('titre-actif').textContent = '';
+}
+
+rendreMenu();
+
+/* ============ Pont postMessage pour les iframes ============ */
+window.addEventListener('message', async function(e) {
+  if (!e.data || e.data.type !== 'callAI') return;
+  try {
+    const result = await window.callAI(e.data.prompt);
+    e.source.postMessage({ type: 'callAI_response', id: e.data.id, result }, '*');
+  } catch(err) {
+    e.source.postMessage({ type: 'callAI_response', id: e.data.id, error: err.message }, '*');
+  }
+});
+
+/* ============ NETTOYAGE VAULT ============ */
+const FICHIERS_NETTOYAGE = [
+  {
+    label: 'Aylan Win-Nemou.md — doublon élève (données intégrées dans Aylan Win Nemou.md)',
+    fichier: 'Areas/CLIS Pouembout/Eleves/Aylan Win-Nemou'
+  },
+  {
+    label: 'Esaie Goro-Atu.md — doublon élève (données intégrées dans Esaie Goro Atu.md)',
+    fichier: 'Areas/CLIS Pouembout/Eleves/Esaie Goro-Atu'
+  },
+  {
+    label: 'Ezeckiel Goro-Atu.md — doublon élève (données intégrées dans Ezeckiel Goro Atu.md)',
+    fichier: 'Areas/CLIS Pouembout/Eleves/Ezeckiel Goro-Atu'
+  },
+  {
+    label: 'Dates importantes CLIS (1).md — copie quasi-identique du fichier sans "(1)"',
+    fichier: 'Areas/CLIS Pouembout/Dates importantes CLIS (1)'
+  },
+  {
+    label: 'Sans titre.md — note vide 0 byte dans Inbox/',
+    fichier: 'Inbox/Sans titre'
+  }
+];
+
+const VAULT = 'Second%20cerveau';
+
+function chargerEtatNettoyage() {
+  try { return JSON.parse(localStorage.getItem('nettoyage_etat') || '{}'); } catch(e) { return {}; }
+}
+function sauvegarderEtatNettoyage(e) { localStorage.setItem('nettoyage_etat', JSON.stringify(e)); }
+
+function rendreNettoyage() {
+  const etat = chargerEtatNettoyage();
+  const liste = document.getElementById('nettoyage-liste');
+  liste.innerHTML = FICHIERS_NETTOYAGE.map((f, i) => {
+    const fait = !!etat[i];
+    const encodedFile = encodeURIComponent(f.fichier);
+    return `
+      <div class="nettoyage-item">
+        <input type="checkbox" id="nc-${i}" ${fait ? 'checked' : ''} onchange="cocherNettoyage(${i}, this.checked)">
+        <label for="nc-${i}" class="${fait ? 'fait' : ''}">${f.label}</label>
+        <button class="btn-ouvrir" onclick="ouvrirDansObsidian('${encodedFile}')">Ouvrir</button>
+      </div>`;
+  }).join('');
+}
+
+function cocherNettoyage(idx, val) {
+  const etat = chargerEtatNettoyage();
+  etat[idx] = val;
+  sauvegarderEtatNettoyage(etat);
+  rendreNettoyage();
+}
+
+function ouvrirDansObsidian(encodedFile) {
+  window.open('obsidian://open?vault=' + VAULT + '&file=' + encodedFile, '_blank');
+}
+
+function ouvrirNettoyage() {
+  rendreNettoyage();
+  document.getElementById('nettoyage-overlay').classList.add('actif');
+}
+function fermerNettoyage() {
+  document.getElementById('nettoyage-overlay').classList.remove('actif');
+}
+function resetNettoyage() {
+  sauvegarderEtatNettoyage({});
+  rendreNettoyage();
+}
+document.getElementById('nettoyage-overlay').addEventListener('click', function(e) {
+  if (e.target === this) fermerNettoyage();
+});
+
+/* ============ DOSSIER PDFs ============ */
+function ouvrirDossierPDFs() {
+  // Ouvre le README du dossier PDFs dans le navigateur (file://)
+  // Chemin relatif depuis le dossier Générateurs : ../../PDFs/README.md
+  // Sur Obsidian Desktop : utilise le lien obsidian://
+  const obsidianLink = 'obsidian://open?vault=Second%20cerveau&file=Resources%2FPDFs%2FREADME';
+  window.open(obsidianLink, '_blank');
+}
+
+/* ============ SYNC & CLEAN ============ */
+const OBSIDIAN_PORT = 27123;
+
+function copierCommande(el) {
+  navigator.clipboard.writeText('Pointage matin').then(() => {
+    const orig = el.querySelector('span:last-child').textContent;
+    el.querySelector('span:last-child').textContent = '✅ Copié !';
+    setTimeout(() => { el.querySelector('span:last-child').textContent = orig; }, 1500);
+  });
+}
+
+async function chargerTodosUrgents() {
+  const div = document.getElementById('sync-todos');
+  // Date aujourd'hui et 3 jours
+  const today = new Date();
+  const limite = new Date(today); limite.setDate(limite.getDate() + 3);
+  const pad = n => String(n).padStart(2,'0');
+  const dates = [];
+  for (let d = new Date(today); d <= limite; d.setDate(d.getDate()+1)) {
+    dates.push(`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`);
+  }
+
+  try {
+    const r = await fetch(`http://localhost:${OBSIDIAN_PORT}/vault/Resources/Todo.md`, {
+      headers: { 'Authorization': 'Bearer ' + (localStorage.getItem('obsidian_token') || '') }
+    });
+    if (!r.ok) throw new Error('API non dispo');
+    const txt = await r.text();
+    const lignes = txt.split('\n');
+    const urgentes = lignes.filter(l =>
+      l.includes('- [ ]') && dates.some(d => l.includes(d))
+    );
+    if (urgentes.length === 0) {
+      div.innerHTML = '<span class="sync-ok">✅ Aucune tâche urgente dans les 3 prochains jours.</span>';
+    } else {
+      div.textContent = urgentes.map(l => l.replace(/^.*- \[ \]\s*/, '• ')).join('\n');
+    }
+  } catch(e) {
+    // Fallback sans API : afficher les todos codés en dur depuis CLAUDE.md
+    div.innerHTML = '<em style="color:#888;font-size:12px">API Obsidian non disponible — lance Obsidian et active le plugin Local REST API pour voir tes todos ici.<br>En attendant : ouvre <code>Resources/Todo.md</code> directement dans Obsidian.</em>';
+  }
+}
+
+function ouvrirSync() {
+  document.getElementById('sync-overlay').style.display = 'flex';
+  chargerTodosUrgents();
+}
+
+function fermerSync() {
+  document.getElementById('sync-overlay').style.display = 'none';
+}
+document.getElementById('sync-overlay').addEventListener('click', function(e) {
+  if (e.target === this) fermerSync();
+});
+
+/* ============ SETTINGS API ============ */
+const OR_MODEL = 'meta-llama/llama-3.3-70b-instruct:free';
+const GROK_DEFAULT_KEY = (()=>{try{const c=JSON.parse(localStorage.getItem('api_config')||'null');if(c&&c.grokKey)return c.grokKey;}catch(e){}return'';})();
+let _sProv = 'claude';
+
+function chargerApiConfig() {
+  try { return JSON.parse(localStorage.getItem('api_config') || 'null'); } catch(e) { return null; }
+}
+function sauvegarderApiConfig(c) { localStorage.setItem('api_config', JSON.stringify(c)); }
+
+function selectProvider(p) {
+  _sProv = p;
+  const styles = {
+    active: (col) => `flex:1;min-width:80px;padding:9px;border-radius:6px;font-weight:bold;font-size:14px;cursor:pointer;font-family:inherit;background:${col};color:white;border:2px solid ${col}`,
+    idle: `flex:1;min-width:80px;padding:9px;border-radius:6px;font-weight:bold;font-size:14px;cursor:pointer;font-family:inherit;background:#eee;color:#555;border:2px solid #ccc`
+  };
+  document.getElementById('sbtn-claude').style.cssText    = p==='claude'      ? styles.active('var(--bleu)') : styles.idle;
+  document.getElementById('sbtn-grok').style.cssText      = p==='grok'        ? styles.active('#1a1a2e')     : styles.idle;
+  document.getElementById('sbtn-or').style.cssText        = p==='openrouter'  ? styles.active('#2e7d32')     : styles.idle;
+  document.getElementById('grok-section').style.display   = p==='grok'        ? 'block' : 'none';
+  document.getElementById('or-section').style.display     = p==='openrouter'  ? 'block' : 'none';
+}
+
+function ouvrirSettings() {
+  const cfg = chargerApiConfig();
+  const p = (cfg && cfg.provider) || 'claude';
+  selectProvider(p);
+  if (p === 'grok') {
+    document.getElementById('s-grok-key').value = (cfg && cfg.grokKey) || GROK_DEFAULT_KEY;
+    if (cfg && cfg.grokModel) document.getElementById('s-grok-model').value = cfg.grokModel;
+  }
+  if (cfg && cfg.key)   document.getElementById('s-or-key').value = cfg.key;
+  if (cfg && cfg.dikey) document.getElementById('s-di-key').value = cfg.dikey;
+  document.getElementById('settings-overlay').classList.add('actif');
+}
+
+function fermerSettings() {
+  document.getElementById('settings-overlay').classList.remove('actif');
+}
+document.getElementById('settings-overlay').addEventListener('click', function(e) {
+  if (e.target === this) fermerSettings();
+});
+
+async function testerCleOR() {
+  const orKey = document.getElementById('s-or-key').value.trim();
+  const diKey = document.getElementById('s-di-key').value.trim();
+  const st = document.getElementById('or-test-status');
+  if (!orKey) { st.textContent = '⚠ Entre ta clé OpenRouter d\'abord.'; return; }
+  // Test OpenRouter
+  const hdrsOR = { 'Authorization': 'Bearer ' + orKey, 'Content-Type': 'application/json', 'HTTP-Referer': 'http://localhost', 'X-Title': 'Fluence NC' };
+  for (const model of OR_FREE_MODELS) {
+    st.textContent = '⏳ OR : ' + model.split('/')[1] + '…';
+    try {
+      const r = await fetch('https://openrouter.ai/api/v1/chat/completions', { method:'POST', headers:hdrsOR, body:JSON.stringify({model, max_tokens:5, messages:[{role:'user',content:'OK'}]}) });
+tus===401||r.status===403) { st.textContent='❌ Clé OR invalide.'; return; }
+      if (r.status===429||r.status===404||!r.ok) continue;
+      st.textContent = '✅ OK via OpenRouter : ' + model.split('/')[1]; return;
+    } catch(e) { continue; }
+  }
+  // Test DeepInfra si clé fournie
+  if (diKey) {
+    const hdrsDI = { 'Authorization': 'Bearer ' + diKey, 'Content-Type': 'application/json' };
+    for (const model of DI_MODELS) {
+      st.textContent = '⏳ DI : ' + model.split('/')[1] + '…';
+      try {
+        const r = await fetch('https://api.deepinfra.com/v1/openai/chat/completions', { method:'POST', headers:hdrsDI, body:JSON.stringify({model, max_tokens:5, messages:[{role:'user',content:'OK'}]}) });
+        if (r.status===401||r.status===403) { st.textContent='❌ Clé DeepInfra invalide.'; return; }
+        if (r.status===429||r.status===404||!r.ok) continue;
+        st.textContent = '✅ OK via DeepInfra : ' + model.split('/')[1]; return;
+      } catch(e) { continue; }
+    }
+  }
+  st.textContent = diKey ? '❌ Tout saturé. Réessaie dans 1 min.' : '❌ OR saturé. Ajoute une clé DeepInfra en backup.';
+}
+
+async function testerCleGrok() {
+  const key = document.getElementById('s-grok-key').value.trim() || GROK_DEFAULT_KEY;
+  const model = document.getElementById('s-grok-model').value;
+  const st = document.getElementById('grok-test-status');
+  st.textContent = '⏳ Test Grok en cours…';
+  try {
+    const r = await fetch('https://api.x.ai/v1/chat/completions', {
+      method: 'POST',
+      headers: { 'Authorization': 'Bearer ' + key, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ model, max_tokens: 5, messages: [{ role: 'user', content: 'OK' }] })
+    });
+    if (r.status === 401 || r.status === 403) { st.textContent = '❌ Clé invalide.'; return; }
+    if (!r.ok) { st.textContent = '❌ Erreur ' + r.status; return; }
+    st.textContent = '✅ Grok opérationnel (' + model + ')';
+  } catch(e) { st.textContent = '❌ ' + e.message; }
+}
+
+function sauvegarderSettings() {
+  if (_sProv === 'grok') {
+    const grokKey = document.getElementById('s-grok-key').value.trim() || GROK_DEFAULT_KEY;
+    const grokModel = document.getElementById('s-grok-model').value;
+    sauvegarderApiConfig({ provider: 'grok', grokKey, grokModel, key: '', dikey: '' });
+  } else if (_sProv === 'openrouter') {
+    const key = document.getElementById('s-or-key').value.trim();
+    const dikey = document.getElementById('s-di-key').value.trim();
+    if (!key) { alert('Entre ta clé API OpenRouter.'); return; }
+    sauvegarderApiConfig({ provider: 'openrouter', key, dikey, model: OR_MODEL });
+  } else {
+    sauvegarderApiConfig({ provider: 'claude', key: '', dikey: '', model: '' });
+  }
+  fermerSettings();
+}
+
+/* ============ callAI global — appelé par les iframes enfants ============ */
+const OR_FREE_MODELS = [
+  'meta-llama/llama-3.3-70b-instruct:free',
+  'nousresearch/hermes-3-llama-3.1-405b:free',
+  'openai/gpt-oss-120b:free',
+  'nvidia/nemotron-3-super-120b-a12b:free',
+  'google/gemma-4-31b-it:free',
+  'google/gemma-4-26b-a4b-it:free',
+  'deepseek/deepseek-v4-flash:free',
+  'qwen/qwen3-next-80b-a3b-instruct:free',
+  'openai/gpt-oss-20b:free',
+  'meta-llama/llama-3.2-3b-instruct:free'
+];
+const DI_MODELS = [
+  'meta-llama/Llama-3.3-70B-Instruct',
+  'meta-llama/Llama-3.1-8B-Instruct',
+  'mistralai/Mistral-7B-Instruct-v0.3',
+  'google/gemma-2-9b-it'
+];
+
+window.callAI = async function(prompt) {
+  const cfg = chargerApiConfig();
+  if (!cfg) throw new Error('Aucune config IA. Ouvre les paramètres ⚙ et choisis un fournisseur.');
+  const msgs = [{ role: 'user', content: prompt }];
+
+  if (cfg.provider === 'grok') {
+    const key = cfg.grokKey || GROK_DEFAULT_KEY;
+  <script src="libs/clis-arcade.js"></script>

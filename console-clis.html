@@ -1,0 +1,1111 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Console CLIS — Pouembout</title>
+  <style>
+    :root {
+      --bg: #111827; --bg2: #1f2937; --bg3: #374151;
+      --accent: #6366f1; --accent2: #818cf8;
+      --success: #22c55e; --warning: #f59e0b; --error: #ef4444;
+      --text: #f9fafb; --text2: #9ca3af; --text3: #6b7280;
+      --card: #1f2937; --border: #374151;
+      --tsa: #1e3a5f; --tsa-t: #93c5fd;
+      --tcc: #3f1515; --tcc-t: #fca5a5;
+      --tdah: #1a3320; --tdah-t: #86efac;
+      --di: #2d1b4e; --di-t: #d8b4fe;
+      --pluri: #3f2a10; --pluri-t: #fcd34d;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Segoe UI', system-ui, sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; }
+
+    /* HEADER */
+    .header { background: var(--bg2); border-bottom: 1px solid var(--border); padding: 10px 20px; display: flex; align-items: center; gap: 14px; }
+    .header-icon { font-size: 22px; }
+    .header-title { font-size: 16px; font-weight: 700; }
+    .header-sub { font-size: 12px; color: var(--text2); }
+    .conn-badge {
+      margin-left: auto; display: flex; align-items: center; gap: 6px;
+      padding: 5px 12px; border-radius: 20px; background: var(--bg3);
+      font-size: 12px; cursor: pointer; border: 1px solid var(--border);
+      transition: border-color 0.2s;
+    }
+    .conn-badge:hover { border-color: var(--accent); }
+    .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--text3); transition: background 0.3s; }
+    .conn-badge.ok .dot { background: var(--success); }
+    .conn-badge.err .dot { background: var(--error); animation: pulse 1.5s infinite; }
+    @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.4} }
+
+    /* SETUP BANNER */
+    .setup-banner {
+      background: #1c1a2e; border: 1px solid #4c3a8a;
+      border-radius: 8px; padding: 14px 18px; margin: 16px;
+      display: none; align-items: flex-start; gap: 12px;
+    }
+    .setup-banner.show { display: flex; }
+    .setup-banner .setup-icon { font-size: 20px; flex-shrink: 0; }
+    .setup-banner p { font-size: 13px; color: var(--text2); line-height: 1.5; }
+    .setup-banner a { color: var(--accent2); text-decoration: none; font-weight: 600; }
+    .setup-banner a:hover { text-decoration: underline; }
+
+    /* TABS */
+    .tabs { background: var(--bg2); display: flex; border-bottom: 1px solid var(--border); padding: 0 8px; }
+    .tab {
+      padding: 11px 16px; cursor: pointer; font-size: 13px; font-weight: 500;
+      color: var(--text2); border-bottom: 2px solid transparent;
+      transition: all 0.15s; white-space: nowrap;
+    }
+    .tab:hover { color: var(--text); }
+    .tab.active { color: var(--accent2); border-bottom-color: var(--accent); }
+
+    /* CONTENT */
+    .content { padding: 16px 20px; max-width: 1000px; margin: 0 auto; }
+    .panel { display: none; }
+    .panel.active { display: block; }
+
+    /* STUDENT GRID */
+    .students-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+      gap: 10px; margin-bottom: 16px;
+    }
+    .s-card {
+      background: var(--card); border: 1.5px solid var(--border);
+      border-radius: 8px; padding: 12px; cursor: pointer;
+      transition: all 0.15s; user-select: none;
+    }
+    .s-card:hover { border-color: var(--accent); transform: translateY(-1px); box-shadow: 0 4px 12px rgba(99,102,241,0.15); }
+    .s-card.selected { border-color: var(--accent); background: #1e2540; }
+    .s-card .s-first { font-size: 13px; font-weight: 700; }
+    .s-card .s-last { font-size: 11px; color: var(--text2); }
+    .s-card .s-level { font-size: 11px; color: var(--text3); margin-top: 3px; }
+    .s-tag {
+      display: inline-block; margin-top: 7px; padding: 2px 7px;
+      border-radius: 10px; font-size: 10px; font-weight: 700; text-transform: uppercase;
+    }
+    .tsa { background: var(--tsa); color: var(--tsa-t); }
+    .tcc { background: var(--tcc); color: var(--tcc-t); }
+    .tdah { background: var(--tdah); color: var(--tdah-t); }
+    .di { background: var(--di); color: var(--di-t); }
+    .pluri { background: var(--pluri); color: var(--pluri-t); }
+
+    /* DETAIL PANEL */
+    .detail-panel {
+      background: var(--bg2); border: 1px solid var(--border);
+      border-radius: 10px; padding: 18px; margin-top: 4px;
+    }
+    .detail-header { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 14px; }
+    .detail-name { font-size: 17px; font-weight: 700; }
+    .detail-meta { font-size: 12px; color: var(--text2); margin-top: 2px; }
+    .close-btn { background: none; border: none; color: var(--text3); cursor: pointer; font-size: 18px; padding: 2px 6px; }
+    .close-btn:hover { color: var(--text); }
+
+    .section-label {
+      font-size: 11px; font-weight: 700; text-transform: uppercase;
+      letter-spacing: 1px; color: var(--text3); margin: 14px 0 8px;
+    }
+
+    .obs-form { display: flex; flex-direction: column; gap: 8px; }
+    textarea {
+      background: var(--bg3); border: 1px solid var(--border);
+      border-radius: 6px; color: var(--text); padding: 9px 11px;
+      font-family: inherit; font-size: 13px; resize: vertical; min-height: 72px;
+    }
+    textarea:focus { outline: none; border-color: var(--accent); }
+    input[type="text"], select {
+      background: var(--bg3); border: 1px solid var(--border);
+      border-radius: 6px; color: var(--text); padding: 8px 10px;
+      font-family: inherit; font-size: 13px; width: 100%;
+    }
+    input[type="text"]:focus, select:focus { outline: none; border-color: var(--accent); }
+    select option { background: var(--bg2); }
+
+    .form-row { display: flex; gap: 8px; align-items: flex-end; }
+    .form-row > * { flex: 1; }
+
+    .btn {
+      display: inline-flex; align-items: center; gap: 5px;
+      padding: 8px 14px; border-radius: 6px; font-size: 13px;
+      font-weight: 600; cursor: pointer; border: none; transition: all 0.15s;
+    }
+    .btn-primary { background: var(--accent); color: white; }
+    .btn-primary:hover { background: #4f52e8; }
+    .btn-secondary { background: var(--bg3); color: var(--text); border: 1px solid var(--border); }
+    .btn-secondary:hover { border-color: var(--accent); }
+    .btn-danger { background: #3f1515; color: var(--error); border: 1px solid #6b2020; }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-sm { padding: 5px 10px; font-size: 12px; }
+
+    /* FEEDBACK TOAST */
+    .toast {
+      position: fixed; bottom: 24px; right: 24px;
+      background: var(--bg2); border: 1px solid var(--border);
+      border-radius: 8px; padding: 12px 18px;
+      font-size: 13px; max-width: 320px;
+      transform: translateY(80px); opacity: 0;
+      transition: all 0.3s ease; pointer-events: none; z-index: 999;
+    }
+    .toast.show { transform: translateY(0); opacity: 1; }
+    .toast.success { border-color: var(--success); color: var(--success); }
+    .toast.error { border-color: var(--error); color: var(--error); }
+
+    /* GLOBAL TAB */
+    .student-checklist { display: flex; flex-direction: column; gap: 6px; margin: 10px 0; }
+    .check-item { display: flex; align-items: center; gap: 10px; padding: 9px 12px; background: var(--card); border: 1px solid var(--border); border-radius: 6px; cursor: pointer; }
+    .check-item input[type="checkbox"] { width: 16px; height: 16px; accent-color: var(--accent); cursor: pointer; }
+    .check-item label { font-size: 13px; cursor: pointer; flex: 1; }
+    .check-item .ctag { margin-left: auto; }
+
+    /* CAPTURE TAB */
+    .capture-form { display: flex; flex-direction: column; gap: 10px; max-width: 600px; }
+    .field-label { font-size: 12px; color: var(--text2); margin-bottom: 4px; }
+
+    /* TIMER TAB */
+    .timer-container { display: flex; flex-direction: column; align-items: center; gap: 20px; padding: 20px 0; }
+    .timer-presets { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+    .preset-btn {
+      padding: 8px 18px; border-radius: 20px; font-size: 13px; font-weight: 600;
+      cursor: pointer; background: var(--bg3); color: var(--text);
+      border: 1.5px solid var(--border); transition: all 0.15s;
+    }
+    .preset-btn:hover, .preset-btn.active { border-color: var(--accent); background: #1e2540; color: var(--accent2); }
+    .timer-display {
+      font-size: 72px; font-weight: 800; font-variant-numeric: tabular-nums;
+      letter-spacing: -2px; color: var(--success);
+      text-shadow: 0 0 30px rgba(34,197,94,0.3);
+      transition: color 0.5s, text-shadow 0.5s;
+    }
+    .timer-display.warning { color: var(--warning); text-shadow: 0 0 30px rgba(245,158,11,0.3); }
+    .timer-display.danger { color: var(--error); text-shadow: 0 0 30px rgba(239,68,68,0.4); }
+    .timer-controls { display: flex; gap: 10px; }
+    .timer-label { font-size: 13px; color: var(--text2); text-align: center; min-height: 20px; }
+    .custom-timer { display: flex; gap: 8px; align-items: center; }
+    .custom-timer input[type="number"] {
+      background: var(--bg3); border: 1px solid var(--border);
+      border-radius: 6px; color: var(--text); padding: 7px 10px;
+      font-size: 14px; width: 70px; text-align: center;
+    }
+    .custom-timer input:focus { outline: none; border-color: var(--accent); }
+
+    /* SECTION DIVIDER */
+    .divider { border: none; border-top: 1px solid var(--border); margin: 14px 0; }
+
+    /* Niveau update form */
+    .niveau-form { display: grid; grid-template-columns: 1fr 140px; gap: 8px; }
+    .niveau-form .full { grid-column: 1 / -1; }
+
+    /* Loading spinner */
+    .spin { display: inline-block; width: 14px; height: 14px; border: 2px solid rgba(255,255,255,0.2); border-top-color: white; border-radius: 50%; animation: spin 0.7s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* TODO TAB */
+    .todo-toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .todo-toolbar input[type="text"] { flex: 1; min-width: 160px; }
+    .todo-filters { display: flex; gap: 4px; }
+    .filter-btn {
+      padding: 5px 12px; border-radius: 14px; font-size: 12px; font-weight: 600;
+      cursor: pointer; background: var(--bg3); color: var(--text2);
+      border: 1px solid var(--border); transition: all 0.15s;
+    }
+    .filter-btn:hover { color: var(--text); }
+    .filter-btn.active { background: var(--accent); color: white; border-color: var(--accent); }
+    .todo-sections { display: flex; gap: 4px; flex-wrap: wrap; }
+    .section-btn {
+      padding: 4px 10px; border-radius: 12px; font-size: 11px; font-weight: 600;
+      cursor: pointer; background: var(--bg3); color: var(--text3);
+      border: 1px solid var(--border); transition: all 0.15s;
+    }
+    .section-btn:hover { color: var(--text2); }
+    .section-btn.active { background: #1e2540; color: var(--accent2); border-color: var(--accent); }
+
+    .todo-section-title {
+      font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px;
+      color: var(--text3); padding: 14px 0 6px; display: flex; align-items: center; gap: 6px;
+    }
+    .todo-item {
+      display: flex; align-items: flex-start; gap: 10px;
+      padding: 9px 12px; background: var(--card);
+      border: 1px solid var(--border); border-radius: 6px; margin-bottom: 5px;
+      transition: border-color 0.15s; cursor: pointer;
+    }
+    .todo-item:hover { border-color: var(--accent); }
+    .todo-item.done { opacity: 0.5; }
+    .todo-item.done .todo-text { text-decoration: line-through; }
+    .todo-item input[type="checkbox"] { width: 15px; height: 15px; accent-color: var(--accent); cursor: pointer; flex-shrink: 0; margin-top: 2px; }
+    .todo-text { font-size: 13px; line-height: 1.5; flex: 1; }
+    .todo-text .sub-item { display: block; font-size: 12px; color: var(--text2); padding-left: 14px; margin-top: 2px; }
+    .todo-date { font-size: 11px; color: var(--warning); flex-shrink: 0; margin-top: 2px; }
+    .todo-empty { text-align: center; padding: 30px; color: var(--text3); font-size: 13px; }
+    .todo-count { font-size: 11px; color: var(--text3); margin-left: 4px; font-weight: normal; }
+
+    /* Responsive */
+    @media (max-width: 500px) {
+      .students-grid { grid-template-columns: repeat(3, 1fr); }
+      .timer-display { font-size: 56px; }
+      .form-row { flex-direction: column; }
+    }
+  </style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-icon">🏫</div>
+  <div>
+    <div class="header-title">Console CLIS</div>
+    <div class="header-sub">Pouembout · Nicolas Bouza</div>
+  </div>
+  <div class="conn-badge" id="connBadge" onclick="checkConnection()" title="Cliquer pour tester la connexion">
+    <div class="dot" id="connDot"></div>
+    <span id="connLabel">Connexion...</span>
+  </div>
+</div>
+
+<div class="setup-banner" id="setupBanner">
+  <div class="setup-icon">⚠️</div>
+  <div>
+    <p><strong>Connexion Obsidian</strong> — Assure-toi qu'Obsidian est ouvert avec le plugin Local REST API activé.</p>
+    <p style="margin-top:6px">Clique le badge "Déconnecté" en haut à droite pour retenter la connexion.<br>
+    Si ça échoue : Settings → Community plugins → Local REST API → toggle ON.</p>
+  </div>
+</div>
+
+<div class="tabs">
+  <div class="tab active" onclick="showTab('eleves')">👥 Élèves</div>
+  <div class="tab" onclick="showTab('global')">📋 Mise à jour globale</div>
+  <div class="tab" onclick="showTab('capture')">✏️ Capture rapide</div>
+  <div class="tab" onclick="showTab('timer')">⏱️ Timer</div>
+  <div class="tab" onclick="showTab('todo'); loadTodo()">✅ Tâches</div>
+</div>
+
+<div class="content">
+
+  <!-- ===== ONGLET ÉLÈVES ===== -->
+  <div id="tab-eleves" class="panel active">
+    <div class="students-grid" id="studentsGrid"></div>
+    <div id="detailPanel" style="display:none"></div>
+  </div>
+
+  <!-- ===== ONGLET GLOBAL ===== -->
+  <div id="tab-global" class="panel">
+    <div style="margin-bottom:12px">
+      <div class="section-label">Sélection des élèves</div>
+      <div style="display:flex;gap:8px;margin-bottom:8px">
+        <button class="btn btn-sm btn-secondary" onclick="toggleAll(true)">Tous</button>
+        <button class="btn btn-sm btn-secondary" onclick="toggleAll(false)">Aucun</button>
+      </div>
+      <div class="student-checklist" id="globalChecklist"></div>
+    </div>
+    <hr class="divider">
+    <div class="section-label">Observation commune</div>
+    <div class="obs-form">
+      <textarea id="globalObs" placeholder="Ex : Sortie château de Nepoui — participation globale bonne"></textarea>
+      <div style="display:flex;gap:8px">
+        <button class="btn btn-primary" onclick="applyGlobal()">
+          <span>Appliquer aux élèves sélectionnés</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== ONGLET CAPTURE ===== -->
+  <div id="tab-capture" class="panel">
+    <div class="capture-form">
+      <div>
+        <div class="field-label">Destination dans le vault</div>
+        <select id="captureDest">
+          <option value="Inbox/Capture rapide.md">Inbox — Capture rapide</option>
+          <option value="Areas/CLIS Pouembout/Semaine en cours.md">Semaine en cours</option>
+          <option value="Resources/Todo.md">Todo</option>
+        </select>
+      </div>
+      <div>
+        <div class="field-label">Titre / contexte (optionnel)</div>
+        <input type="text" id="captureTitle" placeholder="Ex : Idée activité maths pour Aylan…">
+      </div>
+      <div>
+        <div class="field-label">Contenu</div>
+        <textarea id="captureContent" style="min-height:120px" placeholder="Ta note, idée, observation…"></textarea>
+      </div>
+      <div style="display:flex;gap:8px">
+        <button class="btn btn-primary" onclick="sendCapture()">Envoyer dans le vault ↗</button>
+        <button class="btn btn-secondary" onclick="clearCapture()">Effacer</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== ONGLET TIMER ===== -->
+  <div id="tab-timer" class="panel">
+    <div class="timer-container">
+      <div class="timer-presets">
+        <button class="preset-btn" onclick="setTimer(5)">5 min</button>
+        <button class="preset-btn" onclick="setTimer(10)">10 min</button>
+        <button class="preset-btn" onclick="setTimer(15)">15 min</button>
+        <button class="preset-btn" onclick="setTimer(20)">20 min</button>
+      </div>
+      <div class="custom-timer">
+        <span style="font-size:13px;color:var(--text2)">Durée personnalisée :</span>
+        <input type="number" id="customMin" min="1" max="90" value="7" placeholder="min">
+        <button class="btn btn-sm btn-secondary" onclick="setTimer(parseInt(document.getElementById('customMin').value)||5)">OK</button>
+      </div>
+      <div class="timer-display" id="timerDisplay">00:00</div>
+      <div class="timer-label" id="timerLabel">Sélectionne une durée</div>
+      <div class="timer-controls">
+        <button class="btn btn-primary" id="btnPlay" onclick="toggleTimer()" disabled>▶ Démarrer</button>
+        <button class="btn btn-secondary" id="btnReset" onclick="resetTimer()" disabled>↺ Reset</button>
+      </div>
+    </div>
+  </div>
+
+</div><!-- /content -->
+
+  <!-- ===== ONGLET TÂCHES ===== -->
+  <div id="tab-todo" class="panel">
+    <div class="todo-toolbar">
+      <input type="text" id="todoSearch" placeholder="🔍 Rechercher une tâche…" oninput="filterTasks()" style="max-width:280px">
+      <div class="todo-filters" id="todoFilters">
+        <button class="filter-btn active" data-filter="all" onclick="setFilter('all')">Toutes</button>
+        <button class="filter-btn" data-filter="open" onclick="setFilter('open')">À faire</button>
+        <button class="filter-btn" data-filter="done" onclick="setFilter('done')">Faites</button>
+      </div>
+      <div class="todo-sections" id="todoSections"></div>
+      <button class="btn btn-sm btn-secondary" onclick="loadTodo()" style="margin-left:auto">↺ Actualiser</button>
+    </div>
+    <div id="todoList" style="margin-top:12px"></div>
+  </div>
+
+</div><!-- /content -->
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<script>
+// ======= CONFIG =======
+const API_BASE = 'http://127.0.0.1:27123';
+const API_KEY  = 'ec8f7c9604581e2204de56cdd3046d9e73763172fb35391a5b684f695181da4f';
+
+const STUDENTS = [
+  { id:'angelo',   name:'Angelo Pinsat',     first:'Angelo',   last:'Pinsat',       path:'Areas/CLIS Pouembout/Eleves/Angelo Pinsat.md',     admin:'CM1',  real:'CE1 fin', trouble:'TDAH',        tc:'tdah' },
+  { id:'aylan',    name:'Aylan Win Nemou',   first:'Aylan',    last:'Win Nemou',    path:'Areas/CLIS Pouembout/Eleves/Aylan Win Nemou.md',   admin:'CE2',  real:'CP',      trouble:'TSA',         tc:'tsa'  },
+  { id:'kemuel',   name:'Kemuel Monto',      first:'Kemuel',   last:'Monto',        path:'Areas/CLIS Pouembout/Eleves/Kemuel Monto.md',      admin:'CM2',  real:'CP/CE1',  trouble:'BEP',   tc:'di'   },
+  { id:'ezeckiel', name:'Ezeckiel Goro Atu', first:'Ezeckiel', last:'Goro Atu',     path:'Areas/CLIS Pouembout/Eleves/Ezeckiel Goro Atu.md', admin:'CE1',  real:'GS/CP',   trouble:'TCC',         tc:'tcc'  },
+  { id:'esaie',    name:'Esaie Goro Atu',    first:'Esaie',    last:'Goro Atu',     path:'Areas/CLIS Pouembout/Eleves/Esaie Goro Atu.md',    admin:'CE2',  real:'GS/CP',   trouble:'TCC+SESSAD',  tc:'tcc'  },
+  { id:'jaliyah',  name:'Jaliyah Naouna',    first:'Jaliyah',  last:'Naouna',       path:'Areas/CLIS Pouembout/Eleves/Jaliyah Naouna.md',    admin:'PS',   real:'~8 mois', trouble:'Polyhandicap', tc:'pluri'},
+  { id:'yelena',   name:'Yelena Gorodite',   first:'Yelena',   last:'Gorodite',     path:'Areas/CLIS Pouembout/Eleves/Yelena Gorodite.md',   admin:'—',    real:'GS',      trouble:'BEP',          tc:'di'   },
+];
+
+let selectedStudent = null;
+
+// ======= API HELPERS =======
+function apiUrl(relPath) {
+  const encoded = relPath.split('/').map(s => encodeURIComponent(s)).join('/');
+  return `${API_BASE}/vault/${encoded}`;
+}
+
+async function readFile(path) {
+  const r = await fetch(apiUrl(path), { headers: { 'Authorization': `Bearer ${API_KEY}` } });
+  if (!r.ok) throw new Error(`Lecture échouée (${r.status})`);
+  return r.text();
+}
+
+async function writeFile(path, content) {
+  const r = await fetch(apiUrl(path), {
+    method: 'PUT',
+    headers: { 'Authorization': `Bearer ${API_KEY}`, 'Content-Type': 'text/markdown; charset=utf-8' },
+    body: content
+  });
+  if (!r.ok) throw new Error(`Écriture échouée (${r.status})`);
+}
+
+async function appendToFile(path, newContent) {
+  let existing = '';
+  try { existing = await readFile(path); } catch(e) { /* new file */ }
+  const today = todayStr();
+  const separator = existing ? '\n\n---\n\n' : '';
+  await writeFile(path, existing + separator + newContent);
+}
+
+function todayStr() {
+  return new Date().toISOString().slice(0, 10);
+}
+
+// ======= CONNECTION CHECK =======
+async function checkConnection() {
+  const badge = document.getElementById('connBadge');
+  const label = document.getElementById('connLabel');
+  label.textContent = 'Test...';
+  badge.className = 'conn-badge';
+  try {
+    const r = await fetch(`${API_BASE}/`, { headers: { 'Authorization': `Bearer ${API_KEY}` } });
+    if (r.ok || r.status === 200 || r.status === 404) {
+      badge.className = 'conn-badge ok';
+      label.textContent = 'Obsidian ✓';
+      document.getElementById('setupBanner').classList.remove('show');
+    } else { throw new Error(r.status); }
+  } catch(e) {
+    badge.className = 'conn-badge err';
+    label.textContent = 'Déconnecté';
+    document.getElementById('setupBanner').classList.add('show');
+  }
+}
+
+// ======= TABS =======
+function showTab(id) {
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('tab-' + id).classList.add('active');
+  const idx = ['eleves','global','capture','timer','todo'].indexOf(id);
+  document.querySelectorAll('.tab')[idx].classList.add('active');
+}
+
+// ======= STUDENT CARDS =======
+function initStudentGrid() {
+  const grid = document.getElementById('studentsGrid');
+  grid.innerHTML = STUDENTS.map(s => `
+    <div class="s-card" id="card-${s.id}" onclick="selectStudent('${s.id}')">
+      <div class="s-first">${s.first}</div>
+      <div class="s-last">${s.last}</div>
+      <div class="s-level">${s.admin} → ${s.real}</div>
+      <span class="s-tag ${s.tc}">${s.trouble}</span>
+    </div>
+  `).join('');
+}
+
+function selectStudent(id) {
+  const s = STUDENTS.find(x => x.id === id);
+  if (!s) return;
+  document.querySelectorAll('.s-card').forEach(c => c.classList.remove('selected'));
+  document.getElementById('card-' + id).classList.add('selected');
+  selectedStudent = s;
+  renderDetailPanel(s);
+}
+
+function renderDetailPanel(s) {
+  const panel = document.getElementById('detailPanel');
+  panel.style.display = 'block';
+  panel.innerHTML = `
+    <div class="detail-header">
+      <div>
+        <div class="detail-name">${s.name}</div>
+        <div class="detail-meta">${s.admin} admin · ${s.real} réel · <span class="s-tag ${s.tc}" style="font-size:11px">${s.trouble}</span></div>
+      </div>
+      <button class="close-btn" onclick="closeDetail()">✕</button>
+    </div>
+
+    <div class="section-label">Ajouter une observation</div>
+    <div class="obs-form">
+      <textarea id="obs-text" placeholder="Ex : Bonne séance de fluence, a lu 5 mots de plus…"></textarea>
+      <div>
+        <button class="btn btn-primary" onclick="saveObs('${s.id}')">
+          💾 Enregistrer dans la fiche
+        </button>
+      </div>
+    </div>
+
+    <hr class="divider">
+
+    <div class="section-label">Mettre à jour un niveau académique</div>
+    <div class="niveau-form">
+      <div>
+        <div class="field-label">Domaine</div>
+        <input type="text" id="niv-domain" placeholder="Ex : Fluence, Numération…">
+      </div>
+      <div>
+        <div class="field-label">État</div>
+        <select id="niv-state">
+          <option value="🟢 Acquis">🟢 Acquis</option>
+          <option value="🟡 En cours">🟡 En cours</option>
+          <option value="🔴 Non acquis">🔴 Non acquis</option>
+          <option value="⚠️ Requis">⚠️ À surveiller</option>
+        </select>
+      </div>
+      <div class="full">
+        <div class="field-label">Détail</div>
+        <input type="text" id="niv-detail" placeholder="Ex : Lit 28 mots/min en fluence">
+      </div>
+      <div class="full">
+        <button class="btn btn-secondary" onclick="saveLevel('${s.id}')">
+          📊 Mettre à jour dans la fiche
+        </button>
+      </div>
+    </div>
+  `;
+  panel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+
+function closeDetail() {
+  document.getElementById('detailPanel').style.display = 'none';
+  document.querySelectorAll('.s-card').forEach(c => c.classList.remove('selected'));
+  selectedStudent = null;
+}
+
+// ======= SAVE OBSERVATION =======
+async function saveObs(studentId) {
+  const s = STUDENTS.find(x => x.id === studentId);
+  const text = document.getElementById('obs-text').value.trim();
+  if (!text) { toast('Écris une observation d\'abord', 'error'); return; }
+
+  const btn = event.target.closest('button');
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spin"></span> Enregistrement…';
+
+  try {
+    let content = await readFile(s.path);
+    content = addObsToContent(content, todayStr(), text);
+    await writeFile(s.path, content);
+    document.getElementById('obs-text').value = '';
+    toast(`✓ Observation ajoutée pour ${s.first}`, 'success');
+  } catch(e) {
+    toast(`Erreur : ${e.message}`, 'error');
+  } finally {
+    btn.disabled = false;
+    btn.innerHTML = '💾 Enregistrer dans la fiche';
+  }
+}
+
+// ======= SAVE LEVEL =======
+async function saveLevel(studentId) {
+  const s = STUDENTS.find(x => x.id === studentId);
+  const domain = document.getElementById('niv-domain').value.trim();
+  const state  = document.getElementById('niv-state').value;
+  const detail = document.getElementById('niv-detail').value.trim();
+  if (!domain) { toast('Indique le domaine', 'error'); return; }
+
+  const btn = event.target.closest('button');
+  btn.disabled = true;
+
+  try {
+    let content = await readFile(s.path);
+    content = updateLevelInContent(content, domain, state, detail || '—');
+    await writeFile(s.path, content);
+    toast(`✓ Niveau "${domain}" mis à jour pour ${s.first}`, 'success');
+  } catch(e) {
+    toast(`Erreur : ${e.message}`, 'error');
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+// ======= CONTENT HELPERS =======
+function addObsToContent(content, date, obs) {
+  const lines = content.split('\n');
+  let inSuivi = false, lastTableLine = -1;
+  for (let i = 0; i < lines.length; i++) {
+    if (/^## Suivi/.test(lines[i])) { inSuivi = true; continue; }
+    if (inSuivi && /^## /.test(lines[i])) break;
+    if (inSuivi && lines[i].startsWith('|')) lastTableLine = i;
+  }
+  const newRow = `| ${date} | ${obs} |`;
+  if (lastTableLine === -1) {
+    return content + `\n\n## Suivi / observations\n\n| Date | Observation |\n|------|-------------|\n${newRow}\n`;
+  }
+  lines.splice(lastTableLine + 1, 0, newRow);
+  return lines.join('\n');
+}
+
+function updateLevelInContent(content, domain, state, detail) {
+  const lines = content.split('\n');
+  for (let i = 0; i < lines.length; i++) {
+    const cells = lines[i].split('|').map(c => c.trim());
+    if (cells.length >= 4 && cells[1].toLowerCase() === domain.toLowerCase()) {
+      lines[i] = `| ${cells[1]} | ${state} | ${detail} |`;
+      return lines.join('\n');
+    }
+  }
+  // Not found — add as new obs instead
+  return addObsToContent(content, todayStr(), `[Niveau] ${domain} → ${state} — ${detail}`);
+}
+
+// ======= GLOBAL UPDATE =======
+function initGlobalChecklist() {
+  const list = document.getElementById('globalChecklist');
+  list.innerHTML = STUDENTS.map(s => `
+    <div class="check-item" onclick="toggleCheck('chk-${s.id}')">
+      <input type="checkbox" id="chk-${s.id}" onclick="event.stopPropagation()">
+      <label for="chk-${s.id}">${s.name}</label>
+      <span class="s-tag ${s.tc} ctag">${s.trouble}</span>
+    </div>
+  `).join('');
+}
+
+function toggleAll(val) {
+  STUDENTS.forEach(s => {
+    const chk = document.getElementById('chk-' + s.id);
+    if (chk) chk.checked = val;
+  });
+}
+
+function toggleCheck(id) {
+  const chk = document.getElementById(id);
+  if (chk) chk.checked = !chk.checked;
+}
+
+async function applyGlobal() {
+  const obs = document.getElementById('globalObs').value.trim();
+  if (!obs) { toast('Écris une observation d\'abord', 'error'); return; }
+
+  const selected = STUDENTS.filter(s => document.getElementById('chk-' + s.id)?.checked);
+  if (!selected.length) { toast('Sélectionne au moins un élève', 'error'); return; }
+
+  const btn = event.target.closest('button');
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spin"></span> En cours…';
+
+  let ok = 0, fail = 0;
+  for (const s of selected) {
+    try {
+      let content = await readFile(s.path);
+      content = addObsToContent(content, todayStr(), obs);
+      await writeFile(s.path, content);
+      ok++;
+    } catch(e) { fail++; }
+  }
+
+  btn.disabled = false;
+  btn.innerHTML = 'Appliquer aux élèves sélectionnés';
+
+  if (fail === 0) {
+    toast(`✓ Observation ajoutée pour ${ok} élève${ok>1?'s':''}`, 'success');
+    document.getElementById('globalObs').value = '';
+    toggleAll(false);
+  } else {
+    toast(`${ok} réussi(s), ${fail} échec(s)`, 'error');
+  }
+}
+
+// ======= CAPTURE RAPIDE =======
+async function sendCapture() {
+  const dest    = document.getElementById('captureDest').value;
+  const title   = document.getElementById('captureTitle').value.trim();
+  const content = document.getElementById('captureContent').value.trim();
+  if (!content) { toast('Contenu vide', 'error'); return; }
+
+  const btn = event.target.closest('button');
+  btn.disabled = true;
+
+  const date = todayStr();
+  const header = title ? `## ${date} — ${title}` : `## ${date}`;
+  const block  = `${header}\n\n${content}`;
+
+  try {
+    await appendToFile(dest, block);
+    document.getElementById('captureTitle').value = '';
+    document.getElementById('captureContent').value = '';
+    const name = dest.split('/').pop().replace('.md','');
+    toast(`✓ Envoyé dans "${name}"`, 'success');
+  } catch(e) {
+    toast(`Erreur : ${e.message}`, 'error');
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+function clearCapture() {
+  document.getElementById('captureTitle').value = '';
+  document.getElementById('captureContent').value = '';
+}
+
+// ======= TIMER =======
+let timerInterval = null;
+let timerRemaining = 0;
+let timerTotal = 0;
+let timerRunning = false;
+
+function setTimer(minutes) {
+  resetTimer();
+  timerTotal = minutes * 60;
+  timerRemaining = timerTotal;
+  updateTimerDisplay();
+  document.getElementById('btnPlay').disabled = false;
+  document.getElementById('btnReset').disabled = false;
+  document.getElementById('timerLabel').textContent = `Durée : ${minutes} min`;
+  document.querySelectorAll('.preset-btn').forEach(b => {
+    b.classList.toggle('active', b.textContent.trim() === `${minutes} min`);
+  });
+}
+
+function toggleTimer() {
+  const btn = document.getElementById('btnPlay');
+  if (timerRunning) {
+    clearInterval(timerInterval);
+    timerRunning = false;
+    btn.textContent = '▶ Reprendre';
+  } else {
+    timerRunning = true;
+    btn.textContent = '⏸ Pause';
+    timerInterval = setInterval(() => {
+      timerRemaining--;
+      updateTimerDisplay();
+      if (timerRemaining <= 0) {
+        clearInterval(timerInterval);
+        timerRunning = false;
+        btn.textContent = '▶ Démarrer';
+        document.getElementById('timerLabel').textContent = '⏰ Temps écoulé !';
+        playBeep();
+      }
+    }, 1000);
+  }
+}
+
+function resetTimer() {
+  clearInterval(timerInterval);
+  timerRunning = false;
+  timerRemaining = timerTotal;
+  updateTimerDisplay();
+  const btn = document.getElementById('btnPlay');
+  btn.textContent = '▶ Démarrer';
+  if (timerTotal) document.getElementById('timerLabel').textContent = `Durée : ${Math.round(timerTotal/60)} min`;
+}
+
+function updateTimerDisplay() {
+  const m = Math.floor(timerRemaining / 60).toString().padStart(2, '0');
+  const s = (timerRemaining % 60).toString().padStart(2, '0');
+  const disp = document.getElementById('timerDisplay');
+  disp.textContent = `${m}:${s}`;
+  const pct = timerTotal ? timerRemaining / timerTotal : 1;
+  disp.className = 'timer-display' + (pct <= 0.2 ? ' danger' : pct <= 0.5 ? ' warning' : '');
+}
+
+function playBeep() {
+  try {
+    const ctx = new AudioContext();
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.connect(gain); gain.connect(ctx.destination);
+    osc.frequency.value = 880;
+    osc.type = 'sine';
+    gain.gain.setValueAtTime(0.3, ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 1.5);
+    osc.start(); osc.stop(ctx.currentTime + 1.5);
+  } catch(e) {}
+}
+
+// ======= TOAST =======
+let toastTimer;
+function toast(msg, type = 'success') {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.className = `toast ${type} show`;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('show'), 3000);
+}
+
+// ======= TODO TAB =======
+const TODO_PATH = 'Resources/Todo.md';
+let todoData = { sections: [] };
+let activeFilter = 'all';
+let activeSection = 'all';
+
+async function loadTodo() {
+  const list = document.getElementById('todoList');
+  list.innerHTML = '<div class="todo-empty">Chargement…</div>';
+  try {
+    const content = await readFile(TODO_PATH);
+    todoData = parseTodo(content);
+    buildSectionFilters();
+    renderTodo();
+  } catch(e) {
+    list.innerHTML = `<div class="todo-empty">Impossible de charger Todo.md<br><small>${e.message}</small></div>`;
+  }
+}
+
+function parseTodo(content) {
+  const lines = content.split('\n');
+  const sections = [];
+  let current = null;
+
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
+    // Section header (## ...)
+    if (/^## /.test(line)) {
+      current = { title: line.replace(/^## /, '').trim(), tasks: [], lineStart: i };
+      sections.push(current);
+      continue;
+    }
+    // Sub-section (### ...)
+    if (/^### /.test(line) && current) {
+      current.currentSubSection = line.replace(/^### /, '').trim();
+      continue;
+    }
+    // Task line
+    if (/^\s*- \[[ x]\]/.test(line) && current) {
+      const done = /^\s*- \[x\]/.test(line);
+      const textRaw = line.replace(/^\s*- \[[ x]\]\s*/, '').trim();
+      const dateMatch = textRaw.match(/📅 (\d{4}-\d{2}-\d{2})/);
+      const text = textRaw.replace(/📅 \d{4}-\d{2}-\d{2}/, '').trim();
+      const task = {
+        done, text, date: dateMatch ? dateMatch[1] : null,
+        section: current.currentSubSection || null,
+        lineIndex: i, subItems: []
+      };
+      current.tasks.push(task);
+      continue;
+    }
+    // Sub-items (indented - ...)
+    if (/^\s{2,}- /.test(line) && current && current.tasks.length > 0) {
+      const last = current.tasks[current.tasks.length - 1];
+      last.subItems.push(line.replace(/^\s+- /, '').trim());
+    }
+  }
+  return { sections, raw: content };
+}
+
+function buildSectionFilters() {
+  const container = document.getElementById('todoSections');
+  container.innerHTML = `<button class="section-btn active" data-sec="all" onclick="setSectionFilter('all')">Toutes sections</button>`;
+  todoData.sections.forEach(s => {
+    const emoji = s.title.match(/^[🔴🟡🔧🧹✅]/)?.[0] || '';
+    const short = s.title.replace(/^[🔴🟡🔧🧹✅]\s*/, '').split(' ').slice(0,2).join(' ');
+    container.innerHTML += `<button class="section-btn" data-sec="${s.title}" onclick="setSectionFilter('${s.title.replace(/'/g,"\\'")}')">${emoji} ${short}</button>`;
+  });
+}
+
+function setFilter(f) {
+  activeFilter = f;
+  document.querySelectorAll('.filter-btn').forEach(b => b.classList.toggle('active', b.dataset.filter === f));
+  renderTodo();
+}
+
+function setSectionFilter(sec) {
+  activeSection = sec;
+  document.querySelectorAll('.section-btn').forEach(b => b.classList.toggle('active', b.dataset.sec === sec));
+  renderTodo();
+}
+
+function filterTasks() { renderTodo(); }
+
+function renderTodo() {
+  const query = document.getElementById('todoSearch').value.toLowerCase().trim();
+  const list = document.getElementById('todoList');
+  let html = '';
+  let totalShown = 0;
+
+  for (const sec of todoData.sections) {
+    if (activeSection !== 'all' && sec.title !== activeSection) continue;
+
+    const filtered = sec.tasks.filter(t => {
+      if (activeFilter === 'open' && t.done) return false;
+      if (activeFilter === 'done' && !t.done) return false;
+      if (query) {
+        const haystack = (t.text + ' ' + t.subItems.join(' ')).toLowerCase();
+        if (!haystack.includes(query)) return false;
+      }
+      return true;
+    });
+
+    if (!filtered.length) continue;
+    totalShown += filtered.length;
+
+    html += `<div class="todo-section-title">${sec.title} <span class="todo-count">(${filtered.length})</span></div>`;
+    for (const t of filtered) {
+      const dateHtml = t.date ? `<span class="todo-date">📅 ${t.date}</span>` : '';
+      const subHtml = t.subItems.map(s => `<span class="sub-item">↳ ${s}</span>`).join('');
+      const chk = t.done ? 'checked' : '';
+      html += `
+        <div class="todo-item ${t.done ? 'done' : ''}" onclick="toggleTodo(${t.lineIndex})">
+          <input type="checkbox" ${chk} onclick="event.stopPropagation(); toggleTodo(${t.lineIndex})">
+          <div class="todo-text">${escHtml(t.text)}${subHtml}</div>
+          ${dateHtml}
+        </div>`;
+    }
+  }
+
+  if (!totalShown) {
+    html = '<div class="todo-empty">Aucune tâche trouvée</div>';
+  }
+  list.innerHTML = html;
+}
+
+async function toggleTodo(lineIndex) {
+  try {
+    const content = await readFile(TODO_PATH);
+    const lines = content.split('\n');
+    const line = lines[lineIndex];
+    if (/- \[ \]/.test(line)) {
+      lines[lineIndex] = line.replace('- [ ]', '- [x]');
+    } else if (/- \[x\]/.test(line)) {
+      lines[lineIndex] = line.replace('- [x]', '- [ ]');
+    }
+    await writeFile(TODO_PATH, lines.join('\n'));
+    await loadTodo();
+    toast('✓ Tâche mise à jour', 'success');
+  } catch(e) {
+    toast(`Erreur : ${e.message}`, 'error');
+  }
+}
+
+function escHtml(str) {
+  return str.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+// ======= TABS (updated) =======
+const TAB_IDS = ['eleves','global','capture','timer','todo'];
+
+// ======= INIT =======
+initStudentGrid();
+initGlobalChecklist();
+checkConnection();
+</script>
+
+
+<!-- ======= NETTOYAGE + INBOX ======= -->
+<style>
+.btn-nettoyage{position:fixed;bottom:70px;left:22px;background:#c62828;color:white;border:none;padding:10px 18px;border-radius:10px;font-size:14px;font-weight:bold;cursor:pointer;box-shadow:0 2px 10px rgba(0,0,0,0.22);z-index:999;display:flex;align-items:center;gap:8px;transition:background .15s}.btn-nettoyage:hover{background:#b71c1c}
+.nc-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.45);z-index:1000;align-items:center;justify-content:center}.nc-overlay.actif{display:flex}
+.nc-modal{background:white;border-radius:14px;padding:28px;width:560px;max-width:95vw;box-shadow:0 8px 32px rgba(0,0,0,0.18);font-family:inherit}
+.nc-modal h3{margin:0 0 8px;color:#1d4e89;font-size:18px}.nc-modal p{font-size:13px;color:#555;margin:0 0 14px}
+.nc-item{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid #f0f0f0}.nc-item:last-child{border-bottom:none}
+.nc-item input[type=checkbox]{width:18px;height:18px;flex-shrink:0;cursor:pointer}.nc-item label{flex:1;font-size:13px;color:#333;margin:0;cursor:pointer;line-height:1.4}.nc-item label.fait{text-decoration:line-through;color:#aaa}
+.nc-btn-ouvrir{background:#1d4e89;color:white;border:none;padding:5px 11px;border-radius:5px;font-size:12px;cursor:pointer;white-space:nowrap;flex-shrink:0}.nc-btn-ouvrir:hover{background:#163a6b}
+.nc-note{font-size:12px;color:#888;margin-top:12px;font-style:italic;line-height:1.5}
+.nc-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:18px}.nc-actions button{padding:8px 18px;border-radius:6px;font-size:14px;cursor:pointer;font-family:inherit;border:none}.nc-btn-close{background:#eee;color:#333}.nc-btn-reset{background:#c62828;color:white;font-weight:bold}
+.btn-inbox{position:fixed;bottom:120px;left:22px;background:#1d4e89;color:white;border:none;padding:10px 18px;border-radius:10px;font-size:14px;font-weight:bold;cursor:pointer;box-shadow:0 2px 10px rgba(0,0,0,0.22);z-index:999;display:flex;align-items:center;gap:8px;transition:background .15s}.btn-inbox:hover{background:#163a6b}
+.inbox-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.45);z-index:1000;align-items:center;justify-content:center}.inbox-overlay.actif{display:flex}
+.inbox-modal{background:white;border-radius:14px;padding:28px;width:640px;max-width:95vw;max-height:85vh;overflow-y:auto;box-shadow:0 8px 32px rgba(0,0,0,0.18);font-family:inherit}
+.inbox-modal h3{margin:0 0 8px;color:#1d4e89;font-size:18px}
+.inbox-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:18px}.inbox-actions button{padding:8px 18px;border-radius:6px;font-size:14px;cursor:pointer;font-family:inherit;border:none}
+.dd-overlay{display:none;position:fixed;inset:0;background:rgba(29,78,137,0.18);z-index:2000;border:4px dashed #1d4e89;align-items:center;justify-content:center;pointer-events:none}.dd-overlay.actif{display:flex}
+.dd-msg{background:white;border-radius:14px;padding:28px 50px;font-size:22px;font-weight:bold;color:#1d4e89;box-shadow:0 8px 32px rgba(0,0,0,0.2);text-align:center}
+#ib-toast{position:fixed;bottom:175px;left:22px;background:#333;color:white;padding:10px 16px;border-radius:8px;font-size:13px;z-index:9999;max-width:320px;opacity:0;transition:opacity .3s;pointer-events:none}
+</style>
+
+<div class="dd-overlay" id="dd-overlay"><div class="dd-msg">📥 Dépose ici → Inbox du vault</div></div>
+<div id="ib-toast"></div>
+
+<button class="btn-nettoyage" onclick="ouvrirNC()" title="Fichiers à supprimer dans Obsidian">🗑️ Nettoyage</button>
+<div class="nc-overlay" id="nc-overlay">
+  <div class="nc-modal">
+    <h3>🗑️ Nettoyage du vault</h3>
+    <p>Fichiers doublons à supprimer dans Obsidian (clic droit → Supprimer). Coche au fur et à mesure.</p>
+    <div id="nc-liste"></div>
+    <div class="nc-note">⚠️ Les 371 fichiers système (<code>desktop.ini</code>, <code>._*</code>) dans <code>Ecole/</code> → Windows Explorer (Affichage → Éléments masqués).</div>
+    <div class="nc-actions">
+      <button class="nc-btn-reset" onclick="resetNC()">↺ Tout décocher</button>
+      <button class="nc-btn-close" onclick="fermerNC()">Fermer</button>
+    </div>
+  </div>
+</div>
+
+<button class="btn-inbox" onclick="ouvrirTrier()">📥 Trier l'Inbox</button>
+<div class="inbox-overlay" id="inbox-overlay">
+  <div class="inbox-modal">
+    <h3>📥 Trier l'Inbox</h3>
+    <div id="inbox-content"><p style="color:#555;font-style:italic">Chargement…</p></div>
+    <div class="inbox-actions" id="inbox-actions" style="display:none">
+      <button style="background:#1d4e89;color:white;font-weight:bold" onclick="toutDeplacer()">✓ Tout déplacer</button>
+      <button style="background:#eee;color:#333" onclick="fermerTrier()">Fermer</button>
+    </div>
+    <div class="inbox-actions"><button style="background:#eee;color:#333;font-size:13px" onclick="fermerTrier()">✕ Fermer</button></div>
+  </div>
+</div>
+
+<script>
+(function(){
+const LAPI='http://127.0.0.1:27123';
+const LKEY='ec8f7c9604581e2204de56cdd3046d9e73763172fb35391a5b684f695181da4f';
+const GROK_KEY=(()=>{try{const c=JSON.parse(localStorage.getItem('api_config')||'null');if(c&&c.grokKey)return c.grokKey;}catch(e){}return'';})();
+
+function ibToast(msg,type){const t=document.getElementById('ib-toast');t.textContent=msg;t.style.background=type==='error'?'#c62828':type==='ok'?'#2e7d32':'#333';t.style.opacity='1';clearTimeout(t._t);t._t=setTimeout(()=>t.style.opacity='0',3500);}
+
+const hdr=()=>({'Authorization':'Bearer '+LKEY});
+async function apiGet(p){const r=await fetch(`${LAPI}/vault/${p}`,{headers:hdr()});if(!r.ok)throw new Error(`API ${r.status}: ${p}`);return r;}
+async function apiPut(p,body,ct='text/markdown; charset=utf-8'){const r=await fetch(`${LAPI}/vault/${p}`,{method:'PUT',headers:{...hdr(),'Content-Type':ct},body});if(!r.ok)throw new Error(`PUT ${r.status}`);}
+async function apiDel(p){const r=await fetch(`${LAPI}/vault/${p}`,{method:'DELETE',headers:hdr()});if(!r.ok)throw new Error(`DEL ${r.status}`);}
+
+let _dc=0;
+document.addEventListener('dragenter',e=>{e.preventDefault();_dc++;document.getElementById('dd-overlay').classList.add('actif');});
+document.addEventListener('dragleave',()=>{if(--_dc<=0){_dc=0;document.getElementById('dd-overlay').classList.remove('actif');}});
+document.addEventListener('dragover',e=>e.preventDefault());
+document.addEventListener('drop',async e=>{
+  e.preventDefault();_dc=0;document.getElementById('dd-overlay').classList.remove('actif');
+  for(const f of Array.from(e.dataTransfer.files))await saveToInbox(f);
+});
+async function saveToInbox(file){
+  const ts=new Date().toISOString().slice(0,10);
+  const safe=file.name.replace(/[<>:"/\\|?*]/g,'_');
+  const isText=file.type.startsWith('text/')||/\.(md|txt|csv|json)$/i.test(file.name);
+  try{
+    if(isText){
+      let txt=await file.text();
+      const p=`Inbox/${ts} - ${safe.replace(/\.(md|txt)$/i,'')}.md`;
+      if(!/\.md$/i.test(file.name))txt=`---\nsource: drag-drop\nfichier: ${file.name}\ndate: ${ts}\n---\n\n${txt}`;
+      await apiPut(p,txt);
+    }else{
+      await apiPut(`Inbox/${ts} - ${safe}`,await file.arrayBuffer(),file.type||'application/octet-stream');
+    }
+    ibToast(`✅ ${file.name} → Inbox`,'ok');
+  }catch(err){ibToast(`❌ ${file.name}: ${err.message}`,'error');}
+}
+
+const NC_FILES=[
+  {label:'Aylan Win-Nemou.md — doublon élève',f:'Areas/CLIS Pouembout/Eleves/Aylan Win-Nemou'},
+  {label:'Esaie Goro-Atu.md — doublon élève',f:'Areas/CLIS Pouembout/Eleves/Esaie Goro-Atu'},
+  {label:'Ezeckiel Goro-Atu.md — doublon élève',f:'Areas/CLIS Pouembout/Eleves/Ezeckiel Goro-Atu'},
+  {label:'Dates importantes CLIS (1).md — copie',f:'Areas/CLIS Pouembout/Dates importantes CLIS (1)'},
+  {label:'Sans titre.md — note vide dans Inbox/',f:'Inbox/Sans titre'}
+];
+const V='Second%20cerveau';
+const ncG=()=>{try{return JSON.parse(localStorage.getItem('nc_etat')||'{}')}catch(e){return{}}};
+const ncS=(e)=>localStorage.setItem('nc_etat',JSON.stringify(e));
+function rendreNC(){
+  const e=ncG();
+  document.getElementById('nc-liste').innerHTML=NC_FILES.map((f,i)=>`<div class="nc-item"><input type="checkbox" id="nci-${i}" ${e[i]?'checked':''} onchange="cocherNC(${i},this.checked)"><label for="nci-${i}" class="${e[i]?'fait':''}">${f.label}</label><button class="nc-btn-ouvrir" onclick="window.open('obsidian://open?vault=${V}&file='+encodeURIComponent('${f.f}'),'_blank')">Ouvrir</button></div>`).join('');
+}
+window.ouvrirNC=()=>{rendreNC();document.getElementById('nc-overlay').classList.add('actif');};
+window.fermerNC=()=>document.getElementById('nc-overlay').classList.remove('actif');
+window.resetNC=()=>{ncS({});rendreNC();};
+window.cocherNC=(i,v)=>{const e=ncG();e[i]=v;ncS(e);rendreNC();};
+document.getElementById('nc-overlay').addEventListener('click',e=>{if(e.target===e.currentTarget)fermerNC();});
+
+let _sugg=[];
+async function ouvrirTrier(){
+  document.getElementById('inbox-overlay').classList.add('actif');
+  document.getElementById('inbox-content').innerHTML='<p style="color:#555;font-style:italic">⏳ Lecture de l\'Inbox…</p>';
+  document.getElementById('inbox-actions').style.display='none';
+  try{
+    const r=await apiGet('Inbox/');
+    const data=await r.json();
+    const files=(data.files||[]).filter(f=>f&&!f.endsWith('/'));
+    if(!files.length){document.getElementById('inbox-content').innerHTML='<p style="color:#2e7d32;font-weight:bold">✅ Inbox vide !</p>';return;}
+    document.getElementById('inbox-content').innerHTML=`<p style="color:#555;font-style:italic">🤖 ${files.length} fichier(s) — analyse Grok…</p>`;
+    const mdF=files.filter(f=>/\.md$/i.test(f)).slice(0,6);
+    const otherF=files.filter(f=>!/\.md$/i.test(f));
+    const excerpts=[];
+    for(const f of mdF){try{const fr=await apiGet('Inbox/'+encodeURIComponent(f));excerpts.push({name:f,excerpt:(await fr.text()).slice(0,400)});}catch(e){excerpts.push({name:f,excerpt:'(erreur lecture)'});}}
+    const prompt=`Tu es l'assistant de Nicolas, enseignant CLIS Pouembout NC. Vault Obsidian :\n- Areas/CLIS Pouembout/ : pédagogie, élèves\n- Areas/Perso/ : perso\n- Projects/ : projets actifs\n- Resources/Pédagogie/ : ressources\n- Resources/Outils/ : outils\n- Notes/ : notes permanentes\n\nFichiers Inbox à redistribuer :\n${excerpts.map(c=>'"'+c.name+'" :\n'+c.excerpt).join('\n---\n')}${otherF.length?'\nBinaires (déplacer manuellement) : '+otherF.join(', '):''}\n\nPour chaque fichier .md, propose un chemin PRÉCIS (avec .md). JSON uniquement :\n[{"fichier":"nom.md","destination":"Dossier/nom.md","raison":"phrase courte"}]`;
+    const gr=await fetch('https://api.x.ai/v1/chat/completions',{method:'POST',headers:{'Authorization':'Bearer '+GROK_KEY,'Content-Type':'application/json'},body:JSON.stringify({model:'grok-3-mini',max_tokens:1024,messages:[{role:'user',content:prompt}]})});
+    const gd=await gr.json();
+    const raw=gd.choices[0].message.content;
+    const m=raw.match(/\[[\s\S]*\]/);
+    _sugg=m?JSON.parse(m[0]):[];
+    otherF.forEach(f=>_sugg.push({fichier:f,destination:'Inbox/'+f,raison:'Binaire — déplacer via Obsidian (clic droit → Déplacer vers…)',_bin:true}));
+    renderSugg(_sugg);
+  }catch(e){document.getElementById('inbox-content').innerHTML=`<p style="color:#c62828">❌ ${e.message}</p>`;}
+}
+function renderSugg(sugg){
+  document.getElementById('inbox-content').innerHTML=sugg.map((s,i)=>`<div id="sugg-${i}" style="border:1px solid #e0e0e0;border-radius:8px;padding:12px;margin-bottom:10px;${s._bin?'opacity:.65':''}"><div style="font-weight:bold;font-size:13px;color:#333;margin-bottom:5px">📄 ${s.fichier}</div><div style="display:flex;align-items:center;gap:8px;margin-bottom:6px"><span style="font-size:12px;color:#555;flex-shrink:0">→</span><input id="dest-${i}" value="${s.destination}" ${s._bin?'disabled':''} style="flex:1;font-size:12px;padding:5px 8px;border:1.5px solid #ddd;border-radius:5px;font-family:monospace"></div><div style="font-size:11px;color:#888;margin-bottom:8px">💡 ${s.raison}</div>${!s._bin?`<button onclick="execDepl(${i},'${s.fichier.replace(/'/g,"\\'")}' )" style="background:#1d4e89;color:white;border:none;padding:6px 14px;border-radius:5px;font-size:12px;cursor:pointer;font-family:inherit">✓ Déplacer</button><button onclick="document.getElementById('sugg-${i}').remove()" style="background:#eee;border:none;padding:6px 12px;border-radius:5px;font-size:12px;cursor:pointer;margin-left:6px">✕ Ignorer</button>`:'<em style="font-size:12px;color:#999">Déplacer via Obsidian</em>'}</div>`).join('');
+  document.getElementById('inbox-actions').style.display='flex';
+}
+window.execDepl=async function(i,fichier){
+  const dest=document.getElementById(`dest-${i}`)?.value.trim();
+  if(!dest)return;
+  try{
+    const fr=await apiGet('Inbox/'+encodeURIComponent(fichier));
+    const content=await fr.text();
+    await apiPut(dest,content);
+    await apiDel('Inbox/'+encodeURIComponent(fichier));
+    document.getElementById(`sugg-${i}`).innerHTML=`<p style="color:#2e7d32;font-size:13px">✅ ${fichier} → ${dest}</p>`;
+    ibToast(`✅ ${fichier} déplacé`,'ok');
+  }catch(e){ibToast(`❌ ${e.message}`,'error');}
+};
+window.toutDeplacer=async function(){
+  for(let i=0;i<_sugg.length;i++){if(!_sugg[i]._bin)await window.execDepl(i,_sugg[i].fichier);}
+};
+window.ouvrirTrier=ouvrirTrier;
+window.fermerTrier=()=>document.getElementById('inbox-overlay').classList.remove('actif');
+document.getElementById('inbox-overlay').addEventListener('click',e=>{if(e.target===e.currentTarget)fermerTrier();});
+})();
+</script>
+<script src="libs/clis-arcade.js"></script>
+</body>
+</html>

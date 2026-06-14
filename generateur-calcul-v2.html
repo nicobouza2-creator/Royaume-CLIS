@@ -1,0 +1,719 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<title>Calcul mental v2 — CLIS Pouembout</title>
+<style>
+:root {
+  --vert: #2e7d32;
+  --vert-clair: #e8f5e9;
+  --bleu: #1565c0;
+  --violet: #6a1b9a;
+  --gris: #555;
+  --gris-clair: #f5f7fa;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; }
+body { font-family: Arial, sans-serif; background: var(--gris-clair); color: #222; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+
+/* === PARAMS BAR === */
+.params {
+  background: white;
+  border-bottom: 3px solid var(--vert);
+  padding: 10px 16px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: flex-end;
+  position: sticky;
+  top: 0;
+  z-index: 20;
+}
+.params h1 { margin: 0; font-size: 15px; flex-basis: 100%; color: var(--vert); }
+.params label { font-size: 12px; display: flex; flex-direction: column; gap: 3px; color: var(--gris); }
+.params select, .params input[type="number"] {
+  padding: 5px 8px; border-radius: 4px; border: 1.5px solid #ccc; font-size: 13px;
+}
+.params input[type="number"] { width: 64px; }
+.btn { padding: 7px 14px; border-radius: 5px; border: none; cursor: pointer; font-size: 12px; font-weight: bold; transition: filter 0.15s; }
+.btn:hover { filter: brightness(0.9); }
+.btn-gen    { background: var(--bleu); color: white; }
+.btn-print  { background: var(--vert); color: white; }
+.btn-livret { background: var(--violet); color: white; }
+
+/* Types checkboxes */
+.types-wrap { display: flex; flex-direction: column; gap: 4px; }
+.types-label { font-size: 12px; color: var(--gris); font-weight: bold; }
+.types-row { display: flex; flex-wrap: wrap; gap: 6px; }
+.types-row label {
+  display: flex; align-items: center; gap: 5px;
+  font-size: 12px; color: var(--gris); cursor: pointer;
+  background: #f0f0f0; padding: 4px 9px; border-radius: 12px;
+  border: 1.5px solid #ddd; transition: all 0.15s;
+}
+.types-row label:has(input:checked) { background: var(--vert-clair); border-color: var(--vert); color: var(--vert); font-weight: bold; }
+.types-row input[type="checkbox"] { width: 14px; height: 14px; cursor: pointer; accent-color: var(--vert); }
+
+/* Zone livret */
+.livret-zone {
+  display: none; flex-wrap: wrap; gap: 8px 14px;
+  align-items: flex-end; flex-basis: 100%;
+  background: #f3e8ff; border-left: 3px solid var(--violet);
+  padding: 10px 12px; border-radius: 4px; margin-top: 2px;
+}
+.livret-zone.visible { display: flex; }
+.lv-header { font-size: 12px; color: var(--violet); font-weight: bold; flex-basis: 100%; margin: 0; }
+.lv-alt { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--gris); cursor: pointer; flex-basis: 100%; }
+.lv-alt input { width: 15px; height: 15px; accent-color: var(--violet); }
+.lv-grp {
+  display: flex; align-items: center; gap: 5px;
+  font-size: 11px; color: var(--gris);
+  background: white; padding: 5px 8px; border-radius: 6px;
+  border: 1px solid #ddd;
+}
+.lv-grp .lv-label { font-weight: bold; color: #333; min-width: 90px; }
+.lv-grp input[type="number"] { width: 44px; padding: 3px 5px; font-size: 12px; border-radius: 3px; border: 1px solid #ccc; }
+.lv-sep { color: #aaa; font-size: 11px; }
+
+/* === PAGE A4 === */
+.page {
+  width: 210mm;
+  min-height: 297mm;
+  margin: 0 auto 20px;
+  background: white;
+  box-shadow: 0 2px 10px rgba(0,0,0,0.12);
+  padding: 12mm 11mm 10mm 11mm;
+  page-break-after: always;
+  page-break-inside: avoid;
+  break-after: page;
+  break-inside: avoid;
+}
+body.mode-livret .page {
+  height: 297mm; min-height: unset;
+  display: flex; flex-direction: column;
+}
+body.mode-livret .page-body {
+  flex: 1; display: flex; flex-direction: column; min-height: 0; overflow: hidden;
+}
+body.mode-livret .exos-grille {
+  flex: 1; min-height: 0; overflow: hidden;
+  grid-auto-rows: 1fr;
+  align-items: stretch;
+}
+
+/* === EN-TÊTE === */
+.header-fiche {
+  display: flex; justify-content: space-between; align-items: flex-start;
+  border-bottom: 2px solid var(--vert);
+  padding-bottom: 5px; margin-bottom: 10px;
+}
+.header-fiche .titre { font-size: 16px; font-weight: bold; color: var(--vert); }
+.header-fiche .meta  { font-size: 10px; color: var(--gris); text-align: right; line-height: 1.5; }
+.nom-ligne {
+  display: flex; gap: 16px; margin-bottom: 10px; font-size: 12px; color: var(--gris);
+}
+.nom-ligne span { flex: 1; border-bottom: 1.5px solid #aaa; min-height: 18px; }
+
+/* === GRILLE EXERCICES === */
+.exos-grille {
+  display: grid;
+  gap: 8px;
+}
+.exos-grille.deux-col  { grid-template-columns: 1fr 1fr; }
+.exos-grille.une-col   { grid-template-columns: 1fr; }
+.exos-grille.trois-col { grid-template-columns: 1fr 1fr 1fr; }
+
+/* === EXO BLOC === */
+.exo-bloc {
+  border: 1.5px solid #ddd;
+  border-radius: 6px;
+  padding: 8px 10px;
+  background: white;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 5px;
+  min-height: 0;
+  overflow: hidden;
+}
+.exo-num { font-size: 10px; font-weight: bold; color: var(--vert); margin-bottom: 2px; }
+
+/* === TYPE HORIZONTAL === */
+.ligne-calc {
+  display: flex; align-items: center; gap: 6px;
+  font-weight: bold; flex-wrap: nowrap;
+}
+.ligne-calc .sym { color: var(--vert); }
+.case-rep {
+  display: inline-block;
+  min-width: 2em; height: 1.3em;
+  border-bottom: 2px solid #333;
+  vertical-align: bottom;
+  margin: 0 2px;
+}
+
+/* === TYPE DÉS / CONSTELLATION === */
+.des-wrap {
+  display: flex; align-items: center; gap: 10px; padding: 4px 0;
+}
+.des-eq {
+  display: flex; align-items: center; gap: 6px; font-weight: bold;
+}
+
+/* === TYPE DROITE NUMÉRIQUE === */
+.droite-wrap { padding: 4px 0; }
+.droite-consigne { font-size: 11px; color: var(--gris); margin-bottom: 6px; }
+.droite-inner { width: 100%; overflow: visible; }
+
+/* === PAGE DE GARDE === */
+.garde {
+  display: flex; flex-direction: column; justify-content: center; align-items: center;
+  text-align: center; padding: 20px; min-height: 180px;
+  background: var(--vert-clair); border-radius: 8px; margin-bottom: 16px;
+}
+.garde h2 { color: var(--vert); font-size: 22px; margin: 0 0 6px; }
+.garde .sous { font-size: 13px; color: var(--gris); }
+
+/* === APERÇU === */
+#apercu { padding: 20px; }
+
+/* === PRINT === */
+@media print {
+  * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+  .params { display: none !important; }
+  #apercu { padding: 0; }
+  body { background: white; }
+  .page {
+    box-shadow: none; margin: 0;
+    width: 100% !important;
+    min-height: unset !important;
+    height: auto !important;
+    overflow: visible !important;
+    break-after: page;
+    page-break-after: always;
+  }
+  .page:last-child { break-after: auto; page-break-after: auto; }
+  /* Livret : conserver le layout flex/grid pour que les exos remplissent la page */
+  body.mode-livret .page {
+    height: 277mm !important;   /* légèrement sous A4 pour tenir compte des marges @page */
+    min-height: unset !important;
+    display: flex !important;
+    flex-direction: column !important;
+    overflow: visible !important;
+  }
+  body.mode-livret .page-body {
+    flex: 1 !important;
+    display: flex !important;
+    flex-direction: column !important;
+    overflow: visible !important;
+    min-height: 0 !important;
+    height: auto !important;
+  }
+  body.mode-livret .exos-grille {
+    flex: 1 !important;
+    overflow: visible !important;
+    min-height: 0 !important;
+    grid-auto-rows: 1fr !important;
+    align-items: stretch !important;
+  }
+  body.mode-livret .exo-bloc {
+    overflow: visible !important;
+    min-height: 0 !important;
+  }
+  @page { size: A4; margin: 10mm; }
+}
+</style>
+</head>
+<body>
+
+<!-- === BARRE PARAMÈTRES === -->
+<div class="params" id="params-bar">
+  <h1>🧮 Calcul mental v2 — CLIS Pouembout</h1>
+
+  <label>Niveau
+    <select id="sel-niveau">
+      <option value="n1">Jusqu'à 10</option>
+      <option value="n2" selected>Jusqu'à 20</option>
+      <option value="n3">Dizaines (10–100)</option>
+      <option value="n4">Jusqu'à 100</option>
+    </select>
+  </label>
+
+  <label>Opération
+    <select id="sel-op">
+      <option value="add">Addition +</option>
+      <option value="sub">Soustraction −</option>
+      <option value="mul">Multiplication ×</option>
+      <option value="mixed" selected>Addition + Soustraction</option>
+      <option value="all">Les trois +/−/×</option>
+    </select>
+  </label>
+
+  <label>Difficulté
+    <select id="sel-diff">
+      <option value="easy">Facile (petits nombres)</option>
+      <option value="med" selected>Moyen</option>
+      <option value="hard">Difficile (grands, retenues)</option>
+    </select>
+  </label>
+
+  <div class="types-wrap">
+    <div class="types-label">Types d'exercices</div>
+    <div class="types-row">
+      <label><input type="checkbox" id="t-horiz" checked> Horizontal</label>
+      <label><input type="checkbox" id="t-manq" checked> Nb manquant</label>
+      <label><input type="checkbox" id="t-des"> Dés / domino</label>
+      <label><input type="checkbox" id="t-droite"> Droite num.</label>
+    </div>
+  </div>
+
+  <label>Exos / page
+    <select id="sel-nbexo">
+      <option value="4">4</option>
+      <option value="6" selected>6</option>
+      <option value="8">8</option>
+      <option value="10">10</option>
+    </select>
+  </label>
+
+  <label>Police
+    <select id="sel-police" onchange="applyPolice(this.value)">
+      <option value="Arial, sans-serif">Arial</option>
+      <option value="Verdana, sans-serif">Verdana</option>
+      <option value="'Courier New', monospace">Chasse fixe</option>
+      <option value="Georgia, serif">Georgia</option>
+    </select>
+  </label>
+
+  <button class="btn btn-gen"    onclick="genererSimple()">🎲 Générer</button>
+  <button class="btn btn-print"  onclick="window.print()">🖨 Imprimer</button>
+  <button class="btn btn-livret" id="btn-livret" onclick="toggleLivret()">📖 Livret OFF</button>
+
+  <!-- ZONE LIVRET -->
+  <div class="livret-zone" id="livret-zone">
+    <div class="lv-header">Composition du livret :</div>
+    <label class="lv-alt">
+      <input type="checkbox" id="lv-alterner">
+      Alterner les types de pages (interleave)
+    </label>
+
+    <div class="lv-grp">
+      <span class="lv-label">Horizontal</span>
+      pages <input type="number" id="lv-n1" value="3" min="0" max="10">
+      <span class="lv-sep">·</span>
+      calc/p <input type="number" id="lv-c1" value="6" min="2" max="12">
+    </div>
+
+    <div class="lv-grp">
+      <span class="lv-label">Nb manquant</span>
+      pages <input type="number" id="lv-n2" value="2" min="0" max="10">
+      <span class="lv-sep">·</span>
+      calc/p <input type="number" id="lv-c2" value="6" min="2" max="12">
+    </div>
+
+    <div class="lv-grp">
+      <span class="lv-label">Dés / domino</span>
+      pages <input type="number" id="lv-n4" value="1" min="0" max="10">
+      <span class="lv-sep">·</span>
+      calc/p <input type="number" id="lv-c4" value="4" min="2" max="8">
+    </div>
+
+    <div class="lv-grp">
+      <span class="lv-label">Droite num.</span>
+      pages <input type="number" id="lv-n5" value="1" min="0" max="10">
+      <span class="lv-sep">·</span>
+      calc/p <input type="number" id="lv-c5" value="4" min="2" max="8">
+    </div>
+
+    <button class="btn btn-gen" onclick="genererLivret()">📖 Générer le livret</button>
+  </div>
+</div>
+
+<div id="apercu"></div>
+
+<script>
+/* ==================== UTILITAIRES ==================== */
+const rnd = (a, b) => Math.floor(Math.random() * (b - a + 1)) + a;
+const rndArr = arr => arr[Math.floor(Math.random() * arr.length)];
+const shuffle = arr => {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+};
+
+let modelivret = false;
+
+function toggleLivret() {
+  modelivret = !modelivret;
+  document.body.classList.toggle('mode-livret', modelivret);
+  document.getElementById('btn-livret').textContent = modelivret ? '📖 Livret ON' : '📖 Livret OFF';
+  document.getElementById('livret-zone').classList.toggle('visible', modelivret);
+}
+
+function applyPolice(val) {
+  document.getElementById('apercu').style.fontFamily = val;
+}
+
+/* ==================== BORNES NUMÉRIQUES ==================== */
+function getBornes(niveau) {
+  if (niveau === 'n1') return { min: 1, max: 10 };
+  if (niveau === 'n2') return { min: 1, max: 20 };
+  if (niveau === 'n3') return { step: 10, max: 100 };
+  return { min: 1, max: 100 };
+}
+
+/* ==================== GÉNÉRATION D'OPÉRATION ==================== */
+function genOp(niveau, forceOp, diff) {
+  const b = getBornes(niveau);
+  diff = diff || 'med';
+
+  let oper;
+  if (forceOp === 'mixed') oper = Math.random() > 0.5 ? '+' : '-';
+  else if (forceOp === 'all') { const r = Math.random(); oper = r < 0.33 ? '+' : r < 0.66 ? '-' : '*'; }
+  else oper = forceOp === 'add' ? '+' : forceOp === 'sub' ? '-' : forceOp === 'mul' ? '*' : '+';
+
+  let a, x;
+
+  if (oper === '*') {
+    const maxT = (niveau === 'n1') ? 5 : 9;
+    const capT = diff === 'easy' ? Math.min(5, maxT) : diff === 'hard' ? maxT : Math.min(7, maxT);
+    a = rnd(2, capT);
+    x = rnd(2, diff === 'easy' ? 5 : diff === 'hard' ? 10 : 7);
+    return { a, x, oper, res: a * x };
+  }
+
+  if (niveau === 'n3') {
+    a = rnd(1, 8) * 10;
+    x = rnd(1, (10 - a / 10)) * 10;
+    if (oper === '-') { if (a < x) [a, x] = [x, a]; }
+    return { a, x, oper, res: oper === '+' ? a + x : a - x };
+  }
+
+  const maxVal = diff === 'easy' ? Math.max(5, Math.ceil(b.max * 0.55))
+               : diff === 'hard' ? b.max : Math.ceil(b.max * 0.8);
+
+  let attempts = 0;
+  do {
+    if (oper === '+') {
+      a = rnd(b.min, maxVal - 1);
+      x = rnd(1, maxVal - a);
+    } else {
+      x = rnd(b.min, maxVal - 1);
+      a = rnd(x + 1, maxVal);
+    }
+    if (diff === 'easy' && oper === '+' && attempts < 80) {
+      const aS = String(a).split('').reverse();
+      const xS = String(x).split('').reverse();
+      let carry = false;
+      for (let i = 0; i < Math.max(aS.length, xS.length); i++) {
+        if ((parseInt(aS[i] || 0) + parseInt(xS[i] || 0)) >= 10) { carry = true; break; }
+      }
+      if (carry) { attempts++; continue; }
+    }
+    break;
+  } while (++attempts < 100);
+
+  return { a, x, oper, res: oper === '+' ? a + x : a - x };
+}
+
+/* ==================== SVG DÉS ==================== */
+const DES_DOTS = {
+  1: [[50,50]],
+  2: [[28,28],[72,72]],
+  3: [[28,28],[50,50],[72,72]],
+  4: [[28,28],[72,28],[28,72],[72,72]],
+  5: [[28,28],[72,28],[50,50],[28,72],[72,72]],
+  6: [[28,22],[72,22],[28,50],[72,50],[28,78],[72,78]]
+};
+
+function svgDe(n, sz=36) {
+  const dots = (DES_DOTS[n] || DES_DOTS[1]).map(([cx,cy]) =>
+    `<circle cx="${cx}" cy="${cy}" r="9" fill="#1a237e"/>`
+  ).join('');
+  return `<svg width="${sz}" height="${sz}" viewBox="0 0 100 100"
+    style="border:2.5px solid #333;border-radius:10px;background:#fffef8;display:block;flex-shrink:0">
+    ${dots}
+  </svg>`;
+}
+
+/* ==================== DROITE NUMÉRIQUE SVG ==================== */
+function svgDroite(start, len, nBlanks) {
+  const total = len + 1;
+  const blanks = new Set();
+  const candidates = Array.from({length: total - 2}, (_, i) => i + 1);
+  shuffle(candidates).slice(0, nBlanks).forEach(i => blanks.add(i));
+
+  const cell = 10;   // largeur par position (unités viewBox ≈ mm)
+  const W = total * cell;
+  const H = 22;      // hauteur totale
+  const ly = 9;      // y de la droite numérique
+
+  let svg = `<svg viewBox="0 0 ${W} ${H}" width="100%" style="overflow:visible;display:block">`;
+  // Axe principal
+  svg += `<line x1="${cell * 0.3}" y1="${ly}" x2="${W - cell * 0.3}" y2="${ly}" stroke="#333" stroke-width="0.8"/>`;
+
+  for (let i = 0; i < total; i++) {
+    const x = cell * 0.5 + i * cell;
+    const num = start + i;
+    // Trait de graduation
+    svg += `<line x1="${x}" y1="${ly - 3}" x2="${x}" y2="${ly + 3}" stroke="#333" stroke-width="0.8"/>`;
+
+    if (blanks.has(i)) {
+      // Case à compléter — légèrement plus grande que le texte, pas envahissante
+      svg += `<rect x="${x - 3.8}" y="${ly + 5}" width="7.6" height="6" fill="white" stroke="#333" stroke-width="0.75" rx="1"/>`;
+    } else {
+      svg += `<text x="${x}" y="${ly + 13}" text-anchor="middle" font-size="5.5" font-family="Arial" font-weight="bold" fill="#222">${num}</text>`;
+    }
+  }
+  svg += '</svg>';
+  return svg;
+}
+
+/* ==================== CONSTRUCTEURS HTML D'EXERCICES ==================== */
+
+function opSym(oper) { return oper === '+' ? '+' : oper === '-' ? '−' : '×'; }
+
+function buildHoriz(op, fs, numExo) {
+  const sym = opSym(op.oper);
+  const caseW = `${fs * 1.8}px`;
+  return `<div class="exo-bloc" style="font-size:${fs}pt">
+    <div class="exo-num">Exercice ${numExo}</div>
+    <div class="ligne-calc">
+      <span>${op.a}</span>
+      <span class="sym">${sym}</span>
+      <span>${op.x}</span>
+      <span>=</span>
+      <span class="case-rep" style="min-width:${caseW}"></span>
+    </div>
+  </div>`;
+}
+
+function buildManquant(op, fs, numExo) {
+  const sym = opSym(op.oper);
+  const caseW = `${fs * 1.8}px`;
+  const cas = `<span class="case-rep" style="min-width:${caseW}"></span>`;
+  const posManq = Math.random() > 0.5 ? 'gauche' : 'droite';
+  const html = posManq === 'gauche'
+    ? `${cas} <span class="sym">${sym}</span> ${op.x} = ${op.res}`
+    : `${op.a} <span class="sym">${sym}</span> ${cas} = ${op.res}`;
+  return `<div class="exo-bloc" style="font-size:${fs}pt">
+    <div class="exo-num">Exercice ${numExo}</div>
+    <div class="ligne-calc">${html}</div>
+  </div>`;
+}
+
+function buildDes(niveau, op, fs, numExo) {
+  const maxDe = niveau === 'n1' ? 6 : Math.min(6, 4);
+  const n1 = rnd(1, maxDe);
+  const n2 = rnd(1, maxDe);
+  const deSize = Math.max(28, Math.min(48, fs * 2.5));
+  const caseW = `${fs * 1.8}px`;
+  return `<div class="exo-bloc">
+    <div class="exo-num">Exercice ${numExo}</div>
+    <div class="des-wrap">
+      ${svgDe(n1, deSize)}
+      <div class="des-eq" style="font-size:${fs}pt">
+        <span class="sym">+</span>
+        ${svgDe(n2, deSize)}
+        <span>=</span>
+        <span class="case-rep" style="min-width:${caseW}"></span>
+      </div>
+    </div>
+  </div>`;
+}
+
+function buildDroite(niveau, fs, numExo) {
+  const maxStart = niveau === 'n1' ? 0 : niveau === 'n2' ? 10 : 0;
+  const len = 10;
+  const start = niveau === 'n3' ? rnd(0, 5) * 10 : rnd(0, maxStart);
+  const nBlanks = niveau === 'n1' ? 2 : 3;
+  return `<div class="exo-bloc">
+    <div class="exo-num">Exercice ${numExo}</div>
+    <div class="droite-wrap">
+      <div class="droite-consigne" style="font-size:${Math.max(9, fs - 2)}pt">Complète la droite numérique :</div>
+      <div class="droite-inner">${svgDroite(start, len, nBlanks)}</div>
+    </div>
+  </div>`;
+}
+
+/* ==================== ASSEMBLAGE D'UNE PAGE ==================== */
+function buildPage(types, niveau, opSel, nbExo, fs, titre, meta, diff) {
+  const typeList = [...types];
+  if (typeList.length === 0) typeList.push('horiz');
+
+  const exos = [];
+  for (let i = 0; i < nbExo; i++) {
+    const t = typeList[i % typeList.length];
+    const opForType = (t === 'des' || t === 'droite') ? 'add' : opSel;
+    const op = genOp(niveau, opForType, diff);
+    const num = i + 1;
+    if      (t === 'horiz')  exos.push({ type: t, html: buildHoriz(op, fs, num) });
+    else if (t === 'manq')   exos.push({ type: t, html: buildManquant(op, fs, num) });
+    else if (t === 'des')    exos.push({ type: t, html: buildDes(niveau, op, fs, num) });
+    else if (t === 'droite') exos.push({ type: t, html: buildDroite(niveau, fs, num) });
+  }
+
+  const visuels = exos.filter(e => e.type === 'des' || e.type === 'droite').length;
+  const colClass = visuels >= Math.ceil(nbExo / 2) ? 'une-col' : 'deux-col';
+  const exoHtml = exos.map(e => e.html).join('');
+
+  return `<div class="page">
+    <div class="header-fiche">
+      <div class="titre">${titre}</div>
+      <div class="meta">${meta}</div>
+    </div>
+    <div class="nom-ligne"><span></span><span></span></div>
+    <div class="page-body">
+      <div class="exos-grille ${colClass}">${exoHtml}</div>
+    </div>
+  </div>`;
+}
+
+/* ==================== GÉNÉRATION SIMPLE ==================== */
+function genererSimple() {
+  const niveau = document.getElementById('sel-niveau').value;
+  const opSel  = document.getElementById('sel-op').value;
+  const diff   = document.getElementById('sel-diff').value;
+  const nbExo  = parseInt(document.getElementById('sel-nbexo').value);
+  const police = document.getElementById('sel-police').value;
+
+  const types = [];
+  if (document.getElementById('t-horiz').checked)  types.push('horiz');
+  if (document.getElementById('t-manq').checked)   types.push('manq');
+  if (document.getElementById('t-des').checked)    types.push('des');
+  if (document.getElementById('t-droite').checked) types.push('droite');
+  if (types.length === 0) types.push('horiz');
+
+  const shuffled = shuffle([...types]);
+  const niveauLabel = { n1:'jusqu\'à 10', n2:'jusqu\'à 20', n3:'dizaines', n4:'jusqu\'à 100' }[niveau];
+  const opLabel = { add:'addition', sub:'soustraction', mul:'multiplication', mixed:'addition et soustraction', all:'+, − et ×' }[opSel];
+  const diffLabel = { easy:'facile', med:'moyen', hard:'difficile' }[diff];
+  const fs = modelivret ? 13 : 14;
+
+  const html = buildPage(shuffled, niveau, opSel, nbExo, fs, '🧮 Calcul mental', `${niveauLabel} · ${opLabel} · ${diffLabel}`, diff);
+  document.getElementById('apercu').innerHTML = html;
+  document.getElementById('apercu').style.fontFamily = police;
+  if (modelivret) setTimeout(() => ajusterFontSize(), 80);
+}
+
+/* ==================== GÉNÉRATION LIVRET ==================== */
+function genererLivret() {
+  const niveau  = document.getElementById('sel-niveau').value;
+  const opSel   = document.getElementById('sel-op').value;
+  const diff    = document.getElementById('sel-diff').value;
+  const police  = document.getElementById('sel-police').value;
+  const alterner = document.getElementById('lv-alterner').checked;
+
+  const niveauLabel = { n1:'jusqu\'à 10', n2:'jusqu\'à 20', n3:'dizaines', n4:'jusqu\'à 100' }[niveau];
+  const opLabel = { add:'addition', sub:'soustraction', mul:'multiplication', mixed:'addition et soustraction', all:'+, − et ×' }[opSel];
+
+  const titreLabels = { horiz: 'Calcul horizontal', manq: 'Nombre manquant', des: 'Dés / domino', droite: 'Droite numérique' };
+
+  // Plan : liste de pages à générer {type, nbExo}
+  const plan = [
+    { type: 'horiz',  n: parseInt(document.getElementById('lv-n1').value) || 0, c: parseInt(document.getElementById('lv-c1').value) || 6 },
+    { type: 'manq',   n: parseInt(document.getElementById('lv-n2').value) || 0, c: parseInt(document.getElementById('lv-c2').value) || 6 },
+    { type: 'des',    n: parseInt(document.getElementById('lv-n4').value) || 0, c: parseInt(document.getElementById('lv-c4').value) || 4 },
+    { type: 'droite', n: parseInt(document.getElementById('lv-n5').value) || 0, c: parseInt(document.getElementById('lv-c5').value) || 4 },
+  ].filter(p => p.n > 0);
+
+  if (plan.length === 0) { alert('Configure au moins un type de page.'); return; }
+
+  // Construire la séquence de pages
+  let sequence = [];
+  if (alterner) {
+    // Interleave round-robin : H M D R  H M D R  H M  H (si n1=3,n2=2,n3=1,n4=1)
+    const compteurs = plan.map(() => 0);
+    const total = plan.reduce((s, p) => s + p.n, 0);
+    let idx = 0;
+    while (sequence.length < total) {
+      const p = plan[idx % plan.length];
+      const ci = idx % plan.length;
+      if (compteurs[ci] < p.n) {
+        sequence.push({ type: p.type, nbExo: p.c });
+        compteurs[ci]++;
+      }
+      idx++;
+      // Sécurité anti-boucle infinie
+      if (idx > total * plan.length + plan.length) break;
+    }
+  } else {
+    for (const p of plan) {
+      for (let i = 0; i < p.n; i++) sequence.push({ type: p.type, nbExo: p.c });
+    }
+  }
+
+  // Page de garde
+  const pages = [`<div class="page">
+    <div class="page-body" style="justify-content:center">
+      <div class="garde">
+        <h2>🧮 Calcul mental</h2>
+        <div class="sous">Niveau : ${niveauLabel} · ${opLabel}</div>
+      </div>
+      <div class="nom-ligne"><span></span><span></span></div>
+    </div>
+  </div>`];
+
+  let pageNum = 1;
+  for (const { type, nbExo } of sequence) {
+    const titre = titreLabels[type] || 'Calcul mental';
+    const meta  = `Page ${pageNum} · ${niveauLabel}`;
+    pages.push(buildPage([type], niveau, opSel, nbExo, 13, titre, meta, diff));
+    pageNum++;
+  }
+
+  document.getElementById('apercu').innerHTML = pages.join('');
+  document.getElementById('apercu').style.fontFamily = police;
+  setTimeout(() => ajusterFontSize(), 80);
+}
+
+/* ==================== AJUSTEMENT FONT-SIZE (mode livret) ==================== */
+function ajusterFontSize() {
+  document.querySelectorAll('.page').forEach(page => {
+    const body = page.querySelector('.page-body');
+    if (!body) return;
+    const pageH    = page.offsetHeight;
+    const headerH  = page.querySelector('.header-fiche')?.offsetHeight || 40;
+    const nomH     = page.querySelector('.nom-ligne')?.offsetHeight || 20;
+    const availH   = pageH - headerH - nomH - 30;
+
+    const grille = body.querySelector('.exos-grille');
+    if (!grille) return;
+    const nbExos = grille.querySelectorAll('.exo-bloc').length;
+    if (!nbExos) return;
+
+    const cols  = grille.classList.contains('une-col') ? 1 : 2;
+    const rows  = Math.ceil(nbExos / cols);
+    const perExo = availH / rows;
+    let fs = Math.max(9, Math.min(16, perExo / 22));
+
+    grille.querySelectorAll('[style*="font-size"]').forEach(el => {
+      const cur = parseFloat(el.style.fontSize);
+      if (!isNaN(cur)) el.style.fontSize = `${fs}pt`;
+    });
+    grille.querySelectorAll('.exo-num').forEach(el => {
+      el.style.fontSize = `${Math.max(8, fs - 2)}pt`;
+    });
+  });
+}
+
+/* ==================== PONT postMessage (pour iframe index) ==================== */
+window.addEventListener('message', async function(e) {
+  if (!e.data || e.data.type !== 'callAI') return;
+  try {
+    const result = await window.callAI?.(e.data.prompt);
+    e.source.postMessage({ type: 'callAI_response', id: e.data.id, result }, '*');
+  } catch(err) {
+    e.source.postMessage({ type: 'callAI_response', id: e.data.id, error: err.message }, '*');
+  }
+});
+
+// Init
+genererSimple();
+</script>
+<script src="libs/clis-arcade.js"></script>
+</body>
+</html>

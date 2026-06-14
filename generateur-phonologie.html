@@ -1,0 +1,686 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<title>Phonologie — CLIS Pouembout</title>
+<style>
+:root {
+  --violet:       #6a1b9a;
+  --violet-clair: #f3e5f5;
+  --violet-med:   #9c27b0;
+  --jaune:        #f4c430;
+  --rouge:        #c62828;
+  --vert:         #388e3c;
+  --gris:         #555;
+  --gris-clair:   #f5f7fa;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; }
+body {
+  font-family: 'Verdana', 'Arial', sans-serif;
+  background: var(--gris-clair);
+  color: #222;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+/* ====== PARAMS ====== */
+.params {
+  position: sticky; top: 0;
+  background: var(--violet); color: white;
+  padding: 10px 18px;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.25);
+  z-index: 100;
+}
+.params-titre { font-size: 16px; font-weight: bold; margin: 0 0 8px 0; }
+.params-ligne { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-end; margin-bottom: 6px; }
+.params label { font-size: 11px; display: flex; flex-direction: column; gap: 3px; }
+.params select { padding: 4px 7px; border-radius: 4px; border: none; font-size: 12px; }
+.params-btn { padding: 7px 14px; border-radius: 4px; border: none; font-weight: bold; cursor: pointer; font-size: 12px; }
+.btn-generer { background: var(--jaune); color: #222; }
+.btn-print   { background: white; color: var(--violet); }
+.tab-btn { padding: 5px 12px; border-radius: 4px; border: 2px solid rgba(255,255,255,0.5); color: white; background: transparent; cursor: pointer; font-size: 12px; }
+.tab-btn.actif { background: white; color: var(--violet); border-color: white; font-weight: bold; }
+/* Sons grid */
+.sons-grid-wrap { max-height: 100px; overflow-y: auto; }
+.sons-group { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; margin-bottom: 4px; }
+.sons-group-label { font-size: 10px; opacity: 0.7; margin-right: 4px; }
+.son-chip { display: inline-flex; align-items: center; padding: 3px 9px; border-radius: 10px; background: rgba(255,255,255,0.15); color: white; cursor: pointer; font-size: 11px; font-weight: bold; border: 1.5px solid transparent; user-select: none; transition: all 0.1s; }
+.son-chip:hover { background: rgba(255,255,255,0.25); }
+.son-chip.selectionne { background: white; color: var(--violet); border-color: white; }
+.son-chip.eleve-chip { font-size: 10px; padding: 3px 7px; }
+/* Badge niveau */
+.badge-niveau { display: inline-block; background: rgba(255,255,255,0.2); color: white; font-size: 10px; padding: 2px 8px; border-radius: 10px; margin-left: 6px; }
+.note-eleve { font-size: 10px; opacity: 0.85; font-style: italic; margin-top: 3px; line-height: 1.4; }
+/* Checkboxes exercices */
+.exo-checks { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 4px; }
+.exo-check-label {
+  display: inline-flex; align-items: center; gap: 4px;
+  background: rgba(255,255,255,0.12); border: 1.5px solid rgba(255,255,255,0.3);
+  border-radius: 6px; padding: 3px 9px; cursor: pointer; font-size: 11px;
+  user-select: none; transition: all 0.15s;
+}
+.exo-check-label:hover { background: rgba(255,255,255,0.22); }
+.exo-check-label input[type=checkbox] { display: none; }
+.exo-check-label.coche { background: white; color: var(--violet); border-color: white; font-weight: bold; }
+/* ====== PAGES ====== */
+.pages-container { padding: 20px; }
+.page { background: white; width: 210mm; min-height: 297mm; margin: 0 auto 20px auto; padding: 11mm 13mm; box-shadow: 0 2px 12px rgba(0,0,0,0.15); page-break-after: always; position: relative; }
+/* En-tete page */
+.page-header { display: flex; justify-content: space-between; align-items: flex-end; border-bottom: 3px solid var(--violet); padding-bottom: 5px; margin-bottom: 10px; }
+.page-header .titre-son { font-size: 20px; font-weight: bold; color: var(--violet); }
+.page-header .info-page { font-size: 11px; color: var(--gris); }
+.nom-date { display: flex; gap: 24px; margin-bottom: 10px; font-size: 12px; color: var(--gris); }
+.nom-date span { border-bottom: 1px solid #aaa; padding: 1px 70px 1px 4px; }
+/* Exercice boite */
+.exo { border: 1.5px solid var(--violet-clair); border-left: 4px solid var(--violet); border-radius: 7px; padding: 8px 12px; margin-bottom: 11px; }
+.exo-num  { font-size: 10px; font-weight: bold; color: var(--violet); text-transform: uppercase; margin-bottom: 3px; letter-spacing: 0.5px; }
+.exo-cons { font-size: 13px; font-weight: bold; margin-bottom: 7px; color: #222; }
+.exo-ex   { font-size: 11px; color: var(--gris); font-style: italic; margin-bottom: 6px; }
+/* TYPE 1 : Discrimination */
+.discrim-grille { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+.discrim-item { border: 1.5px solid #ddd; border-radius: 5px; padding: 5px 6px; text-align: center; }
+.discrim-mot { font-size: 13px; font-weight: bold; margin-bottom: 5px; }
+.discrim-choix { display: flex; gap: 6px; justify-content: center; }
+.oui-non { display: flex; align-items: center; gap: 2px; font-size: 11px; }
+.oui-non .case { width: 12px; height: 12px; border: 1.5px solid #666; border-radius: 2px; display: inline-block; }
+.corr-oui .case { background: var(--vert); border-color: var(--vert); }
+.corr-non .case { background: var(--rouge); border-color: var(--rouge); }
+/* TYPE 2 : Localisation */
+.loc-grille { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.loc-item { border: 1.5px solid #ddd; border-radius: 5px; padding: 5px 6px; text-align: center; }
+.loc-mot { font-size: 13px; font-weight: bold; margin-bottom: 6px; }
+.loc-choix { display: flex; justify-content: space-around; }
+.loc-opt { display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 10px; color: var(--gris); }
+.loc-opt .case { width: 14px; height: 14px; border: 1.5px solid #666; border-radius: 2px; }
+.loc-opt.corr .case { background: var(--vert); border-color: var(--vert); }
+/* TYPE 3 : Tri */
+.tri-pool { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+.tri-mot-tag { background: var(--violet-clair); color: var(--violet); padding: 3px 10px; border-radius: 10px; font-size: 13px; font-weight: bold; }
+.tri-colonnes { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.tri-col { border: 2px solid var(--violet); border-radius: 7px; padding: 7px; }
+.tri-col-titre { font-size: 11px; font-weight: bold; color: var(--violet); text-align: center; margin-bottom: 6px; border-bottom: 1px solid var(--violet-clair); padding-bottom: 4px; }
+.tri-ligne { border-bottom: 1px solid #eee; height: 20px; margin-bottom: 3px; font-size: 12px; color: var(--vert); font-weight: bold; }
+/* TYPE 4 : Complete */
+.complete-grille { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.complete-item { display: flex; align-items: center; border-bottom: 1px solid #ddd; padding: 3px 0; }
+.complete-mot { font-size: 15px; font-weight: bold; letter-spacing: 1px; }
+.complete-blank { display: inline-block; min-width: 26px; border-bottom: 2px solid var(--violet); height: 1.3em; vertical-align: bottom; color: var(--vert); font-weight: bold; font-size: 13px; text-align: center; }
+/* TYPE 5 : Rimes */
+.rimes-grille { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.rime-item { display: flex; align-items: center; gap: 7px; border-bottom: 1.5px solid #ddd; padding: 5px 0; }
+.rime-source { font-size: 15px; font-weight: bold; min-width: 70px; color: var(--violet); }
+.rime-fleche { color: var(--gris); font-size: 13px; }
+.rime-rep { flex: 1; border-bottom: 2px solid var(--violet); height: 1.5em; color: var(--vert); font-weight: bold; font-size: 13px; }
+/* TYPE 6 : Lecture et Copie */
+.lecture-mots { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+.lecture-mot { background: var(--violet-clair); color: var(--violet); padding: 5px 12px; border-radius: 7px; font-size: 15px; font-weight: bold; border: 1.5px solid var(--violet-med); }
+.grapheme-hl { background: var(--jaune); border-radius: 2px; padding: 0 2px; }
+.copie-ligne { border-bottom: 1.5px solid #bbb; height: 26px; margin-bottom: 6px; font-size: 13px; color: var(--vert); font-weight: bold; }
+/* TYPE 7 : Images */
+.img-grille { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.img-item { border: 1.5px solid #ddd; border-radius: 8px; padding: 7px 5px; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.img-emoji { font-size: 30px; line-height: 1; }
+.img-mot   { font-size: 11px; font-weight: bold; color: #333; }
+.img-case  { width: 18px; height: 18px; border: 2px solid #888; border-radius: 50%; margin-top: 2px; }
+.img-case.corr-oui { background: var(--vert); border-color: var(--vert); }
+.img-case.corr-non { background: #eee; border-color: #bbb; }
+/* Zone vide */
+.zone-vide { text-align: center; padding: 60px 20px; color: var(--gris); font-size: 16px; }
+.zone-vide .emoji { font-size: 48px; display: block; margin-bottom: 14px; }
+/* Print */
+@media print {
+  .params { display: none !important; }
+  .pages-container { padding: 0; }
+  body { background: white; }
+  .page { box-shadow: none; margin: 0; page-break-after: always; page-break-inside: avoid; }
+}
+</style>
+</head>
+<body>
+
+<div class="params" id="params">
+  <div class="params-titre">&#128288; Generateur de Phonologie — CLIS Pouembout</div>
+  <div class="params-ligne">
+    <div>
+      <button class="tab-btn actif" onclick="setMode('sons')" id="tab-sons">Par sons</button>
+      <button class="tab-btn" onclick="setMode('eleve')" id="tab-eleve">Par eleve</button>
+    </div>
+    <div id="select-eleve-wrap" style="display:none">
+      <label>Eleve
+        <select id="select-eleve" onchange="chargerEleveSons()">
+          <option value="">— Choisir —</option>
+        </select>
+      </label>
+    </div>
+    <label>Correction
+      <select id="mode-corr">
+        <option value="non">Sans correction</option>
+        <option value="oui">Avec correction</option>
+      </select>
+    </label>
+    <button class="params-btn btn-generer" onclick="generer()">&#9654; Generer</button>
+    <button class="params-btn btn-print" onclick="window.print()">&#128424; Imprimer</button>
+  </div>
+  <!-- Sons / chips eleve -->
+  <div id="sons-select-wrap">
+    <div style="font-size:10px;opacity:0.75;margin-bottom:4px">Cliquez pour selectionner :</div>
+    <div class="sons-grid-wrap" id="sons-grid"></div>
+  </div>
+  <div id="eleve-wrap" style="display:none">
+    <div style="font-size:11px;margin-bottom:4px" id="eleve-label">Sons a travailler :</div>
+    <div class="sons-grid-wrap"><div class="sons-group" id="eleve-chips"></div></div>
+  </div>
+  <!-- Choix des exercices -->
+  <div style="margin-top:6px;font-size:10px;opacity:0.75;margin-bottom:3px">Exercices a inclure :</div>
+  <div class="exo-checks" id="exo-checks-wrap">
+    <label class="exo-check-label coche" id="lbl-images"><input type="checkbox" id="chk-images" checked> &#128444; Images</label>
+    <label class="exo-check-label coche" id="lbl-discrim"><input type="checkbox" id="chk-discrim" checked> &#127919; Discrimination OUI/NON</label>
+    <label class="exo-check-label coche" id="lbl-localis"><input type="checkbox" id="chk-localis" checked> &#128205; Localisation debut/milieu/fin</label>
+    <label class="exo-check-label coche" id="lbl-tri"><input type="checkbox" id="chk-tri" checked> &#128230; Tri — deux colonnes</label>
+    <label class="exo-check-label coche" id="lbl-complete"><input type="checkbox" id="chk-complete" checked> &#9999; Complete le mot</label>
+    <label class="exo-check-label coche" id="lbl-rime"><input type="checkbox" id="chk-rime" checked> &#127925; Rimes</label>
+    <label class="exo-check-label coche" id="lbl-lecture"><input type="checkbox" id="chk-lecture" checked> &#128214; Lecture et copie</label>
+  </div>
+</div>
+
+<div class="pages-container" id="pages">
+  <div class="zone-vide">
+    <span class="emoji">&#128288;</span>
+    Choisissez des sons ou un eleve, puis cliquez sur <strong>Generer</strong>
+  </div>
+</div>
+
+<script>
+var ELEVES = {
+  'Aylan Win Nemou': {
+    sons_bruts: ['l','da','po','fla','vir','ai','ei','gn','ph','ain','ein','ion','oin','eu','ien'],
+    niveau: 'CP fin / CE1 debut',
+    fluence: '21 -> 32 mots/min (mai 2026)',
+    note: 'Bonne progression. Bloque sur les graphemes complexes (ai, eu, gn, ph, ion, oin, ien) et quelques syllabes. Conscience phonologique orale OK, correspondances ecrites a consolider.'
+  },
+  'Yelena Gorodite': {
+    sons_bruts: ['k','h','ba','do','al','ar','ir','tra','pre','pro','tro','ou','eu','in','au','on','ai','an','oi','cha','gn','ph','sou','lin','mai','ten'],
+    niveau: 'GS / CP1',
+    fluence: 'Non mesuree — phonologie orale bonne',
+    note: 'Conscience phonologique orale = bonne. Apprend les correspondances grapheme-phoneme a l\'ecrit. Tres nombreux sons a acquerir. Difficultes en maths (notion de dizaine).'
+  },
+  'Kemuel Monto': {
+    sons_bruts: ['au','ou','on','in','oi','an'],
+    niveau: 'CP debut',
+    fluence: '8-10 mots/min — lecture tres lente avec inventions',
+    note: 'Confusions : au->ou, bol->dol (confusion b/d), pique->pigue (confusion p/g). Pas en automatisation. Priorite : discrimination visuelle b/d/p + correspondances CGP de base.'
+  },
+  'Angelo Pinsat': {
+    sons_bruts: ['on','an','in','ou','ai'],
+    niveau: 'CP milieu / fin',
+    fluence: '23 mots/min (mai 2026)',
+    note: 'Comportement variable. Pas de lacunes phonologiques documentees precisement — travailler les sons courants en consolidation.'
+  },
+  'Esaie Goro Atu': {
+    sons_bruts: ['ba','ma','pa','ta'],
+    niveau: 'Pre-lecteur (graphisme)',
+    fluence: 'Non mesuree — stade pre-lecture',
+    note: 'Travail graphisme. Force dans le poignet insuffisante. Premieres lunettes recuperees. Commencer par syllabes tres simples : ba, ma, pa.'
+  },
+  'Ezeckiel Goro Atu': {
+    sons_bruts: ['ba','da','pa','ta','ma','la','ra'],
+    niveau: 'Pre-lecteur / debut syllabique',
+    fluence: 'Non mesuree — ne connait pas l\'alphabet',
+    note: 'Ne connait pas son alphabet. Travaille les syllabes d\'attaque. Comportement difficile. Priorite : reconnaissance des lettres + syllabes simples.'
+  },
+  'Jaliyah Naouna': {
+    sons_bruts: ['ou','on','an','in','ai'],
+    niveau: 'CP (donnees insuffisantes)',
+    fluence: 'Non mesuree — fatigue frequente',
+    note: 'Souvent fatiguee. Autonomie en progression. Donnees phonologiques insuffisantes dans les notes de suivi.'
+  }
+};
+
+var NORM = {
+  'ai':'ai','ei':'ai',
+  'ain':'in','ein':'in','im':'in','in':'in',
+  'an':'an','en':'an','am':'an','em':'an',
+  'on':'on','om':'on',
+  'ou':'ou',
+  'eu':'eu','oeu':'eu','voeu':'eu',
+  'au':'au','eau':'au',
+  'oi':'oi',
+  'ion':'ion',
+  'oin':'oin',
+  'ien':'ien','lien':'ien',
+  'gn':'gn','gne':'gn','agne':'gn',
+  'ph':'ph','pho':'ph','phi':'ph',
+  'ch':'ch','cha':'cha',
+  'l':'l',
+  'k':'k','qu':'k',
+  'h':'h',
+  'ba':'ba','da':'da','do':'do','po':'po',
+  'fla':'fla','vir':'vir',
+  'al':'al','ar':'ar','ir':'ir',
+  'tra':'tra','pre':'pre','pro':'pro','tro':'tro',
+  'sou':'sou','lin':'lin','mai':'ai','ten':'ten',
+  'ma':'ma','pa':'pa','ta':'ta','la':'la','ra':'ra',
+  'cha':'cha'
+};
+
+var DB = {
+  'ou': { label:'son [ou]', graphemes:['ou'], exemple:'loup', type:'phoneme', mots:[{m:'loup',p:'fin'},{m:'mouton',p:'milieu'},{m:'roue',p:'fin'},{m:'cou',p:'fin'},{m:'soupe',p:'debut'},{m:'bouche',p:'debut'},{m:'poule',p:'debut'},{m:'genou',p:'fin'},{m:'fourmi',p:'debut'},{m:'jouet',p:'debut'},{m:'chou',p:'fin'},{m:'hibou',p:'fin'},{m:'trou',p:'fin'},{m:'doux',p:'fin'},{m:'bisou',p:'fin'}], distracteurs:['chat','lit','mer','pain','soleil','bras','ciel','fruit'], rimes:[{s:'loup',r:'cou'},{s:'trou',r:'genou'},{s:'doux',r:'roux'},{s:'bisou',r:'hibou'}], completes:[{av:'s',ap:'pe'},{av:'b',ap:'che'},{av:'m',ap:'ton'},{av:'l',ap:'p'},{av:'r',ap:'e'},{av:'j',ap:'et'}] },
+  'on': { label:'son [on]', graphemes:['on','om'], exemple:'lion', type:'phoneme', mots:[{m:'lion',p:'fin'},{m:'maison',p:'fin'},{m:'ballon',p:'fin'},{m:'melon',p:'fin'},{m:'mouton',p:'fin'},{m:'garcon',p:'fin'},{m:'savon',p:'fin'},{m:'citron',p:'fin'},{m:'bonbon',p:'milieu'},{m:'avion',p:'fin'},{m:'crayon',p:'fin'},{m:'poisson',p:'milieu'},{m:'bouton',p:'fin'},{m:'torchon',p:'fin'}], distracteurs:['chat','lit','mer','pain','bleu','bras','nuit','rue'], rimes:[{s:'lion',r:'avion'},{s:'ballon',r:'citron'},{s:'savon',r:'melon'},{s:'crayon',r:'bouton'}], completes:[{av:'ball',ap:''},{av:'mel',ap:''},{av:'li',ap:''},{av:'cray',ap:''},{av:'mais',ap:'on'},{av:'sav',ap:''}] },
+  'an': { label:'son [an]', graphemes:['an','en','am','em'], exemple:'dent', type:'phoneme', mots:[{m:'enfant',p:'milieu'},{m:'maman',p:'fin'},{m:'canard',p:'debut'},{m:'lampe',p:'debut'},{m:'ventre',p:'debut'},{m:'dent',p:'fin'},{m:'vent',p:'fin'},{m:'serpent',p:'fin'},{m:'content',p:'milieu'},{m:'banane',p:'debut'},{m:'grand',p:'fin'},{m:'mechant',p:'fin'},{m:'roman',p:'fin'},{m:'tante',p:'debut'}], distracteurs:['bol','lit','mer','nuit','sol','cou','rue','bleu'], rimes:[{s:'vent',r:'dent'},{s:'grand',r:'mechant'},{s:'maman',r:'roman'},{s:'serpent',r:'content'}], completes:[{av:'c',ap:'ard'},{av:'v',ap:'tre'},{av:'l',ap:'pe'},{av:'d',ap:'t'},{av:'c',ap:'t'},{av:'b',ap:'ne'}] },
+  'in': { label:'son [in]', graphemes:['in','ain','ein'], exemple:'lapin', type:'phoneme', mots:[{m:'lapin',p:'fin'},{m:'main',p:'fin'},{m:'train',p:'fin'},{m:'pain',p:'fin'},{m:'dauphin',p:'fin'},{m:'sapin',p:'fin'},{m:'bain',p:'fin'},{m:'jardin',p:'fin'},{m:'cousin',p:'fin'},{m:'moulin',p:'fin'},{m:'peinture',p:'debut'},{m:'ceinture',p:'debut'},{m:'raisin',p:'fin'},{m:'matin',p:'fin'}], distracteurs:['bol','chat','mer','nuit','sol','cou','rue','bleu'], rimes:[{s:'lapin',r:'sapin'},{s:'pain',r:'bain'},{s:'train',r:'main'},{s:'matin',r:'jardin'}], completes:[{av:'lap',ap:''},{av:'m',ap:''},{av:'tr',ap:''},{av:'p',ap:''},{av:'jard',ap:''},{av:'mat',ap:''}] },
+  'ai': { label:'son [e] ai/ei', graphemes:['ai','ei'], exemple:'fraise', type:'phoneme', mots:[{m:'maison',p:'debut'},{m:'lait',p:'fin'},{m:'chaise',p:'milieu'},{m:'balai',p:'fin'},{m:'aile',p:'debut'},{m:'vrai',p:'fin'},{m:'semaine',p:'milieu'},{m:'fraise',p:'milieu'},{m:'treize',p:'milieu'},{m:'baleine',p:'milieu'},{m:'reine',p:'debut'},{m:'craie',p:'fin'},{m:'fait',p:'fin'},{m:'fontaine',p:'fin'}], distracteurs:['bol','lit','mer','nuit','sol','cou','rue','bleu'], rimes:[{s:'lait',r:'fait'},{s:'fraise',r:'chaise'},{s:'vrai',r:'balai'},{s:'reine',r:'baleine'}], completes:[{av:'m',ap:'son'},{av:'fr',ap:'se'},{av:'bal',ap:''},{av:'l',ap:'t'},{av:'ch',ap:'se'},{av:'r',ap:'ne'}] },
+  'au': { label:'son [o] au/eau', graphemes:['au','eau'], exemple:'bateau', type:'phoneme', mots:[{m:'bateau',p:'fin'},{m:'gateau',p:'fin'},{m:'chapeau',p:'fin'},{m:'seau',p:'fin'},{m:'chaud',p:'fin'},{m:'beau',p:'fin'},{m:'tableau',p:'fin'},{m:'cadeau',p:'fin'},{m:'manteau',p:'fin'},{m:'rideau',p:'fin'},{m:'autour',p:'debut'},{m:'aussi',p:'debut'},{m:'peau',p:'fin'},{m:'oiseau',p:'fin'}], distracteurs:['bol','lit','mer','nuit','sol','cou','rue','bleu'], rimes:[{s:'bateau',r:'gateau'},{s:'cadeau',r:'manteau'},{s:'beau',r:'seau'},{s:'chapeau',r:'rideau'}], completes:[{av:'bat',ap:''},{av:'chap',ap:''},{av:'cad',ap:''},{av:'mant',ap:''},{av:'tab',ap:''},{av:'gat',ap:''}] },
+  'oi': { label:'son [wa] oi', graphemes:['oi'], exemple:'roi', type:'phoneme', mots:[{m:'roi',p:'fin'},{m:'voiture',p:'debut'},{m:'boite',p:'debut'},{m:'doigt',p:'fin'},{m:'croix',p:'fin'},{m:'mois',p:'fin'},{m:'poisson',p:'debut'},{m:'toit',p:'fin'},{m:'noix',p:'fin'},{m:'boire',p:'debut'},{m:'noir',p:'fin'},{m:'trois',p:'debut'},{m:'poire',p:'debut'},{m:'moi',p:'fin'}], distracteurs:['bol','lit','mer','pain','soleil','bras','ciel','doux'], rimes:[{s:'roi',r:'moi'},{s:'toit',r:'doigt'},{s:'noix',r:'croix'},{s:'poire',r:'boire'}], completes:[{av:'r',ap:''},{av:'v',ap:'ture'},{av:'p',ap:'sson'},{av:'tr',ap:'s'},{av:'n',ap:'r'},{av:'p',ap:'re'}] },
+  'eu': { label:'son [eu]', graphemes:['eu','oeu'], exemple:'bleu', type:'phoneme', mots:[{m:'feu',p:'fin'},{m:'bleu',p:'fin'},{m:'jeu',p:'fin'},{m:'peur',p:'fin'},{m:'coeur',p:'fin'},{m:'beurre',p:'milieu'},{m:'fleur',p:'fin'},{m:'heure',p:'fin'},{m:'jeune',p:'debut'},{m:'neuf',p:'fin'},{m:'deux',p:'fin'},{m:'yeux',p:'fin'},{m:'peu',p:'fin'},{m:'feuille',p:'debut'}], distracteurs:['chat','lit','mer','pain','soleil','bras','ciel','nuit'], rimes:[{s:'feu',r:'jeu'},{s:'bleu',r:'deux'},{s:'fleur',r:'heure'},{s:'peur',r:'coeur'}], completes:[{av:'f',ap:''},{av:'bl',ap:''},{av:'fl',ap:'r'},{av:'p',ap:'r'},{av:'j',ap:''},{av:'n',ap:'f'}] },
+  'gn': { label:'son [gn]', graphemes:['gn'], exemple:'agneau', type:'phoneme', mots:[{m:'agneau',p:'debut'},{m:'montagne',p:'milieu'},{m:'vigne',p:'milieu'},{m:'champignon',p:'milieu'},{m:'ligne',p:'milieu'},{m:'araignee',p:'milieu'},{m:'peigne',p:'milieu'},{m:'cygne',p:'milieu'},{m:'gagner',p:'milieu'},{m:'baignoire',p:'milieu'},{m:'oignon',p:'debut'},{m:'poignee',p:'debut'}], distracteurs:['chat','lit','mer','pain','soleil','bras','ciel','nuit'], rimes:[{s:'vigne',r:'ligne'},{s:'montagne',r:'araignee'},{s:'peigne',r:'enseigne'},{s:'agneau',r:'chapeau'}], completes:[{av:'a',ap:'eau'},{av:'vi',ap:'e'},{av:'li',ap:'e'},{av:'monta',ap:'e'},{av:'pei',ap:'e'},{av:'cy',ap:'e'}] },
+  'ch': { label:'son [ch]', graphemes:['ch'], exemple:'chat', type:'phoneme', mots:[{m:'chat',p:'debut'},{m:'chien',p:'debut'},{m:'chapeau',p:'debut'},{m:'chambre',p:'debut'},{m:'chocolat',p:'debut'},{m:'bouche',p:'fin'},{m:'mouche',p:'fin'},{m:'vache',p:'milieu'},{m:'cloche',p:'fin'},{m:'marche',p:'debut'},{m:'manche',p:'fin'},{m:'chaussure',p:'debut'},{m:'chemise',p:'debut'},{m:'cache',p:'fin'}], distracteurs:['bol','lit','mer','pain','soleil','bras','ciel','nuit'], rimes:[{s:'chat',r:'chocolat'},{s:'bouche',r:'mouche'},{s:'vache',r:'cache'},{s:'chien',r:'bien'}], completes:[{av:'',ap:'at'},{av:'',ap:'ien'},{av:'',ap:'apeau'},{av:'bou',ap:'e'},{av:'va',ap:'e'},{av:'mou',ap:'e'}] },
+  'ph': { label:'son [f] ph', graphemes:['ph'], exemple:'phoque', type:'phoneme', mots:[{m:'phoque',p:'debut'},{m:'photo',p:'debut'},{m:'telephone',p:'milieu'},{m:'elephant',p:'milieu'},{m:'pharmacie',p:'debut'},{m:'phrase',p:'debut'},{m:'alphabet',p:'milieu'},{m:'dauphin',p:'fin'},{m:'triomphe',p:'fin'}], distracteurs:['chat','lit','mer','pain','soleil','bras','ciel','nuit'], rimes:[{s:'phoque',r:'roque'},{s:'phrase',r:'base'},{s:'photo',r:'moto'},{s:'dauphin',r:'lapin'}], completes:[{av:'',ap:'oque'},{av:'',ap:'oto'},{av:'tele',ap:'one'},{av:'eleph',ap:'ant'},{av:'dau',ap:'in'},{av:'',ap:'rase'}] },
+  'ion': { label:'son [ion]', graphemes:['ion'], exemple:'avion', type:'phoneme', mots:[{m:'avion',p:'fin'},{m:'camion',p:'fin'},{m:'lion',p:'fin'},{m:'action',p:'fin'},{m:'nation',p:'fin'},{m:'station',p:'fin'},{m:'potion',p:'fin'},{m:'million',p:'fin'},{m:'attention',p:'fin'},{m:'solution',p:'fin'},{m:'question',p:'fin'},{m:'passion',p:'fin'}], distracteurs:['chat','lit','mer','pain','soleil','bras','ciel','nuit'], rimes:[{s:'avion',r:'camion'},{s:'lion',r:'nation'},{s:'action',r:'station'},{s:'question',r:'solution'}], completes:[{av:'av',ap:''},{av:'cam',ap:''},{av:'l',ap:''},{av:'act',ap:''},{av:'nat',ap:''},{av:'stat',ap:''}] },
+  'oin': { label:'son [oin]', graphemes:['oin'], exemple:'foin', type:'phoneme', mots:[{m:'loin',p:'fin'},{m:'coin',p:'fin'},{m:'soin',p:'fin'},{m:'besoin',p:'fin'},{m:'foin',p:'fin'},{m:'poing',p:'fin'},{m:'moins',p:'fin'},{m:'temoin',p:'fin'},{m:'point',p:'fin'},{m:'pointe',p:'debut'}], distracteurs:['chat','lit','mer','pain','soleil','bras','ciel','nuit'], rimes:[{s:'loin',r:'coin'},{s:'soin',r:'foin'},{s:'point',r:'poing'},{s:'besoin',r:'temoin'}], completes:[{av:'l',ap:''},{av:'c',ap:''},{av:'s',ap:''},{av:'f',ap:''},{av:'p',ap:'t'},{av:'bes',ap:''}] },
+  'ien': { label:'son [ien]', graphemes:['ien'], exemple:'chien', type:'phoneme', mots:[{m:'chien',p:'fin'},{m:'bien',p:'fin'},{m:'rien',p:'fin'},{m:'lien',p:'fin'},{m:'viens',p:'fin'},{m:'tiens',p:'fin'},{m:'gardien',p:'fin'},{m:'ancien',p:'fin'},{m:'musicien',p:'fin'},{m:'combien',p:'fin'},{m:'soutien',p:'fin'},{m:'indien',p:'fin'}], distracteurs:['chat','lit','mer','pain','soleil','bras','ciel','nuit'], rimes:[{s:'chien',r:'bien'},{s:'lien',r:'rien'},{s:'viens',r:'tiens'},{s:'gardien',r:'ancien'}], completes:[{av:'ch',ap:''},{av:'b',ap:''},{av:'r',ap:''},{av:'l',ap:''},{av:'gard',ap:''},{av:'anc',ap:''}] },
+  'l': { label:'son [l]', graphemes:['l'], exemple:'lapin', type:'phoneme', mots:[{m:'lapin',p:'debut'},{m:'lune',p:'debut'},{m:'lion',p:'debut'},{m:'lait',p:'debut'},{m:'livre',p:'debut'},{m:'lit',p:'debut'},{m:'loup',p:'debut'},{m:'fleur',p:'milieu'},{m:'bleu',p:'milieu'},{m:'sol',p:'fin'},{m:'ecole',p:'milieu'},{m:'belle',p:'milieu'},{m:'ville',p:'milieu'},{m:'table',p:'fin'}], distracteurs:['chat','mer','pain','nuit','riz','mur','feu','rue'], rimes:[{s:'lait',r:'balai'},{s:'lune',r:'plume'},{s:'lapin',r:'sapin'},{s:'sol',r:'bol'}], completes:[{av:'',ap:'apin'},{av:'',ap:'une'},{av:'',ap:'ion'},{av:'',ap:'it'},{av:'',ap:'oup'},{av:'b',ap:'eu'}] },
+  'k': { label:'son [k] c/k/qu', graphemes:['c','k','qu'], exemple:'koala', type:'phoneme', mots:[{m:'canard',p:'debut'},{m:'carotte',p:'debut'},{m:'coq',p:'fin'},{m:'cuisine',p:'debut'},{m:'koala',p:'debut'},{m:'kiwi',p:'debut'},{m:'quatre',p:'debut'},{m:'crabe',p:'debut'},{m:'classe',p:'debut'},{m:'ecole',p:'milieu'},{m:'sac',p:'fin'},{m:'lac',p:'fin'},{m:'quiche',p:'debut'},{m:'kepi',p:'debut'}], distracteurs:['bol','lit','mer','pain','soleil','feu','nuit'], rimes:[{s:'sac',r:'lac'},{s:'coq',r:'roc'},{s:'kiwi',r:'ami'},{s:'quatre',r:'atre'}], completes:[{av:'',ap:'anard'},{av:'',ap:'iwi'},{av:'',ap:'uatre'},{av:'',ap:'oala'},{av:'s',ap:''},{av:'l',ap:''}] },
+  'h': { label:'h muet', graphemes:['h'], exemple:'hibou', type:'phoneme', mots:[{m:'herisson',p:'debut'},{m:'hibou',p:'debut'},{m:'hippopotame',p:'debut'},{m:'histoire',p:'debut'},{m:'hopital',p:'debut'},{m:'herbe',p:'debut'},{m:'hiver',p:'debut'},{m:'homme',p:'debut'},{m:'heure',p:'debut'},{m:'habit',p:'debut'},{m:'horizon',p:'debut'}], distracteurs:['chat','lit','mer','pain','soleil','bras','ciel','nuit'], rimes:[{s:'hibou',r:'coucou'},{s:'herbe',r:'verbe'},{s:'hiver',r:'lever'},{s:'heure',r:'fleur'}], completes:[{av:'',ap:'erisson'},{av:'',ap:'ibou'},{av:'',ap:'opital'},{av:'',ap:'iver'},{av:'',ap:'erbe'},{av:'',ap:'omme'}] },
+  'ba':  { label:'syllabe [ba]',  graphemes:['ba'],  exemple:'bateau',   type:'syllabe', mots:['bateau','ballon','banane','basket','bague','bambou','bazar','baton'], distracteurs:['maison','soleil','lit','mer','rue','fleur'], debut_mots:['bateau','ballon','banane','basket','bambou'] },
+  'da':  { label:'syllabe [da]',  graphemes:['da'],  exemple:'dauphin',  type:'syllabe', mots:['dauphin','danser','dame','danger','date','dalle','daim'], distracteurs:['maison','soleil','lit','mer','rue','fleur'], debut_mots:['dauphin','danser','dame','danger','date'] },
+  'do':  { label:'syllabe [do]',  graphemes:['do'],  exemple:'domino',   type:'syllabe', mots:['domino','dodo','docteur','domaine','donner','douceur','double'], distracteurs:['maison','soleil','lit','mer','rue','fleur'], debut_mots:['domino','dodo','docteur','domaine','donner'] },
+  'po':  { label:'syllabe [po]',  graphemes:['po'],  exemple:'pomme',    type:'syllabe', mots:['pomme','poule','pont','police','poeme','poing','poser','poteau'], distracteurs:['maison','soleil','lit','mer','rue','fleur'], debut_mots:['pomme','poule','pont','police','poeme'] },
+  'fla': { label:'syllabe [fla]', graphemes:['fla'], exemple:'flamme',   type:'syllabe', mots:['flamme','flaque','flan','flacon','flanc','flash'], distracteurs:['maison','soleil','lit','mer','rue','fleur'], debut_mots:['flamme','flaque','flan','flacon','flash'] },
+  'tra': { label:'syllabe [tra]', graphemes:['tra'], exemple:'train',    type:'syllabe', mots:['train','travail','tracer','trappe','tranche','tracteur','trajet'], distracteurs:['maison','soleil','lit','mer','rue','fleur'], debut_mots:['train','travail','tracer','trappe','tranche'] },
+  'pre': { label:'syllabe [pre]', graphemes:['pre'], exemple:'premier',  type:'syllabe', mots:['prendre','prenom','present','preparer','premier','presque','presse','pret'], distracteurs:['maison','soleil','lit','mer','rue','fleur'], debut_mots:['prendre','prenom','present','preparer','premier'] },
+  'pro': { label:'syllabe [pro]', graphemes:['pro'], exemple:'progres',  type:'syllabe', mots:['progres','probleme','propre','projet','promenade','produit','profond'], distracteurs:['maison','soleil','lit','mer','rue','fleur'], debut_mots:['progres','probleme','propre','projet','promenade'] },
+  'tro': { label:'syllabe [tro]', graphemes:['tro'], exemple:'trompette',type:'syllabe', mots:['trop','trompette','trouver','troupeau','trou','tronc'], distracteurs:['maison','soleil','lit','mer','rue','fleur'], debut_mots:['trompette','trouver','troupeau','tronc'] },
+  'cha': { label:'syllabe [cha]', graphemes:['cha'], exemple:'chapeau',  type:'syllabe', mots:['chat','chapeau','chambre','chanter','chariot','chandelle','chasse','charme'], distracteurs:['maison','soleil','lit','mer','rue','fleur'], debut_mots:['chapeau','chambre','chanter','chariot','chasse'] },
+  'al':  { label:'syllabe [al]',  graphemes:['al'],  exemple:'alphabet', type:'syllabe', mots:['alphabet','album','algue','alerte','alimentation','alpine'], distracteurs:['maison','soleil','lit','mer','rue','fleur'], debut_mots:['alphabet','album','algue','alerte'] },
+  'ar':  { label:'syllabe [ar]',  graphemes:['ar'],  exemple:'arbre',    type:'syllabe', mots:['arc','arbre','argent','armoire','artiste','arriver','armee'], distracteurs:['maison','soleil','lit','mer','rue','fleur'], debut_mots:['arc','arbre','argent','armoire','artiste'] },
+  'ir':  { label:'syllabe [ir]',  graphemes:['ir'],  exemple:'iris',     type:'syllabe', mots:['iris','irriter','irriguer','ironique','irreel'], distracteurs:['maison','soleil','lit','mer','rue','fleur'], debut_mots:['iris','irriter','irriguer'] },
+  'vir': { label:'syllabe [vir]', graphemes:['vir'], exemple:'virer',    type:'syllabe', mots:['virer','virage','virgule','virus','virevoltant'], distracteurs:['maison','soleil','lit','mer','rue','fleur'], debut_mots:['virer','virage','virgule','virus'] },
+  'sou': { label:'syllabe [sou]', graphemes:['sou'], exemple:'sourire',  type:'syllabe', mots:['sourire','soupe','souris','souffler','souvent','sourd','soudain'], distracteurs:['maison','lit','mer','rue','fleur','pont'], debut_mots:['sourire','soupe','souris','souffler','souvent'] },
+  'lin': { label:'syllabe [lin]', graphemes:['lin'], exemple:'linge',    type:'syllabe', mots:['lin','linge','lingot','ligne','linguiste'], distracteurs:['maison','soleil','cou','rue','fleur','pont'], debut_mots:['lin','linge','lingot','ligne'] },
+  'ten': { label:'syllabe [ten]', graphemes:['ten'], exemple:'tennis',   type:'syllabe', mots:['tennis','tenir','tendre','tendresse','tension','tentative'], distracteurs:['maison','soleil','cou','rue','fleur','pont'], debut_mots:['tennis','tenir','tendre','tension'] },
+  'ma':  { label:'syllabe [ma]',  graphemes:['ma'],  exemple:'maman',    type:'syllabe', mots:['maman','maison','manger','malade','masque','matin','magasin'], distracteurs:['soleil','lit','cou','rue','fleur','pont'], debut_mots:['maman','maison','manger','malade','matin'] },
+  'pa':  { label:'syllabe [pa]',  graphemes:['pa'],  exemple:'papa',     type:'syllabe', mots:['papa','panier','papier','patte','parasol','panda','parc','pasteque'], distracteurs:['soleil','lit','cou','rue','fleur','pont'], debut_mots:['papa','panier','papier','patte','parasol'] },
+  'ta':  { label:'syllabe [ta]',  graphemes:['ta'],  exemple:'tambour',  type:'syllabe', mots:['tapis','table','tarte','tambour','taxi','taille','talon'], distracteurs:['soleil','lit','cou','rue','fleur','pont'], debut_mots:['tapis','table','tarte','tambour','talon'] },
+  'la':  { label:'syllabe [la]',  graphemes:['la'],  exemple:'lapin',    type:'syllabe', mots:['lapin','lac','lampe','laver','laine','lancer','larme'], distracteurs:['soleil','lit','cou','rue','fleur','pont'], debut_mots:['lapin','lac','lampe','laine','lancer'] },
+  'ra':  { label:'syllabe [ra]',  graphemes:['ra'],  exemple:'raisin',   type:'syllabe', mots:['raisin','radio','racine','raconter','ramasser','rapide','raquette'], distracteurs:['soleil','lit','cou','rue','fleur','pont'], debut_mots:['raisin','radio','racine','ramasser','rapide'] }
+};
+
+var DB_IMAGES = {
+  'ou':  [{m:'loup',e:'🐺'},{m:'soupe',e:'🍲'},{m:'mouton',e:'🐑'},{m:'hibou',e:'🦉'},{m:'chou',e:'🥦'},{m:'jouet',e:'🧸'},{m:'roue',e:'🎡'},{m:'bisou',e:'💋'}],
+  'on':  [{m:'lion',e:'🦁'},{m:'ballon',e:'🎈'},{m:'melon',e:'🍈'},{m:'crayon',e:'✏️'},{m:'citron',e:'🍋'},{m:'maison',e:'🏠'},{m:'poisson',e:'🐟'},{m:'bouton',e:'🔘'}],
+  'an':  [{m:'canard',e:'🦆'},{m:'dent',e:'🦷'},{m:'banane',e:'🍌'},{m:'serpent',e:'🐍'},{m:'lampe',e:'💡'},{m:'tambour',e:'🥁'},{m:'tante',e:'👩'},{m:'vent',e:'💨'}],
+  'in':  [{m:'lapin',e:'🐰'},{m:'main',e:'🖐️'},{m:'train',e:'🚂'},{m:'pain',e:'🍞'},{m:'sapin',e:'🌲'},{m:'dauphin',e:'🐬'},{m:'jardin',e:'🌷'},{m:'moulin',e:'⚙️'}],
+  'ai':  [{m:'maison',e:'🏠'},{m:'fraise',e:'🍓'},{m:'lait',e:'🥛'},{m:'baleine',e:'🐋'},{m:'reine',e:'👑'},{m:'chaise',e:'🪑'},{m:'aile',e:'🪽'},{m:'craie',e:'🖍️'}],
+  'au':  [{m:'bateau',e:'⛵'},{m:'chapeau',e:'🎩'},{m:'gateau',e:'🎂'},{m:'cadeau',e:'🎁'},{m:'oiseau',e:'🐦'},{m:'manteau',e:'🧥'},{m:'seau',e:'🪣'},{m:'tableau',e:'🖼️'}],
+  'oi':  [{m:'roi',e:'👑'},{m:'voiture',e:'🚗'},{m:'poisson',e:'🐟'},{m:'noix',e:'🥜'},{m:'poire',e:'🍐'},{m:'trois',e:'3️⃣'},{m:'toit',e:'🏠'},{m:'boire',e:'🥤'}],
+  'eu':  [{m:'feu',e:'🔥'},{m:'fleur',e:'🌸'},{m:'yeux',e:'👀'},{m:'neuf',e:'9️⃣'},{m:'coeur',e:'❤️'},{m:'bleu',e:'💙'},{m:'jeu',e:'🎮'},{m:'beurre',e:'🧈'}],
+  'gn':  [{m:'agneau',e:'🐑'},{m:'montagne',e:'⛰️'},{m:'champignon',e:'🍄'},{m:'peigne',e:'🪮'},{m:'araignee',e:'🕷️'},{m:'oignon',e:'🧅'},{m:'baignoire',e:'🛁'}],
+  'ch':  [{m:'chat',e:'🐱'},{m:'chien',e:'🐕'},{m:'chapeau',e:'🎩'},{m:'chocolat',e:'🍫'},{m:'bouche',e:'👄'},{m:'vache',e:'🐄'},{m:'chambre',e:'🛏️'},{m:'chaussure',e:'👟'}],
+  'ph':  [{m:'phoque',e:'🦭'},{m:'photo',e:'📷'},{m:'elephant',e:'🐘'},{m:'dauphin',e:'🐬'},{m:'telephone',e:'📱'},{m:'pharmacie',e:'💊'}],
+  'ion': [{m:'avion',e:'✈️'},{m:'camion',e:'🚛'},{m:'lion',e:'🦁'},{m:'potion',e:'🧪'},{m:'station',e:'🚉'},{m:'million',e:'💰'}],
+  'oin': [{m:'coin',e:'📐'},{m:'point',e:'⭕'},{m:'poing',e:'✊'},{m:'soin',e:'💊'},{m:'foin',e:'🌾'},{m:'moins',e:'➖'}],
+  'ien': [{m:'chien',e:'🐕'},{m:'bien',e:'👍'},{m:'lien',e:'🔗'},{m:'viens',e:'👋'},{m:'ancien',e:'🏛️'},{m:'gardien',e:'💂'}],
+  'l':   [{m:'lapin',e:'🐰'},{m:'lune',e:'🌙'},{m:'lion',e:'🦁'},{m:'loup',e:'🐺'},{m:'fleur',e:'🌸'},{m:'livre',e:'📚'},{m:'lampe',e:'💡'},{m:'bleu',e:'💙'}],
+  'k':   [{m:'canard',e:'🦆'},{m:'carotte',e:'🥕'},{m:'koala',e:'🐨'},{m:'kiwi',e:'🥝'},{m:'crabe',e:'🦀'},{m:'cuisine',e:'🍳'},{m:'kepi',e:'🎓'},{m:'quiche',e:'🥧'}],
+  'h':   [{m:'hibou',e:'🦉'},{m:'herisson',e:'🦔'},{m:'hippopotame',e:'🦛'},{m:'hopital',e:'🏥'},{m:'herbe',e:'🌿'},{m:'hiver',e:'❄️'}],
+  'ba':  [{m:'bateau',e:'⛵'},{m:'ballon',e:'🎈'},{m:'banane',e:'🍌'},{m:'basket',e:'🏀'},{m:'bambou',e:'🎋'},{m:'bague',e:'💍'}],
+  'da':  [{m:'dauphin',e:'🐬'},{m:'dame',e:'👩'},{m:'danse',e:'💃'},{m:'date',e:'📅'}],
+  'do':  [{m:'domino',e:'🎲'},{m:'docteur',e:'👨‍⚕️'},{m:'dodo',e:'😴'},{m:'doigt',e:'☝️'}],
+  'po':  [{m:'pomme',e:'🍎'},{m:'poule',e:'🐓'},{m:'pont',e:'🌉'},{m:'police',e:'👮'},{m:'poire',e:'🍐'}],
+  'tra': [{m:'train',e:'🚂'},{m:'tracteur',e:'🚜'},{m:'trampoline',e:'🤸'}],
+  'pre': [{m:'prenom',e:'🏷️'},{m:'premier',e:'🥇'},{m:'prendre',e:'🤲'}],
+  'pro': [{m:'progres',e:'📈'},{m:'projet',e:'📋'},{m:'propre',e:'🧹'}],
+  'tro': [{m:'trompette',e:'🎺'},{m:'troupeau',e:'🐑'},{m:'tronc',e:'🌳'}],
+  'cha': [{m:'chat',e:'🐱'},{m:'chapeau',e:'🎩'},{m:'chambre',e:'🛏️'},{m:'chanter',e:'🎵'},{m:'chasse',e:'🏹'}],
+  'ma':  [{m:'maman',e:'👩'},{m:'maison',e:'🏠'},{m:'masque',e:'🎭'},{m:'matin',e:'🌅'},{m:'manger',e:'🍽️'}],
+  'pa':  [{m:'papa',e:'👨'},{m:'panier',e:'🧺'},{m:'panda',e:'🐼'},{m:'parc',e:'🌳'},{m:'pasteque',e:'🍉'}],
+  'ta':  [{m:'tapis',e:'🪴'},{m:'table',e:'🪑'},{m:'tambour',e:'🥁'},{m:'taxi',e:'🚕'}],
+  'la':  [{m:'lapin',e:'🐰'},{m:'lac',e:'🏞️'},{m:'lampe',e:'💡'},{m:'laine',e:'🧶'}],
+  'ra':  [{m:'raisin',e:'🍇'},{m:'radio',e:'📻'},{m:'raquette',e:'🎾'},{m:'rame',e:'🚣'}],
+  'al':  [{m:'alphabet',e:'🔤'},{m:'album',e:'📷'},{m:'algue',e:'🌿'},{m:'alerte',e:'🚨'}],
+  'ar':  [{m:'arc',e:'🏹'},{m:'arbre',e:'🌳'},{m:'argent',e:'💰'},{m:'armoire',e:'🗄️'}],
+  'sou': [{m:'sourire',e:'😊'},{m:'soupe',e:'🍲'},{m:'souris',e:'🐭'},{m:'souffler',e:'💨'}],
+  'vir': [{m:'virer',e:'🔄'},{m:'virage',e:'↩️'},{m:'virgule',e:'✒️'},{m:'virus',e:'🦠'}],
+  'fla': [{m:'flamme',e:'🔥'},{m:'flaque',e:'💧'},{m:'flacon',e:'🧴'}],
+  'lin': [{m:'linge',e:'👕'},{m:'lingot',e:'🥇'},{m:'ligne',e:'📏'}],
+  'ten': [{m:'tennis',e:'🎾'},{m:'tenir',e:'🤝'},{m:'tendre',e:'🪶'}],
+  'ir':  [{m:'iris',e:'🌸'}]
+};
+
+var IMG_DIST = [
+  {m:'stylo',e:'✒️'},{m:'bras',e:'💪'},{m:'porte',e:'🚪'},{m:'fusee',e:'🚀'},
+  {m:'tigre',e:'🐯'},{m:'nuage',e:'☁️'},{m:'bus',e:'🚌'},{m:'etoile',e:'⭐'},
+  {m:'singe',e:'🐒'},{m:'cactus',e:'🌵'},{m:'brique',e:'🧱'},{m:'grenouille',e:'🐸'},
+  {m:'cerise',e:'🍒'},{m:'guitare',e:'🎸'},{m:'oiseau',e:'🐦'}
+];
+
+function melanger(arr) {
+  var a = arr.slice();
+  for (var i = a.length - 1; i > 0; i--) {
+    var j = Math.floor(Math.random() * (i + 1));
+    var tmp = a[i]; a[i] = a[j]; a[j] = tmp;
+  }
+  return a;
+}
+function choisir(arr, n) { return melanger(arr).slice(0, Math.min(n, arr.length)); }
+function dateAuj() { return new Date().toLocaleDateString('fr-FR'); }
+function normaliser(s) { s = s.toLowerCase().trim(); return NORM[s] || s; }
+
+function exoImages(son, corr) {
+  var imgs = DB_IMAGES[son._cle] || DB_IMAGES[son.graphemes[0]];
+  if (!imgs || !imgs.length) return '';
+  var avec = choisir(imgs, 5).map(function(x){ return {m:x.m,e:x.e,a:true}; });
+  var sans  = choisir(IMG_DIST, 3).map(function(x){ return {m:x.m,e:x.e,a:false}; });
+  var tous  = melanger(avec.concat(sans));
+  var items = tous.map(function(item) {
+    var cc = corr ? (item.a ? ' corr-oui' : ' corr-non') : '';
+    return '<div class="img-item"><div class="img-emoji">' + item.e + '</div><div class="img-mot">' + item.m + '</div><div class="img-case' + cc + '"></div></div>';
+  }).join('');
+  return '<div class="exo"><div class="exo-num">Images</div>' +
+    '<div class="exo-cons">Regarde les images. Entoure le cercle si le nom contient le ' + son.label + '.</div>' +
+    '<div class="img-grille">' + items + '</div></div>';
+}
+
+function exoDiscrimination(son, corr) {
+  var avec = choisir(son.mots, 5).map(function(x){return {m:x.m||x,a:true};});
+  var sans  = choisir(son.distracteurs, 5).map(function(x){return {m:x,a:false};});
+  var tous  = choisir(melanger(avec.concat(sans)), 10);
+  var items = tous.map(function(item) {
+    return '<div class="discrim-item"><div class="discrim-mot">' + item.m + '</div>' +
+      '<div class="discrim-choix">' +
+      '<span class="oui-non' + (corr && item.a ? ' corr-oui' : '') + '"><span class="case"></span> OUI</span>' +
+      '<span class="oui-non' + (corr && !item.a ? ' corr-non' : '') + '"><span class="case"></span> NON</span>' +
+      '</div></div>';
+  }).join('');
+  return '<div class="exo"><div class="exo-num">Discrimination</div>' +
+    '<div class="exo-cons">J\'entends le ' + son.label + ' dans ce mot ? OUI ou NON.</div>' +
+    '<div class="exo-ex">Exemple : ' + son.exemple + ' &rarr; OUI</div>' +
+    '<div class="discrim-grille">' + items + '</div></div>';
+}
+
+function exoLocalisation(son, corr) {
+  var mots = choisir(son.mots, 6);
+  var items = mots.map(function(item) {
+    var pos = item.p || 'fin';
+    var opts = ['debut','milieu','fin'].map(function(p) {
+      var lbl = p === 'debut' ? 'DEB.' : p === 'milieu' ? 'MIL.' : 'FIN';
+      return '<div class="loc-opt' + (corr && pos === p ? ' corr' : '') + '"><div class="case"></div><div>' + lbl + '</div></div>';
+    }).join('');
+    return '<div class="loc-item"><div class="loc-mot">' + item.m + '</div><div class="loc-choix">' + opts + '</div></div>';
+  }).join('');
+  return '<div class="exo"><div class="exo-num">Localisation</div>' +
+    '<div class="exo-cons">Ou entends-tu le ' + son.label + ' ? Coche la bonne case.</div>' +
+    '<div class="loc-grille">' + items + '</div></div>';
+}
+
+function exoTri(son, corr) {
+  var avec = choisir(son.mots, 5).map(function(x){return x.m||x;});
+  var sans  = choisir(son.distracteurs, 5);
+  var pool  = melanger(avec.concat(sans));
+  var tags  = pool.map(function(m){ return '<span class="tri-mot-tag">' + m + '</span>'; }).join('');
+  var l5    = '<div class="tri-ligne"></div><div class="tri-ligne"></div><div class="tri-ligne"></div><div class="tri-ligne"></div><div class="tri-ligne"></div>';
+  var col1  = corr ? avec.map(function(m){return '<div class="tri-ligne">' + m + '</div>';}).join('') : l5;
+  var col2  = corr ? sans.map(function(m){return '<div class="tri-ligne">' + m + '</div>';}).join('') : l5;
+  return '<div class="exo"><div class="exo-num">Tri</div>' +
+    '<div class="exo-cons">Range ces mots dans la bonne colonne.</div>' +
+    '<div class="tri-pool">' + tags + '</div>' +
+    '<div class="tri-colonnes"><div class="tri-col"><div class="tri-col-titre">&#10003; Avec le ' + son.label + '</div>' + col1 + '</div>' +
+    '<div class="tri-col"><div class="tri-col-titre">&#10007; Sans le ' + son.label + '</div>' + col2 + '</div></div></div>';
+}
+
+function exoComplete(son, corr) {
+  if (!son.completes || !son.completes.length) return '';
+  var items = choisir(son.completes, 6);
+  var g = son.graphemes[0];
+  var html = items.map(function(c) {
+    var blank = corr ? '<span class="complete-blank">' + g + '</span>' : '<span class="complete-blank">&nbsp;</span>';
+    return '<div class="complete-item"><span class="complete-mot">' + (c.av||'') + blank + (c.ap||'') + '</span></div>';
+  }).join('');
+  return '<div class="exo"><div class="exo-num">Complete le mot</div>' +
+    '<div class="exo-cons">Ecris <strong>' + son.graphemes.join(' ou ') + '</strong> pour completer le mot.</div>' +
+    '<div class="complete-grille">' + html + '</div></div>';
+}
+
+function exoRime(son, corr) {
+  var rimes = son.rimes && son.rimes.length ? choisir(son.rimes, 4) : [];
+  if (rimes.length < 4) { var ex = choisir(son.mots, 4-rimes.length); ex.forEach(function(m){rimes.push({s:m.m||m,r:'...'});}); }
+  var html = rimes.map(function(r) {
+    return '<div class="rime-item"><span class="rime-source">' + r.s + '</span><span class="rime-fleche">&rarr;</span><span class="rime-rep">' + (corr ? r.r : '') + '</span></div>';
+  }).join('');
+  return '<div class="exo"><div class="exo-num">Rimes</div>' +
+    '<div class="exo-cons">Trouve un mot qui rime avec chaque mot.</div>' +
+    '<div class="rimes-grille">' + html + '</div></div>';
+}
+
+function exoLecture(son, corr) {
+  var mots = choisir(son.mots, 6).map(function(x){return x.m||x;});
+  var g = son.graphemes[0];
+  function hl(mot) {
+    var r = new RegExp('(' + g.replace(/[-\/\\^$*+?.()|[\]{}]/g,'\\$&') + ')', 'gi');
+    return mot.replace(r, '<span class="grapheme-hl">$1</span>');
+  }
+  var tags   = mots.map(function(m){ return '<span class="lecture-mot">' + (corr ? hl(m) : m) + '</span>'; }).join('');
+  var lignes = mots.map(function(m){ return '<div class="copie-ligne">' + (corr ? m : '') + '</div>'; }).join('');
+  return '<div class="exo"><div class="exo-num">Lecture et copie</div>' +
+    '<div class="exo-cons">Lis ces mots. Entoure <strong>' + g + '</strong>. Copie chaque mot.</div>' +
+    '<div class="lecture-mots">' + tags + '</div><div class="copie-lignes">' + lignes + '</div></div>';
+}
+
+function exoSylDiscrim(son, corr) {
+  var avec = choisir(son.mots, 5);
+  var sans  = choisir(son.distracteurs, 5);
+  var tous  = choisir(melanger(avec.map(function(m){return{m:m,a:true};}).concat(sans.map(function(m){return{m:m,a:false};}))), 10);
+  var items = tous.map(function(item){
+    return '<div class="discrim-item"><div class="discrim-mot">' + item.m + '</div>' +
+      '<div class="discrim-choix"><span class="oui-non' + (corr && item.a ? ' corr-oui' : '') + '"><span class="case"></span> OUI</span>' +
+      '<span class="oui-non' + (corr && !item.a ? ' corr-non' : '') + '"><span class="case"></span> NON</span></div></div>';
+  }).join('');
+  return '<div class="exo"><div class="exo-num">Discrimination</div>' +
+    '<div class="exo-cons">Ce mot contient la syllabe <strong>' + son.graphemes[0] + '</strong> ? OUI ou NON ?</div>' +
+    '<div class="discrim-grille">' + items + '</div></div>';
+}
+
+function exoSylLecture(son, corr) {
+  var mots = choisir(son.debut_mots || son.mots, 6);
+  var syl  = son.graphemes[0];
+  function hlSyl(m) {
+    var idx = m.toLowerCase().indexOf(syl.toLowerCase());
+    if (idx < 0) return m;
+    return m.slice(0,idx) + '<span class="grapheme-hl">' + m.slice(idx, idx+syl.length) + '</span>' + m.slice(idx+syl.length);
+  }
+  var tags = mots.map(function(m){ return '<span class="lecture-mot">' + (corr ? hlSyl(m) : m) + '</span>'; }).join('');
+  return '<div class="exo"><div class="exo-num">Lecture</div>' +
+    '<div class="exo-cons">Lis ces mots. Entoure la syllabe <strong>' + syl + '</strong>.</div>' +
+    '<div class="lecture-mots">' + tags + '</div></div>';
+}
+
+function exoSylComplete(son, corr) {
+  var mots = choisir(son.debut_mots || son.mots, 6);
+  var syl  = son.graphemes[0];
+  var items = mots.map(function(m){
+    var idx   = m.toLowerCase().indexOf(syl.toLowerCase());
+    var reste = idx >= 0 ? m.slice(idx + syl.length) : m;
+    var blank = corr ? '<span class="complete-blank" style="color:var(--vert)">' + syl + '</span>' : '<span class="complete-blank">&nbsp;</span>';
+    return '<div class="complete-item"><span class="complete-mot">' + blank + reste + '</span></div>';
+  }).join('');
+  return '<div class="exo"><div class="exo-num">Complete</div>' +
+    '<div class="exo-cons">Ajoute la syllabe <strong>' + syl + '</strong> pour former le mot.</div>' +
+    '<div class="complete-grille">' + items + '</div></div>';
+}
+
+function exoSylTri(son, corr) {
+  var avec = choisir(son.debut_mots || son.mots, 5);
+  var sans  = choisir(son.distracteurs, 5);
+  var pool  = melanger(avec.concat(sans));
+  var syl   = son.graphemes[0];
+  var tags  = pool.map(function(m){ return '<span class="tri-mot-tag">' + m + '</span>'; }).join('');
+  var l5    = '<div class="tri-ligne"></div><div class="tri-ligne"></div><div class="tri-ligne"></div><div class="tri-ligne"></div><div class="tri-ligne"></div>';
+  var col1  = corr ? avec.map(function(m){return '<div class="tri-ligne">' + m + '</div>';}).join('') : l5;
+  var col2  = corr ? sans.map(function(m){return '<div class="tri-ligne">' + m + '</div>';}).join('') : l5;
+  return '<div class="exo"><div class="exo-num">Tri</div>' +
+    '<div class="exo-cons">Range : commence par <strong>' + syl + '</strong> ou pas ?</div>' +
+    '<div class="tri-pool">' + tags + '</div>' +
+    '<div class="tri-colonnes"><div class="tri-col"><div class="tri-col-titre">&#10003; Commence par ' + syl + '</div>' + col1 + '</div>' +
+    '<div class="tri-col"><div class="tri-col-titre">&#10007; Ne commence pas par ' + syl + '</div>' + col2 + '</div></div></div>';
+}
+
+function exoSylEcriture(son, corr) {
+  var syl  = son.graphemes[0];
+  var html = '';
+  for (var i = 1; i <= 4; i++) {
+    html += '<div style="display:flex;align-items:center;gap:8px;margin-bottom:8px;">' +
+      '<span style="font-weight:bold;font-size:13px;color:var(--violet);min-width:20px;">' + i + '.</span>' +
+      '<span style="border-bottom:1.5px solid #aaa;flex:1;height:24px;"></span></div>';
+  }
+  return '<div class="exo"><div class="exo-num">Ecriture</div>' +
+    '<div class="exo-cons">Ecris 4 mots qui commencent par <strong>' + syl + '</strong>.</div>' + html + '</div>';
+}
+
+function getChecked() {
+  var r = {};
+  var ids = ['images','discrim','localis','tri','complete','rime','lecture'];
+  ids.forEach(function(id){ r[id] = document.getElementById('chk-' + id).checked; });
+  return r;
+}
+
+function genererPage(cle, nomEleve, corr, chk) {
+  var son = DB[cle];
+  if (!son) return '';
+  son._cle = cle;
+  var header  = '<div class="page-header"><div class="titre-son">&#128288; ' + son.label + '</div><div class="info-page">' + (nomEleve ? nomEleve + ' — ' : '') + dateAuj() + '</div></div>';
+  var nomDate = '<div class="nom-date"><span>Prenom : </span><span>Date : </span></div>';
+  var exos = '';
+  if (son.type === 'syllabe') {
+    if (chk.images)   exos += exoImages(son, corr) || '';
+    if (chk.discrim)  exos += exoSylDiscrim(son, corr) || '';
+    if (chk.localis)  exos += exoSylLecture(son, corr) || '';
+    if (chk.tri)      exos += exoSylTri(son, corr) || '';
+    if (chk.complete) exos += exoSylComplete(son, corr) || '';
+    if (chk.lecture)  exos += exoSylEcriture(son, corr) || '';
+  } else {
+    if (chk.images)   exos += exoImages(son, corr) || '';
+    if (chk.discrim)  exos += exoDiscrimination(son, corr) || '';
+    if (chk.localis)  exos += exoLocalisation(son, corr) || '';
+    if (chk.tri)      exos += exoTri(son, corr) || '';
+    if (chk.complete) exos += exoComplete(son, corr) || '';
+    if (chk.rime)     exos += exoRime(son, corr) || '';
+    if (chk.lecture)  exos += exoLecture(son, corr) || '';
+  }
+  return '<div class="page">' + header + nomDate + exos + '</div>';
+}
+
+var MODE = 'sons';
+var SELECTIONNES = [];
+
+function setMode(m) {
+  MODE = m;
+  document.getElementById('tab-sons').className  = 'tab-btn' + (m==='sons'  ? ' actif' : '');
+  document.getElementById('tab-eleve').className = 'tab-btn' + (m==='eleve' ? ' actif' : '');
+  document.getElementById('sons-select-wrap').style.display  = m==='sons'  ? '' : 'none';
+  document.getElementById('select-eleve-wrap').style.display = m==='eleve' ? '' : 'none';
+  document.getElementById('eleve-wrap').style.display        = m==='eleve' ? '' : 'none';
+}
+
+function rendreGridSons() {
+  var grid = document.getElementById('sons-grid');
+  grid.innerHTML = '';
+  var groupes = [
+    { label:'Voyelles :', cles:['ou','on','an','in','ai','au','oi','eu'] },
+    { label:'Speciaux :', cles:['gn','ch','ph','ion','oin','ien','l','k','h'] },
+    { label:'Syllabes :', cles:['ba','da','do','po','ma','pa','ta','la','ra','fla','tra','pre','pro','tro','cha','al','ar','ir','vir','sou','lin','ten'] }
+  ];
+  groupes.forEach(function(grp) {
+    var div = document.createElement('div');
+    div.className = 'sons-group';
+    div.innerHTML = '<span class="sons-group-label">' + grp.label + '</span>';
+    grp.cles.forEach(function(cle) {
+      if (!DB[cle]) return;
+      var chip = document.createElement('span');
+      chip.className = 'son-chip' + (SELECTIONNES.indexOf(cle)>=0 ? ' selectionne' : '');
+      chip.textContent = DB[cle].graphemes[0];
+      chip.title = DB[cle].label;
+      chip.onclick = (function(c, ch) {
+        return function() {
+          var idx = SELECTIONNES.indexOf(c);
+          if (idx >= 0) { SELECTIONNES.splice(idx,1); ch.classList.remove('selectionne'); }
+          else { SELECTIONNES.push(c); ch.classList.add('selectionne'); }
+        };
+      })(cle, chip);
+      div.appendChild(chip);
+    });
+    grid.appendChild(div);
+  });
+}
+
+function chargerEleveSons() {
+  var nom  = document.getElementById('select-eleve').value;
+  var wrap = document.getElementById('eleve-wrap');
+  if (!nom || !ELEVES[nom]) { wrap.style.display = 'none'; SELECTIONNES = []; return; }
+  var bruts = ELEVES[nom].sons_bruts || [];
+  var cles  = [];
+  bruts.forEach(function(s) {
+    var n = normaliser(s);
+    if (DB[n] && cles.indexOf(n) < 0) cles.push(n);
+  });
+  SELECTIONNES = cles.slice();
+  var el = ELEVES[nom];
+  var niv = el.niveau ? '<span class="badge-niveau">&#127891; ' + el.niveau + '</span>' : '';
+  var flu = el.fluence ? ' &nbsp;|&nbsp; &#128214; ' + el.fluence : '';
+  var nte = el.note    ? '<div class="note-eleve">&#128172; ' + el.note + '</div>' : '';
+  document.getElementById('eleve-label').innerHTML =
+    '<strong>' + nom + '</strong>' + niv + flu + ' — ' + cles.length + ' sons identifies' + nte;
+  var chips = document.getElementById('eleve-chips');
+  chips.innerHTML = '';
+  cles.forEach(function(cle) {
+    var chip = document.createElement('span');
+    chip.className = 'son-chip eleve-chip selectionne';
+    chip.textContent = DB[cle].label;
+    chip.onclick = (function(c, ch) {
+      return function() {
+        ch.classList.toggle('selectionne');
+        var idx = SELECTIONNES.indexOf(c);
+        if (idx >= 0) SELECTIONNES.splice(idx,1);
+        else SELECTIONNES.push(c);
+      };
+    })(cle, chip);
+    chips.appendChild(chip);
+  });
+  wrap.style.display = '';
+}
+
+function generer() {
+  var sons = SELECTIONNES.slice();
+  if (!sons.length) { alert('Selectionnez au moins un son !'); return; }
+  var corr = document.getElementById('mode-corr').value === 'oui';
+  var nom  = MODE === 'eleve' ? (document.getElementById('select-eleve').value || '') : '';
+  var chk  = getChecked();
+  var html = '';
+  sons.forEach(function(cle) { html += genererPage(cle, nom, corr, chk); });
+  document.getElementById('pages').innerHTML = html || '<div class="zone-vide"><span class="emoji">&#9888;&#65039;</span>Aucune page generee.</div>';
+}
+
+// Init checkboxes toggle
+(function() {
+  var labels = document.querySelectorAll('.exo-check-label');
+  labels.forEach(function(lbl) {
+    lbl.addEventListener('click', function() {
+      var chk = lbl.querySelector('input[type=checkbox]');
+      // toggle happens after click naturally, read new state
+      setTimeout(function() {
+        if (chk.checked) lbl.classList.add('coche');
+        else lbl.classList.remove('coche');
+      }, 0);
+    });
+  });
+  var sel = document.getElementById('select-eleve');
+  Object.keys(ELEVES).forEach(function(nom) {
+    var opt = document.createElement('option');
+    opt.value = nom; opt.textContent = nom;
+    sel.appendChild(opt);
+  });
+  rendreGridSons();
+})();
+</script>
+<script src="libs/clis-arcade.js"></script>
+</body>
+</html>

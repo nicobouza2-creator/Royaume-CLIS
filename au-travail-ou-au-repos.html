@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<title>Au travail ou au repos — CLIS Pouembout</title>
+<style>
+:root{--C:#6a1b9a;--CL:#e1bee7;--CB:#f3e5f5;--vert:#2e7d32;--rouge:#c62828;--gris:#555;}
+*{box-sizing:border-box;}html,body{margin:0;padding:0;}
+body{font-family:'Verdana','Arial',sans-serif;background:#f9f0ff;color:#222;-webkit-print-color-adjust:exact;print-color-adjust:exact;}
+.params{position:sticky;top:0;background:var(--C);color:white;padding:10px 20px;box-shadow:0 2px 8px rgba(0,0,0,.25);z-index:100;display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;}
+.params h1{margin:0;font-size:15px;flex-basis:100%;}
+.params label{font-size:12px;display:flex;flex-direction:column;gap:2px;}
+.params select,.params input[type=number]{padding:5px 7px;border-radius:4px;border:none;font-size:12px;}
+.params button{background:#f4c430;color:#222;border:none;padding:7px 13px;border-radius:4px;font-weight:bold;cursor:pointer;font-size:12px;align-self:flex-end;}
+.btn-corr{background:white!important;color:var(--C)!important;border:2px solid white!important;}
+.btn-print{background:#2e7d32!important;color:white!important;}
+body.mode-livret .page{height:297mm;overflow:hidden;display:flex;flex-direction:column;}
+/* Livret UI */
+.livret-controls{display:none;flex-wrap:wrap;gap:8px;align-items:center;flex-basis:100%;background:rgba(255,255,255,0.12);border-left:3px solid #f4c430;padding:8px 10px;border-radius:4px;margin-top:4px;}
+.livret-controls.visible{display:flex;}
+.livret-bloc{display:flex;gap:5px;align-items:center;background:rgba(255,255,255,0.15);padding:5px 8px;border-radius:5px;font-size:11px;color:white;}
+.livret-bloc select,.livret-bloc input{padding:3px 5px;border-radius:3px;border:none;font-size:11px;}
+.sep-livret{color:#f4c430;font-weight:bold;font-size:16px;padding:0 2px;}
+/* Page de garde */
+.garde-livret{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;text-align:center;height:100%;gap:14px;padding-top:10px;}
+.garde-livret h2{color:var(--C);font-size:26px;margin:0;}
+.garde-sous{font-size:14px;color:var(--gris);margin:0;}
+.nom-bloc{border:2px solid var(--C);border-radius:12px;padding:14px 40px;width:90%;display:flex;flex-direction:column;gap:12px;align-items:flex-start;}
+.nom-bloc .champ{border-bottom:2px solid #aaa;padding:4px;font-size:15px;width:100%;text-align:left;}
+.suivi-bloc{width:90%;border:2px solid var(--C);border-radius:12px;padding:12px 16px;text-align:left;flex:1;display:flex;flex-direction:column;gap:8px;}
+.suivi-titre{font-weight:bold;color:var(--C);font-size:14px;}
+.suivi-consigne{font-size:12px;color:var(--gris);}
+.grille-reussites{display:grid;gap:5px;margin:0 auto;}
+.case-reussite{border:2px solid var(--C);border-radius:4px;width:100%;aspect-ratio:1;display:flex;align-items:center;justify-content:center;font-weight:bold;color:var(--C);}
+.pages-container{padding:20px;}
+.page{background:white;width:210mm;min-height:297mm;margin:0 auto 20px auto;padding:12mm 14mm;box-shadow:0 2px 12px rgba(0,0,0,.15);page-break-after:always;}
+.page:last-child{page-break-after:auto;break-after:auto;}
+.mhf-header{display:flex;align-items:center;gap:16px;border-bottom:3px solid var(--C);padding-bottom:8px;margin-bottom:10px;}
+.mhf-title{font-size:19px;font-weight:900;color:var(--C);letter-spacing:1px;line-height:1;flex:1;}
+.mhf-meta{font-size:10px;color:var(--gris);text-align:right;}
+.grille-cases{display:flex;flex-wrap:wrap;gap:4px;margin:8px 0 12px 0;}
+.case-num{width:22px;height:22px;border:2px solid var(--C);border-radius:4px;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:bold;color:var(--C);}
+.nom-ligne{display:flex;gap:20px;margin-bottom:10px;font-size:12px;}
+.nom-ligne span{border-bottom:1px solid #aaa;padding:2px 70px 2px 4px;}
+.consigne{background:var(--CB);border-left:4px solid var(--C);padding:7px 12px;margin-bottom:14px;font-size:13px;font-weight:bold;border-radius:4px;}
+.exo-bloc{border:2px solid var(--C);border-radius:8px;padding:10px 14px;margin-bottom:14px;page-break-inside:avoid;}
+.exo-num{font-weight:bold;color:var(--C);font-size:12px;margin-bottom:8px;display:flex;align-items:center;gap:8px;}
+.badge-au-repos{background:#e8f5e9;color:#2e7d32;border:1.5px solid #2e7d32;border-radius:4px;font-size:10px;padding:2px 7px;}
+.badge-au-travail{background:#fff3e0;color:#e65100;border:1.5px solid #e65100;border-radius:4px;font-size:10px;padding:2px 7px;}
+/* TYPE A: entourer infinitifs */
+.mots-liste{display:flex;flex-wrap:wrap;gap:10px;padding:6px 0;}
+.mot-item{border:2px solid #ccc;border-radius:6px;padding:5px 12px;font-size:14px;font-weight:bold;background:white;cursor:default;}
+.mot-item.infinitif{border-color:var(--vert);background:#e8f5e9;}
+.mot-item.non-verbe{border-color:#aaa;background:#fafafa;}
+/* TYPE B: souligner verbes conjugués */
+.phrase-ligne{font-size:14px;padding:6px 4px;border-bottom:1px solid var(--CL);line-height:1.6;}
+.phrase-ligne:last-child{border-bottom:none;}
+.verbe-souligne{text-decoration:underline;text-decoration-color:var(--rouge);text-underline-offset:3px;font-weight:bold;color:var(--rouge);}
+.infinitif-case{display:inline-block;border:1.5px solid var(--C);border-radius:4px;padding:1px 8px;min-width:80px;font-size:12px;color:var(--C);}
+.infinitif-case.corr{color:var(--vert);border-color:var(--vert);font-weight:bold;}
+/* TYPE C: intrus */
+.serie-mots{display:flex;flex-wrap:wrap;gap:8px;padding:4px 0;}
+.serie-mot{border:2px solid var(--C);border-radius:6px;padding:4px 10px;font-size:13px;font-weight:bold;background:var(--CB);}
+.serie-mot.intrus{text-decoration:line-through;background:#ffebee;border-color:var(--rouge);color:var(--rouge);}
+/* TYPE D: donner l'infinitif */
+.verbe-conjugue-ligne{display:flex;align-items:center;gap:10px;padding:5px 4px;border-bottom:1px solid var(--CL);font-size:13px;}
+.verbe-conjugue-ligne:last-child{border-bottom:none;}
+.fleche-inf{color:var(--gris);font-size:11px;}
+.inf-case{border:1.5px solid var(--C);border-radius:4px;padding:2px 10px;min-width:110px;font-size:13px;color:var(--C);}
+.inf-case.corr{color:var(--vert);border-color:var(--vert);font-weight:bold;}
+.corr-txt{color:var(--vert);font-weight:bold;font-size:12px;margin-top:4px;}
+@media print{
+  .params{display:none!important;}
+  .pages-container{padding:0;}
+  .page{box-shadow:none;margin:0;page-break-after:always;width:100%;}
+  .page:last-child{page-break-after:auto;break-after:auto;}
+  .exo-bloc{page-break-inside:avoid;break-inside:avoid;}
+  body{background:white;}
+  body.mode-livret .page{height:auto;overflow:visible;}
+}
+</style>
+</head>
+<body>
+<div class="params">
+  <h1>&#x26A1; AU TRAVAIL OU AU REPOS ? — Verbes conjugués / Infinitifs</h1>
+  <label id="lbl-type">Type d'exercice<select id="sel-type">
+    <option value="mixte">Mélange des types</option>
+    <option value="repos">AU REPOS — Entourer les infinitifs</option>
+    <option value="travail">AU TRAVAIL — Souligner les verbes conjugués</option>
+    <option value="intrus">Barrer l'intrus (non-verbe ou non-infinitif)</option>
+    <option value="infinitif">Donner l'infinitif d'un verbe conjugué</option>
+  </select></label>
+  <label id="lbl-nb">Nb exercices<input type="number" id="sel-nb" value="7" min="1" max="20"></label>
+  <label>Mots ou phrases/exo<input type="number" id="sel-nm" value="5" min="3" max="8"></label>
+  <label>Mode<select id="sel-mode" onchange="toggleMode()"><option value="normal">Normal</option><option value="livret">Livret A4</option></select></label>
+  <div class="livret-controls" id="livret-ctrl">
+    <div class="livret-bloc"><span>Bloc 1</span>
+      <select id="lv-type1">
+        <option value="repos">AU REPOS — Entourer infinitifs</option>
+        <option value="travail">AU TRAVAIL — Souligner conjugués</option>
+        <option value="intrus">Barrer l'intrus</option>
+        <option value="infinitif">Donner l'infinitif</option>
+      </select>
+      <input type="number" id="lv-nb1" value="3" min="1" max="8" style="width:42px">
+      <span>exo</span>
+    </div>
+    <span class="sep-livret">&#x2192;</span>
+    <div class="livret-bloc"><span>Bloc 2</span>
+      <select id="lv-type2">
+        <option value="travail">AU TRAVAIL — Souligner conjugués</option>
+        <option value="repos">AU REPOS — Entourer infinitifs</option>
+        <option value="intrus">Barrer l'intrus</option>
+        <option value="infinitif">Donner l'infinitif</option>
+      </select>
+      <input type="number" id="lv-nb2" value="3" min="1" max="8" style="width:42px">
+      <span>exo</span>
+    </div>
+    <span class="sep-livret">&#x2192;</span>
+    <div class="livret-bloc"><span>Bloc 3</span>
+      <select id="lv-type3">
+        <option value="aucun">— Aucun —</option>
+        <option value="infinitif">Donner l'infinitif</option>
+        <option value="intrus">Barrer l'intrus</option>
+        <option value="repos">AU REPOS — Entourer infinitifs</option>
+        <option value="travail">AU TRAVAIL — Souligner conjugués</option>
+      </select>
+      <input type="number" id="lv-nb3" value="3" min="1" max="8" style="width:42px">
+      <span>exo</span>
+    </div>
+    <span class="sep-livret">&#x00D7;</span>
+    <div class="livret-bloc"><span>Cycles</span>
+      <input type="number" id="lv-cycles" value="3" min="1" max="10" style="width:42px">
+    </div>
+  </div>
+  <label>Police<select id="sel-police"><option value="Verdana">Verdana</option><option value="Arial">Arial</option><option value="Georgia">Georgia</option></select></label>
+  <button onclick="generer()">&#x1F504; Générer</button>
+  <button class="btn-corr" onclick="toggleCorr()">&#x2714; Correction</button>
+  <button class="btn-print" onclick="window.print()">&#x1F5A8; Imprimer</button>
+</div>
+<div class="pages-container" id="sortie"></div>
+<script>
+var INFINITIFS=[
+  "danser","courir","crier","manger","sauter","appeler","rire","reculer","bavarder","réciter","ranger",
+  "déguster","jouer","rigoler","amuser","chanter","lire","écrire","dessiner","nager","grimper","attraper",
+  "pédaler","avancer","glisser","jeter","compter","oublier","embrasser","pousser","marcher","brûler",
+  "cacher","montrer","fermer","entrer","frapper","tricoter","arroser","éplucher","coiffer",
+  "mélanger","couper","plier","gratter","acheter","voler","mordre","boire","dormir","finir","choisir",
+  "partir","sortir","venir","tenir","prendre","mettre","dire","faire","être","avoir","aller","voir",
+  "vouloir","pouvoir","devoir","savoir","cuisiner","arriver","discuter",
+  "arrêter","galoper","rêver","récupérer","rentrer","rester","refuser","continuer","allumer","pleurer",
+  "balancer","aimer","débuter","aboyer","ramper","piquer","siffler","ramasser"
+];
+var NON_VERBES=[
+  "vélo","tartine","chaussure","mensonge","téléphone","récitation","rangement","appétit","jouet",
+  "rigolo","amusant","jeu","achat","bisou","levée","arrêt","pomme","carré","cube",
+  "pull","enfant","jardin","casque","pyjama","cheveu","livre","crayon","maison","soleil","eau",
+  "table","chaise","chapeau","oiseau","nuage","mer","île","forêt","rocher","sable","école",
+  "stylo","cahier","cartable","règle","gomme","colle","ciseaux","feutres","ardoise","tableau",
+  "pain","fromage","gâteau","chocolat","beurre","lait","riz","soupe","salade","pizza"
+];
+var VERBES_CONJUGUES=[
+  {conj:"nous discutons",inf:"discuter"},{conj:"tu cuisines",inf:"cuisiner"},
+  {conj:"il arrive",inf:"arriver"},{conj:"j'arrête",inf:"arrêter"},
+  {conj:"vous galopez",inf:"galoper"},{conj:"ils rêvent",inf:"rêver"},
+  {conj:"vous récupérez",inf:"récupérer"},{conj:"elle rentre",inf:"rentrer"},
+  {conj:"tu restes",inf:"rester"},{conj:"nous refusons",inf:"refuser"},
+  {conj:"elles continuent",inf:"continuer"},{conj:"nous allumons",inf:"allumer"},
+  {conj:"vous fermez",inf:"fermer"},{conj:"je pleure",inf:"pleurer"},
+  {conj:"ils balancent",inf:"balancer"},{conj:"j'aime",inf:"aimer"},
+  {conj:"vous avez",inf:"avoir"},{conj:"il débute",inf:"débuter"},
+  {conj:"tu es",inf:"être"},{conj:"ils jurent",inf:"jurer"},
+  {conj:"nous sautons",inf:"sauter"},{conj:"elle décore",inf:"décorer"},
+  {conj:"tu siffles",inf:"siffler"},{conj:"ils nagent",inf:"nager"},
+  {conj:"nous avons",inf:"avoir"},{conj:"elle range",inf:"ranger"},
+  {conj:"vous commencez",inf:"commencer"},{conj:"je prépare",inf:"préparer"},
+  {conj:"elle énerve",inf:"énerver"},{conj:"il est",inf:"être"},
+  {conj:"nous marchons",inf:"marcher"},{conj:"tu lis",inf:"lire"},
+  {conj:"elles chantent",inf:"chanter"},{conj:"vous jouez",inf:"jouer"},
+  {conj:"il court",inf:"courir"},{conj:"nous mangeons",inf:"manger"},
+  {conj:"tu finis",inf:"finir"},{conj:"elle vient",inf:"venir"},
+  {conj:"ils partent",inf:"partir"},{conj:"vous prenez",inf:"prendre"},
+  {conj:"je fais",inf:"faire"},{conj:"tu vois",inf:"voir"},
+  {conj:"nous voulons",inf:"vouloir"},{conj:"il peut",inf:"pouvoir"},
+  {conj:"elles doivent",inf:"devoir"},{conj:"vous savez",inf:"savoir"}
+];
+var PHRASES_TRAVAIL=[
+  {phrase:"Ils marchent dans la forêt.",verbe:"marchent",inf:"marcher"},
+  {phrase:"Beaucoup de gens s'amusent à la fête.",verbe:"s'amusent",inf:"s'amuser"},
+  {phrase:"Nous écoutons les oiseaux.",verbe:"écoutons",inf:"écouter"},
+  {phrase:"La voiture avance dans l'allée.",verbe:"avance",inf:"avancer"},
+  {phrase:"Vous avalez vos légumes.",verbe:"avalez",inf:"avaler"},
+  {phrase:"Ils jardinent dans leur potager.",verbe:"jardinent",inf:"jardiner"},
+  {phrase:"Le téléphone sonne dans la cuisine.",verbe:"sonne",inf:"sonner"},
+  {phrase:"Maman repasse le linge devant la télévision.",verbe:"repasse",inf:"repasser"},
+  {phrase:"Mon vélo roule très vite !",verbe:"roule",inf:"rouler"},
+  {phrase:"Le petit garçon appuie sur la pédale.",verbe:"appuie",inf:"appuyer"},
+  {phrase:"Elle décore son salon avec des fleurs.",verbe:"décore",inf:"décorer"},
+  {phrase:"Tu siffles une mélodie.",verbe:"siffles",inf:"siffler"},
+  {phrase:"Ils nagent dans les vagues.",verbe:"nagent",inf:"nager"},
+  {phrase:"Nous avons des boutons de moustiques.",verbe:"avons",inf:"avoir"},
+  {phrase:"Vous commencez vos devoirs.",verbe:"commencez",inf:"commencer"},
+  {phrase:"Je prépare un plateau repas.",verbe:"prépare",inf:"préparer"},
+  {phrase:"Il est très content de son cadeau.",verbe:"est",inf:"être"},
+  {phrase:"Les enfants courent dans la cour.",verbe:"courent",inf:"courir"},
+  {phrase:"Ma mère cuisine un bon repas.",verbe:"cuisine",inf:"cuisiner"},
+  {phrase:"Tu lis un livre sous l'arbre.",verbe:"lis",inf:"lire"},
+  {phrase:"Nous chantons une chanson ensemble.",verbe:"chantons",inf:"chanter"},
+  {phrase:"Le chien aboie dans le jardin.",verbe:"aboie",inf:"aboyer"},
+  {phrase:"Vous mangez à la cantine aujourd'hui.",verbe:"mangez",inf:"manger"},
+  {phrase:"Elle saute à la corde avec ses amies.",verbe:"saute",inf:"sauter"},
+  {phrase:"Ils jouent au foot dans la cour.",verbe:"jouent",inf:"jouer"}
+];
+var SERIES_INTRUS=[
+  {mots:["parler","chanter","danser","mange","écouter"],intrus:"mange",note:"mange est conjugué, pas un infinitif"},
+  {mots:["être","avoir","été","aller","rigoler"],intrus:"été",note:"été est un participe passé, pas un infinitif"},
+  {mots:["jouer","regarder","pédaler","avancer","range"],intrus:"range",note:"range est conjugué"},
+  {mots:["gratter","sauter","achat","plier","acheter"],intrus:"achat",note:"achat est un nom"},
+  {mots:["acheter","appui","glisser","jeter","compter"],intrus:"appui",note:"appui est un nom"},
+  {mots:["embrasser","payer","bisou","continuer","pousser"],intrus:"bisou",note:"bisou est un nom"},
+  {mots:["marcher","brûler","cacher","levée","montrer"],intrus:"levée",note:"levée est un nom"},
+  {mots:["entrer","avoir","frapper","arrêt","pédaler"],intrus:"arrêt",note:"arrêt est un nom"},
+  {mots:["courir","vélo","danser","chanter","lire"],intrus:"vélo",note:"vélo est un nom"},
+  {mots:["manger","sauter","pomme","écrire","grimper"],intrus:"pomme",note:"pomme est un nom"},
+  {mots:["voler","mordre","boire","dormir","jeu"],intrus:"jeu",note:"jeu est un nom"},
+  {mots:["finir","choisir","partir","rigolo","sortir"],intrus:"rigolo",note:"rigolo est un adjectif"},
+  {mots:["aimer","voir","vouloir","pouvoir","jouet"],intrus:"jouet",note:"jouet est un nom"},
+  {mots:["tricoter","arroser","casque","coiffer","mélanger"],intrus:"casque",note:"casque est un nom"},
+  {mots:["couper","plier","piquer","siffler","pull"],intrus:"pull",note:"pull est un nom"}
+];
+
+function shuffle(arr){var a=arr.slice();for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t;}return a;}
+function pick(arr,n){return shuffle(arr).slice(0,n);}
+var modeCorr=false;var dernierParams=null;
+function toggleCorr(){modeCorr=!modeCorr;if(dernierParams)generer(true);}
+
+function renderHeader(police,corr){
+  return '<div class="mhf-header">'
+    +'<div style="flex:1"><div class="mhf-title">AU TRAVAIL OU AU REPOS ?</div>'
+    +'<div style="font-size:10px;color:var(--gris);font-style:italic;margin-top:2px">Verbe conjugué (au travail) &middot; Infinitif (au repos)</div></div>'
+    +'<div class="mhf-meta">CLIS Pouembout<br>'+new Date().toLocaleDateString('fr-FR')+(corr?'<br><strong style="color:var(--vert)">CORRECTION</strong>':'')+'</div>'
+    +'</div>'
+    +'<div class="nom-ligne"><span>Prénom :</span><span>Date :</span></div>';
+}
+function renderCases(n){var h='<div class="grille-cases">';for(var i=1;i<=n;i++)h+='<div class="case-num">'+i+'</div>';return h+'</div>';}
+
+function genRepos(nb,nm,corr){
+  var html='';var n=0;var usedI=[];var usedN=[];
+  while(n<nb){
+    var nInf=Math.max(2,Math.ceil(nm*0.6));
+    var nNom=nm-nInf;
+    var infs=shuffle(INFINITIFS.filter(function(m){return usedI.indexOf(m)<0;})).slice(0,nInf);
+    var noms=shuffle(NON_VERBES.filter(function(m){return usedN.indexOf(m)<0;})).slice(0,nNom);
+    if(infs.length<nInf||noms.length<nNom) break;
+    infs.forEach(function(m){usedI.push(m);});noms.forEach(function(m){usedN.push(m);});
+    var melange=shuffle(infs.concat(noms));
+    var mots='';
+    melange.forEach(function(m){
+      var isInf=infs.indexOf(m)>=0;
+      var cl=corr?(isInf?'mot-item infinitif':'mot-item non-verbe'):'mot-item';
+      mots+='<div class="'+cl+'">'+m+'</div>';
+    });
+    html+='<div class="exo-bloc"><div class="exo-num">Exercice '+(++n)+' <span class="badge-au-repos">AU REPOS</span></div>'
+      +'<div class="consigne" style="margin:0 0 8px 0;font-size:12px;padding:5px 10px">&#x1F4CC; <em>Entoure</em> seulement les verbes à l\'infinitif (le verbe au repos, ex : <em>danser</em>, <em>courir</em>).</div>'
+      +'<div class="mots-liste">'+mots+'</div>'
+      +(corr?'<div class="corr-txt">&#x2713; Infinitifs : '+infs.join(', ')+'</div>':'')
+      +'</div>';
+  }
+  return {html:html,n:n,cons:"Entoure seulement les verbes à l'infinitif (au repos)."};
+}
+
+function genTravail(nb,nm,corr){
+  var html='';var n=0;
+  var phrases=shuffle(PHRASES_TRAVAIL);
+  for(var i=0;i<phrases.length&&n<nb;i+=nm){
+    var sel=phrases.slice(i,i+nm);
+    if(sel.length<1) break;
+    var lignes='';
+    sel.forEach(function(p){
+      var txt=p.phrase;
+      if(corr) txt=txt.replace(p.verbe,'<span class="verbe-souligne">'+p.verbe+'</span>');
+      lignes+='<div class="phrase-ligne">'+txt+' &#x2192; infinitif : <span class="infinitif-case'+(corr?' corr':'')+'">'+( corr?p.inf:'')+'</span></div>';
+    });
+    html+='<div class="exo-bloc"><div class="exo-num">Exercice '+(++n)+' <span class="badge-au-travail">AU TRAVAIL</span></div>'
+      +'<div class="consigne" style="margin:0 0 8px 0;font-size:12px;padding:5px 10px">&#x1F4CC; <em>Souligne</em> le verbe conjugué (au travail), puis écris son infinitif (au repos).</div>'
+      +lignes+'</div>';
+  }
+  return {html:html,n:n,cons:"Souligne le verbe conjugué (au travail) dans chaque phrase, puis donne son infinitif."};
+}
+
+function genIntrus(nb,nm,corr){
+  var sel=pick(SERIES_INTRUS,Math.min(nb,SERIES_INTRUS.length));
+  var html='';
+  sel.forEach(function(s,i){
+    var mots='';
+    s.mots.forEach(function(m){mots+='<div class="serie-mot'+(corr&&m===s.intrus?' intrus':'')+'">'+m+'</div>';});
+    html+='<div class="exo-bloc"><div class="exo-num">Exercice '+(i+1)+'</div>'
+      +'<div class="consigne" style="margin:0 0 8px 0;font-size:12px;padding:5px 10px">&#x1F4CC; <em>Barre</em> l\'intrus : il n\'est pas un verbe à l\'infinitif.</div>'
+      +'<div class="serie-mots">'+mots+'</div>'
+      +(corr?'<div class="corr-txt">&#x2713; Intrus : <strong>'+s.intrus+'</strong> — '+s.note+'</div>':'')
+      +'</div>';
+  });
+  return {html:html,n:sel.length,cons:"Barre l'intrus dans chaque série : il n'est pas un verbe à l'infinitif."};
+}
+
+function genInfinitif(nb,nm,corr){
+  var sel=pick(VERBES_CONJUGUES,Math.min(nb*nm,VERBES_CONJUGUES.length));
+  var exos=[];for(var i=0;i<nb&&i*nm<sel.length;i++) exos.push(sel.slice(i*nm,(i+1)*nm));
+  var html='';
+  exos.forEach(function(e,i){
+    var lignes='';
+    e.forEach(function(v){
+      lignes+='<div class="verbe-conjugue-ligne">'
+        +'<span style="flex:1;font-weight:bold">'+v.conj+'</span>'
+        +'<span class="fleche-inf">&#x2192; infinitif :</span>'
+        +'<div class="inf-case'+(corr?' corr':'')+'">'+( corr?v.inf:'')+'</div>'
+        +'</div>';
+    });
+    html+='<div class="exo-bloc"><div class="exo-num">Exercice '+(i+1)+'</div>'+lignes+'</div>';
+  });
+  return {html:html,n:exos.length,cons:"Donne l'infinitif (le verbe au repos) de chaque verbe conjugué."};
+}
+
+function genExoTravail(type,nb,nm,corr){
+  if(type==='repos') return genRepos(nb,nm,corr);
+  if(type==='travail') return genTravail(nb,nm,corr);
+  if(type==='intrus') return genIntrus(nb,nm,corr);
+  if(type==='infinitif') return genInfinitif(nb,nm,corr);
+  // mixte
+  var typesFns=[
+    function(){return genRepos(1,nm,corr);},
+    function(){return genTravail(1,nm,corr);},
+    function(){return genIntrus(1,nm,corr);},
+    function(){return genInfinitif(1,nm,corr);}
+  ];
+  var allHtml='';var totalN=0;
+  var ordre=[];for(var i=0;i<nb;i++) ordre.push(typesFns[i%4]);
+  shuffle(ordre).forEach(function(fn){
+    var r=fn();
+    var off=totalN;
+    allHtml+=r.html.replace(/Exercice (\d+)/g,function(m,x){return 'Exercice '+(parseInt(x)+off);});
+    totalN+=r.n;
+  });
+  return{html:allHtml,n:totalN};
+}
+
+function calcGrille(n){
+  var cols;
+  if(n<=6)cols=3;else if(n<=12)cols=4;else if(n<=20)cols=5;else if(n<=30)cols=6;else cols=8;
+  var tailleCase=Math.min(130/cols,100/Math.ceil(n/cols))-1.5;
+  return{cols:cols,tailleCase:tailleCase,fontSize:Math.max(9,Math.round(tailleCase*1.4))};
+}
+
+function toggleMode(){
+  var m=document.getElementById('sel-mode').value;
+  document.getElementById('livret-ctrl').classList.toggle('visible',m==='livret');
+  document.getElementById('lbl-type').style.display=m==='livret'?'none':'';
+  document.getElementById('lbl-nb').style.display=m==='livret'?'none':'';
+  document.body.classList.toggle('mode-livret',m==='livret');
+}
+
+function genererLivret(nm,police){
+  var cycles=parseInt(document.getElementById('lv-cycles').value)||3;
+  var b1t=document.getElementById('lv-type1').value,b1n=parseInt(document.getElementById('lv-nb1').value)||3;
+  var b2t=document.getElementById('lv-type2').value,b2n=parseInt(document.getElementById('lv-nb2').value)||3;
+  var b3t=document.getElementById('lv-type3').value,b3n=parseInt(document.getElementById('lv-nb3').value)||3;
+  var blocs=[{type:b1t,nb:b1n},{type:b2t,nb:b2n}];
+  if(b3t!=='aucun') blocs.push({type:b3t,nb:b3n});
+
+  var total=0;var pages=[];
+  for(var c=0;c<cycles;c++){
+    for(var bi=0;bi<blocs.length;bi++){var bl=blocs[bi];total+=bl.nb;pages.push({type:bl.type,nb:bl.nb,start:total-bl.nb+1});}
+  }
+
+  var g=calcGrille(total);
+  var cases='';
+  for(var i=1;i<=total;i++) cases+='<div class="case-reussite" style="font-size:'+g.fontSize+'pt;">'+i+'</div>';
+  var stG='grid-template-columns:repeat('+g.cols+','+g.tailleCase+'mm);';
+
+  var html='<div class="pages-container"><div class="page" style="font-family:'+police+'">'
+    +'<div class="garde-livret">'
+    +'<h2>&#x26A1; AU TRAVAIL OU AU REPOS ?</h2>'
+    +'<div class="garde-sous">Livret &middot; Verbes conjugués et infinitifs</div>'
+    +'<div class="garde-sous">CLIS Pouembout &middot; '+new Date().toLocaleDateString('fr-FR')+'</div>'
+    +'<div class="nom-bloc">'
+    +'<div class="champ">Prénom :&nbsp;</div>'
+    +'<div class="champ">Date :&nbsp;</div>'
+    +'</div>'
+    +'<div class="suivi-bloc">'
+    +'<div class="suivi-titre">&#x2B50; Mes réussites</div>'
+    +'<div class="suivi-consigne">Je colorie la case quand j\'ai réussi l\'exercice.</div>'
+    +'<div class="grille-reussites" style="'+stG+'">'+cases+'</div>'
+    +'</div>'
+    +'</div>'
+    +'</div>';
+
+  for(var pi=0;pi<pages.length;pi++){
+    var p=pages[pi];
+    var res=genExoTravail(p.type,p.nb,nm,modeCorr);
+    var offset=p.start-1;
+    var exoHtml=res.html.replace(/Exercice (\d+)/g,function(m,x){return 'Exercice '+(parseInt(x)+offset);});
+    html+='<div class="page" style="font-family:'+police+'">'
+      +renderHeader(police,modeCorr)
+      +exoHtml
+      +'</div>';
+  }
+  return html+'</div>';
+}
+
+function generer(fromCorr){
+  if(!fromCorr) modeCorr=false;
+  var mode=document.getElementById('sel-mode').value;
+  var police=document.getElementById('sel-police').value;
+  var nm=Math.max(3,parseInt(document.getElementById('sel-nm').value)||5);
+  document.body.classList.toggle('mode-livret',mode==='livret');
+
+  if(mode==='livret'){
+    document.getElementById('sortie').innerHTML=genererLivret(nm,police);
+    return;
+  }
+
+  var type=document.getElementById('sel-type').value;
+  var nb=Math.max(1,parseInt(document.getElementById('sel-nb').value)||7);
+  dernierParams={type:type,nb:nb,nm:nm,police:police};
+  var res=genExoTravail(type,nb,nm,modeCorr);
+
+  document.getElementById('sortie').innerHTML='<div class="pages-container"><div class="page" style="font-family:'+police+'">'
+    +renderHeader(police,modeCorr)
+    +renderCases(res.n)
+    +res.html
+    +'</div></div>';
+}
+generer();
+</script>
+<script src="libs/clis-arcade.js"></script>
+</body>
+</html>

@@ -1,0 +1,1807 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>EDT — CLIS / Classe ordinaire</title>
+<style>
+:root {
+  --bg:#f5f7fa; --surf:#fff; --bdr:#e5e7eb; --bdr2:#d1d5db;
+  --ink:#1f2937; --ink2:#4b5563; --ink3:#9ca3af;
+  --acc:#3b82f6; --acc-d:#2563eb;
+  --grn:#22c55e; --grn-l:#dcfce7; --grn-d:#15803d;
+  --blu:#3b82f6; --blu-l:#dbeafe; --blu-d:#1e40af;
+  --pur:#a855f7; --pur-l:#f3e8ff; --pur-d:#7e22ce;
+  --yel:#eab308; --yel-l:#fef3c7; --yel-d:#a16207;
+  --red:#dc2626;
+}
+* { box-sizing: border-box; }
+body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--ink); font-size: 14px; }
+
+/* ── HEADER ── */
+header { background: var(--surf); border-bottom: 1px solid var(--bdr); padding: 8px 14px; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; position: sticky; top: 0; z-index: 50; }
+header h1 { margin: 0 12px 0 0; font-size: 17px; }
+.mode-pill { background: var(--ink); color: #fff; padding: 4px 12px; border-radius: 999px; font-size: 12px; font-weight: 600; }
+.mode-pill.ord { background: #6366f1; }
+.btn { background: var(--surf); border: 1px solid var(--bdr2); border-radius: 6px; padding: 5px 11px; font-size: 13px; cursor: pointer; color: var(--ink); transition: background .12s; }
+.btn:hover { background: #f3f4f6; }
+.btn.primary { background: var(--acc); color: #fff; border-color: var(--acc); }
+.btn.primary:hover { background: var(--acc-d); }
+.btn.danger { color: var(--red); border-color: #fecaca; }
+.btn.danger:hover { background: #fee2e2; }
+.btn.active { background: var(--ink); color: #fff; border-color: var(--ink); }
+.btn:disabled { opacity: .4; cursor: not-allowed; }
+.btn.sm { padding: 3px 8px; font-size: 12px; }
+
+.tag { background: #eef2ff; color: #4338ca; padding: 2px 8px; border-radius: 999px; font-size: 12px; font-weight: 500; }
+select, input[type="text"], input[type="time"], input[type="color"], input[type="number"], textarea {
+  padding: 5px 8px; border: 1px solid var(--bdr2); border-radius: 6px; font-size: 13px; background: var(--surf); font-family: inherit; color: var(--ink);
+}
+textarea { font-family: ui-monospace, monospace; font-size: 12px; }
+
+.toolbar { display: flex; gap: 4px; }
+.toolbar button { padding: 5px 11px; border: 1px solid var(--bdr2); background: var(--surf); border-radius: 6px; cursor: pointer; font-size: 13px; }
+.toolbar button.active { background: var(--ink); color: #fff; border-color: var(--ink); }
+.spacer { flex: 1; }
+
+main { padding: 10px; }
+
+/* ── GRILLE EDT ── */
+#grille-wrap { background: var(--surf); border: 1px solid var(--bdr); border-radius: 10px; overflow: auto; }
+table.edt { width: 100%; border-collapse: collapse; table-layout: fixed; min-width: 800px; }
+table.edt th, table.edt td { border: 1px solid var(--bdr); vertical-align: top; padding: 0; }
+table.edt thead th { background: #f9fafb; padding: 7px 6px; font-size: 12px; text-align: center; font-weight: 600; }
+table.edt thead th.col-h { background: var(--ink); color: #fff; }
+table.edt thead th.col-h .niv { display: block; font-size: 10px; opacity: 0.8; font-weight: 400; }
+table.edt .creneau { background: #f9fafb; padding: 5px 4px; font-size: 11px; font-weight: 600; color: var(--ink2); text-align: center; width: 75px; cursor: pointer; }
+table.edt .creneau:hover { background: #f3f4f6; }
+table.edt .creneau small { font-weight: 400; color: var(--ink3); }
+table.edt td.cell { height: 56px; min-height: 56px; padding: 3px; cursor: pointer; transition: background .12s; position: relative; }
+table.edt td.cell:hover { background: #f0f9ff; }
+table.edt td.cell:hover::after { content: "+"; position: absolute; top: 2px; right: 4px; font-size: 14px; color: var(--acc); opacity: 0.5; pointer-events: none; }
+table.edt td.cell.has-content:hover::after { display: none; }
+table.edt td.cell.is-pause { background: var(--yel-l); }
+table.edt td.cell.is-pause .pause-label { font-size: 11px; color: var(--yel-d); padding: 4px; text-align: center; font-weight: 600; }
+table.edt td.cell.drag-over { outline: 3px dashed var(--grn); outline-offset: -3px; background: var(--grn-l) !important; }
+table.edt td.cell.drag-over.copy-mode { outline-color: var(--acc); background: var(--blu-l) !important; }
+table.edt td.cell.copy-mode:hover { outline: 3px dashed var(--acc); outline-offset: -3px; background: var(--blu-l); }
+table.edt td.cell.copy-mode:hover::after { content: "📋"; }
+
+.clipboard-tag { background: var(--blu-l); color: var(--blu-d); padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
+.clipboard-tag:hover { background: #bfdbfe; }
+
+/* ── ACTIVITÉ ── */
+.activite {
+  display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center;
+  padding: 5px 7px; border-radius: 5px; font-size: 11px; line-height: 1.25;
+  height: 100%; min-height: 100%;
+  border-left: 4px solid var(--c, var(--ink2));
+  background: rgba(180,180,180,0.18);
+  background: color-mix(in srgb, var(--c, var(--ink2)) 22%, white);
+  position: relative; cursor: grab; overflow: hidden;
+}
+.activite[draggable="true"]:active { cursor: grabbing; }
+.activite.dragging { opacity: 0.4; }
+.activite .titre { font-weight: 700; font-size: 12px; }
+.activite .sub { font-size: 11px; font-weight: 500; margin-top: 3px; color: var(--ink); background: rgba(255,255,255,0.65); padding: 1px 5px; border-radius: 3px; }
+.activite .precision { font-size: 10px; opacity: 0.85; margin-top: 2px; font-style: italic; }
+.activite .cat-badge { display:inline-block; font-size:9px; padding:0 5px; border-radius:8px; background:rgba(255,255,255,.6); font-weight:600; margin-top:2px; }
+.activite .av-badge { display:inline-block; font-size:9px; padding:1px 5px; border-radius:8px; font-weight:700; margin-top:2px; }
+.av-badge.av-co { background:#dbeafe; color:#1e40af; border:1px solid #60a5fa; }
+.av-badge.av-ind { background:#fce7f3; color:#9d174d; border:1px solid #f472b6; }
+
+.handle { position: absolute; background: #fff; border: 1.5px solid var(--ink); border-radius: 3px; opacity: 0; transition: opacity .12s; z-index: 5; }
+.activite:hover .handle { opacity: 0.95; }
+.handle.h-bottom { bottom: 1px; left: 50%; transform: translateX(-50%); width: 22px; height: 6px; cursor: ns-resize; }
+.handle.h-right { right: 1px; top: 50%; transform: translateY(-50%); width: 6px; height: 22px; cursor: ew-resize; }
+.handle:hover { background: var(--acc); border-color: var(--acc-d); opacity: 1 !important; }
+.activite.resizing .handle { opacity: 1; background: var(--acc); border-color: var(--acc-d); }
+
+/* ── MODALES ── */
+.modal-bg { position: fixed; inset: 0; background: rgba(0,0,0,0.45); display: flex; align-items: center; justify-content: center; z-index: 100; padding: 14px; }
+.modal { background: var(--surf); border-radius: 12px; padding: 18px; max-width: 600px; width: 100%; max-height: 92vh; overflow-y: auto; box-shadow: 0 12px 40px rgba(0,0,0,.2); }
+.modal h2 { margin: 0 0 10px; font-size: 17px; }
+.modal .row { display: flex; gap: 8px; margin-bottom: 8px; align-items: center; flex-wrap: wrap; }
+.modal label { font-size: 12px; font-weight: 600; color: var(--ink2); }
+.modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; padding-top: 10px; border-top: 1px solid var(--bdr); }
+.modal .item { display: grid; gap: 6px; align-items: center; padding: 5px 0; border-bottom: 1px solid #f3f4f6; }
+.modal .item input { width: 100%; padding: 4px 6px; border: 1px solid var(--bdr2); border-radius: 4px; }
+.field { display: flex; flex-direction: column; gap: 4px; margin-bottom: 11px; }
+.field > label { font-size: 11px; font-weight: 600; color: var(--ink2); text-transform: uppercase; letter-spacing: 0.04em; }
+
+.cat-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 6px; }
+.cat-opt { padding: 9px 10px; border-radius: 7px; cursor: pointer; border: 2px solid transparent; font-weight: 600; font-size: 13px; text-align: center; transition: all .12s; }
+.cat-opt:hover { transform: translateY(-1px); }
+.cat-opt.selected { border-color: var(--ink); box-shadow: 0 0 0 3px rgba(31,41,55,0.18); }
+
+.adulte-grid, .matiere-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(135px, 1fr)); gap: 6px; }
+.adulte-opt, .matiere-opt { padding: 7px 10px; border-radius: 6px; cursor: pointer; border: 2px solid transparent; font-weight: 600; font-size: 12px; color: #fff; text-align: center; transition: transform .1s; }
+.adulte-opt:hover, .matiere-opt:hover { transform: translateY(-1px); }
+.adulte-opt.selected, .matiere-opt.selected { border-color: var(--ink); box-shadow: 0 0 0 3px rgba(31,41,55,0.18); }
+.adulte-opt.empty, .matiere-opt.empty { background: #6b7280; }
+.adulte-opt .type, .matiere-opt .role { font-size: 10px; font-weight: 400; opacity: 0.9; }
+
+.chip { display: inline-flex; align-items: center; gap: 4px; padding: 3px 9px; border-radius: 999px; font-size: 12px; font-weight: 600; background: #e5e7eb; color: var(--ink); cursor: default; }
+.chip.removable { padding-right: 4px; }
+.chip button { background: none; border: none; cursor: pointer; color: inherit; font-size: 14px; padding: 0 0 0 2px; line-height: 1; }
+
+#print-root { display: none; }
+.toast { position: fixed; bottom: 20px; right: 20px; z-index: 999; background: var(--ink); color: #fff; padding: 10px 16px; border-radius: 8px; font-size: 13px; box-shadow: 0 6px 20px rgba(0,0,0,.25); pointer-events: none; opacity: 0; transition: opacity .25s; }
+.toast.show { opacity: 1; }
+
+/* ── STATS / AV ── */
+.stats-wrap { background: var(--surf); border: 1px solid var(--bdr); border-radius: 10px; padding: 14px; }
+.stats-wrap h3 { margin: 0 0 10px; font-size: 15px; }
+.stats-wrap h4 { margin: 14px 0 8px; font-size: 13px; color: var(--ink2); }
+.stats-pills { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+.stats-pill { padding: 4px 11px; border-radius: 999px; font-size: 12px; font-weight: 600; }
+.stats-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+.stat-card { background: #fafafa; border: 1px solid var(--bdr); border-radius: 8px; padding: 10px; }
+.stat-card .label { font-size: 11px; color: var(--ink2); text-transform: uppercase; letter-spacing: .04em; font-weight: 600; }
+.stat-card .val { font-size: 18px; font-weight: 700; margin-top: 3px; }
+.stat-card .bar { height: 4px; background: #e5e7eb; border-radius: 2px; margin-top: 6px; overflow: hidden; }
+.stat-card .bar > div { height: 100%; background: var(--acc); }
+table.stats-tbl { width: 100%; border-collapse: collapse; font-size: 12px; margin-top: 6px; }
+table.stats-tbl th, table.stats-tbl td { padding: 5px 8px; border: 1px solid var(--bdr); text-align: center; }
+table.stats-tbl th { background: var(--ink); color: #fff; font-size: 11px; }
+table.stats-tbl td:first-child { text-align: left; font-weight: 600; }
+
+/* ── PRINT ── */
+/* ── Grille Inclusions (modale + print) ── */
+.incl-wrap { overflow-x: auto; margin-top: 4px; }
+table.incl-grid { width: 100%; border-collapse: collapse; font-size: 12px; table-layout: fixed; }
+table.incl-grid th, table.incl-grid td { border: 1px solid var(--bdr); padding: 4px; vertical-align: top; }
+table.incl-grid th { background: #3b82f6; color: #fff; font-weight: 700; text-align: center; font-size: 12px; }
+table.incl-grid th.incl-h-heure { width: 56px; }
+table.incl-grid .incl-creneau { background: #f1f5f9; font-weight: 700; text-align: center; font-variant-numeric: tabular-nums; font-size: 11px; width: 56px; color: var(--ink2); }
+table.incl-grid .incl-cell { min-height: 36px; background: #fff; }
+table.incl-grid .incl-cell.empty { background: #fafafa; }
+.incl-item { background: #dbeafe; border-left: 3px solid var(--c, #3b82f6); padding: 3px 6px; margin-bottom: 3px; border-radius: 3px; line-height: 1.3; font-size: 12px; color: #111; }
+.incl-item:last-child { margin-bottom: 0; }
+.incl-item strong { font-weight: 700; }
+.incl-item-c { background: #dbeafe; padding: 2px 5px; margin-bottom: 2px; border-radius: 2px; line-height: 1.25; font-size: 11px; color: #111; }
+.incl-item-c:last-child { margin-bottom: 0; }
+.incl-item-c strong { font-weight: 700; }
+.incl-item .incl-sub, .incl-item-c .incl-sub { background: #fff; padding: 0 4px; border-radius: 3px; color: #1e40af; font-weight: 700; font-size: 11px; margin-left: 2px; }
+.avs-block { margin-bottom: 14px; break-inside: avoid; }
+.avs-block:last-child { margin-bottom: 0; }
+.avs-title { background: var(--c, #3b82f6); color: #fff; padding: 4px 10px; border-radius: 4px 4px 0 0; font-weight: 700; font-size: 13px; }
+.avs-title .avs-type { font-weight: 400; opacity: 0.9; font-size: 11px; }
+.avs-block table.incl-grid { border-top: 0; border-radius: 0 0 4px 4px; }
+
+@page { size: A4 landscape; margin: 6mm 6mm 8mm 6mm; }
+@media print {
+  * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+  header, .no-print, main { display: none !important; }
+  body { background: #fff; margin: 0; padding: 0; }
+  #print-root { display: block !important; }
+  .print-page { page-break-after: always; padding: 0; }
+  .print-page:last-child { page-break-after: auto; }
+  .print-page h2 { margin: 0 0 3px; font-size: 14px; text-align: center; font-weight: 700; }
+  .print-page table.edt { width: 100%; min-width: 0 !important; }
+  .print-page table.edt td.cell { height: 32px; max-height: 32px; overflow: hidden; }
+  .print-page table.edt .creneau { font-size: 9.5px; padding: 2px 2px; width: 48px; font-weight: 700; line-height: 1.2; }
+  .print-page table.edt thead th { font-size: 11px; padding: 3px; }
+  .print-page table.edt thead th.col-h { font-size: 11px; }
+  .print-page table.edt thead th.col-h .niv { font-size: 9px; }
+  .print-page .activite { background: rgba(156,163,175,0.38) !important; background: color-mix(in srgb, var(--c, #9ca3af) 60%, white) !important; border-left-width: 4px; padding: 2px 4px; }
+  .print-page .activite .titre { font-size: 11px; color: #111 !important; line-height: 1.2; }
+  .print-page .activite .sub { font-size: 9.5px; padding: 1px 3px; }
+  .print-page .activite .av-badge, .print-page .activite .cat-badge { font-size: 8.5px; padding: 0 3px; }
+  .print-page .activite .handle { display: none !important; }
+  .print-legende { display: flex; flex-wrap: wrap; gap: 3px 10px; margin-top: 3px; padding: 3px 6px; border-top: 1.5px solid var(--ink); font-size: 9.5px; justify-content: center; }
+  .print-legende .titre-leg { font-weight: 700; margin-right: 6px; }
+  .leg-item { display: inline-flex; align-items: center; gap: 4px; font-weight: 600; }
+  .leg-item i { width: 14px; height: 14px; border-radius: 3px; background: var(--c) !important; display: inline-block; border: 1px solid rgba(0,0,0,0.3); }
+  /* Mode "PDF par AV" : grise tout ce qui n'est pas l'adulte sélectionné */
+  .print-page.av-only .activite.dim-print {
+    background: #f3f4f6 !important;
+    border-left-color: #d1d5db !important;
+    filter: grayscale(1);
+    opacity: 0.35;
+  }
+  .print-page.av-only .activite.dim-print .titre,
+  .print-page.av-only .activite.dim-print .sub,
+  .print-page.av-only .activite.dim-print .precision,
+  .print-page.av-only .activite.dim-print .cat-badge,
+  .print-page.av-only .activite.dim-print .av-badge { color: #6b7280 !important; background: transparent !important; border-color: #d1d5db !important; }
+  .print-page.av-only .activite:not(.dim-print) { box-shadow: 0 0 0 2px var(--c, #111) inset; }
+  .print-footer { position: fixed; bottom: 4mm; left: 8mm; right: 8mm; font-size: 10px; color: #6b7280; display: flex; justify-content: space-between; }
+  /* ── Print Inclusions par AVS : 1 page A4 paysage forcée ── */
+  .print-page.incl-print { page-break-after: auto !important; break-after: auto !important; page-break-inside: avoid !important; break-inside: avoid !important; overflow: visible; height: auto; }
+  .print-page.incl-print * { page-break-inside: avoid !important; break-inside: avoid !important; page-break-after: auto !important; break-after: auto !important; page-break-before: auto !important; break-before: auto !important; }
+  .print-page.incl-print h2 { margin: 0 0 4px; font-size: 13px; }
+  .print-page.incl-print .incl-fit-inner { display: block; }
+  .print-page.incl-print .avs-block { margin-bottom: 6px; }
+  .print-page.incl-print .avs-title { padding: 2px 8px; font-size: 11px; }
+  .print-page.incl-print .avs-title .avs-type { font-size: 9.5px; }
+  .print-page.incl-print table.incl-grid { font-size: 9px; }
+  .print-page.incl-print table.incl-grid th { font-size: 9.5px; padding: 1px 3px; }
+  .print-page.incl-print table.incl-grid .incl-creneau { font-size: 9px; padding: 1px 2px; width: 40px; line-height: 1.1; }
+  .print-page.incl-print table.incl-grid th.incl-h-heure { width: 40px; }
+  .print-page.incl-print table.incl-grid td { padding: 1px 2px; }
+  .print-page.incl-print .incl-item-c { padding: 1px 3px; margin-bottom: 1px; font-size: 9px; line-height: 1.15; }
+  .print-page.incl-print .incl-item-c .incl-sub { font-size: 9px; padding: 0 3px; }
+}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>📅 EDT</h1>
+  <span class="mode-pill" id="mode-pill">CLIS</span>
+  <button class="btn sm" id="btn-toggle-mode" title="Basculer entre CLIS et Classe ordinaire">⇄ Mode</button>
+  <span style="width:8px"></span>
+
+  <!-- Toggle vue (CLIS only) -->
+  <div class="toolbar" id="view-toggle">
+    <button data-v="jour">Vue Jour (classe)</button>
+    <button data-v="semaine">Vue Semaine (élève)</button>
+  </div>
+
+  <span style="width:6px"></span>
+
+  <!-- Onglets jours (vue jour) -->
+  <div class="toolbar" id="jour-tabs"></div>
+
+  <!-- Onglets élèves (vue semaine CLIS) -->
+  <div class="toolbar" id="eleve-tabs" style="display:none"></div>
+
+  <span id="clipboard-info"></span>
+  <div class="spacer"></div>
+
+  <button class="btn sm" data-modal="eleves" id="btn-eleves">Élèves</button>
+  <button class="btn sm" data-modal="adultes" id="btn-adultes">Adultes</button>
+  <button class="btn sm" data-modal="matieres">Matières</button>
+  <button class="btn sm" data-modal="creneaux">Horaires</button>
+  <button class="btn sm" id="btn-stats">📊 Stats</button>
+  <button class="btn sm" id="btn-inclusions" title="Récap des inclusions par classe ordinaire">🔁 Inclusions</button>
+  <button class="btn sm primary" id="btn-print">🖨️ PDF</button>
+  <button class="btn sm" id="btn-print-av" title="PDF filtré par adulte (AV)">👤 PDF AV</button>
+  <button class="btn sm" id="btn-undo" title="Annuler" disabled>↶</button>
+  <button class="btn sm" id="btn-export" title="Export JSON">⬇️</button>
+  <button class="btn sm" id="btn-import" title="Import JSON">⬆️</button>
+  <input type="file" id="file-import" accept="application/json" style="display:none">
+  <button class="btn sm danger" id="btn-reset" title="Reset">↺</button>
+</header>
+
+<main>
+  <section id="grille-wrap"><table class="edt" id="grille"></table></section>
+  <p style="font-size:11px;color:var(--ink3);margin-top:6px;text-align:center" id="hint">
+    Clic = ajouter/modifier · Drag = déplacer · <strong>Alt+Drag = copier</strong> · Poignées : redimensionner · Clic sur horaire = modifier le créneau
+  </p>
+</main>
+
+<div id="modal-root"></div>
+<div id="print-root"></div>
+<div class="toast" id="toast"></div>
+
+<script>
+// ═══════════════════════════════════════════════════════
+// ÉTAT & PERSISTANCE
+// ═══════════════════════════════════════════════════════
+const STORAGE_KEY = "edt-clis-v3";
+const HISTORY_MAX = 50;
+
+const CATEGORIES = {
+  clis: { label: "CLIS",       color: "#0d9488", bg: "#ccfbf1" },  // teal — chaleureux, distinct du bleu Inclusion
+  incl: { label: "Inclusion",  color: "#3b82f6", bg: "#dbeafe" },
+  ext:  { label: "Extérieur",  color: "#a855f7", bg: "#f3e8ff" },
+  recr: { label: "Récréation", color: "#eab308", bg: "#fef3c7" },
+};
+const ADULTE_TYPES = ["Maître","AV Co","AV Ind","Inclusion","Extérieur","Soin","Autre"];
+const CLASSES_INCL = ["TPS","PS","MS","GS","CP","CE1","CE2","CM1","CM2"];
+
+const DEFAULT_STATE = {
+  mode: "clis",            // "clis" | "ord"
+  clisView: "jour",        // "jour" | "semaine"
+  jourSel: "Lundi",
+  eleveSel: null,          // id de l'élève sélectionné en vue semaine
+  jours: ["Lundi","Mardi","Mercredi","Jeudi","Vendredi"],
+  joursDemiJournee: { "Mercredi": "11:30" },
+  eleves: [
+    { id: "e_jal", prenom: "Jaliyah",  niveau: "Polyhandicap", emoji: "🌟" },
+    { id: "e_esa", prenom: "Esaïe",    niveau: "CE1 (MS)",     emoji: "👦" },
+    { id: "e_eze", prenom: "Ezéchiel", niveau: "CP (MS)",      emoji: "👦" },
+    { id: "e_ayl", prenom: "Aylan",    niveau: "CE2 (CP)",     emoji: "🧒" },
+    { id: "e_kem", prenom: "Kémuel",   niveau: "CM2 (CP)",     emoji: "🧑" },
+    { id: "e_ang", prenom: "Angelo",   niveau: "CE2 (CE1)",    emoji: "🧒" },
+    { id: "e_yel", prenom: "Yéléna",   niveau: "CE2 (CP)",     emoji: "👧" },
+  ],
+  adultes: [
+    { id: "ad_nico", nom: "Nicolas", couleur: "#2563eb", type: "Maître" },
+    { id: "ad_djes", nom: "Djessie", couleur: "#7c3aed", type: "AV Co" },
+    { id: "ad_gwen", nom: "Gwen",    couleur: "#eab308", type: "AV Co" },
+    { id: "ad_lequ", nom: "Lequia",  couleur: "#dc2626", type: "AV Ind" },
+    { id: "ad_sess", nom: "SESSAD",  couleur: "#0891b2", type: "Extérieur" },
+    { id: "ad_incl", nom: "Inclusion", couleur: "#22c55e", type: "Inclusion" },
+    { id: "ad_kine", nom: "Kiné",    couleur: "#f97316", type: "Soin" },
+  ],
+  matieres: [
+    { id: "m_fr",   nom: "Français",    couleur: "#ef4444" },
+    { id: "m_math", nom: "Maths",       couleur: "#3b82f6" },
+    { id: "m_eps",  nom: "EPS",         couleur: "#10b981" },
+    { id: "m_arts", nom: "Arts visuels",couleur: "#a855f7" },
+    { id: "m_sci",  nom: "Sciences",    couleur: "#f59e0b" },
+    { id: "m_hg",   nom: "Hist-Géo",    couleur: "#8b5cf6" },
+    { id: "m_ang",  nom: "Anglais",     couleur: "#ec4899" },
+    { id: "m_emc",  nom: "EMC",         couleur: "#14b8a6" },
+    { id: "m_qlm",  nom: "QLM",         couleur: "#f97316" },
+  ],
+  creneaux: [
+    { id: "c1",  debut: "08:00", fin: "08:15" },
+    { id: "c2",  debut: "08:15", fin: "08:40" },
+    { id: "c3",  debut: "08:40", fin: "09:15" },
+    { id: "c4",  debut: "09:15", fin: "09:30" },
+    { id: "c5",  debut: "09:30", fin: "09:45", pause: true, label: "Récré" },
+    { id: "c6",  debut: "09:45", fin: "10:00" },
+    { id: "c7",  debut: "10:00", fin: "10:30" },
+    { id: "c8",  debut: "10:30", fin: "11:00" },
+    { id: "c9",  debut: "11:00", fin: "11:30" },
+    { id: "c10", debut: "11:30", fin: "12:45", pause: true, label: "Cantine" },
+    { id: "c11", debut: "12:45", fin: "13:30" },
+    { id: "c12", debut: "13:30", fin: "14:00" },
+    { id: "c13", debut: "14:00", fin: "14:15" },
+    { id: "c14", debut: "14:15", fin: "14:30", pause: true, label: "Récré" },
+    { id: "c15", debut: "14:30", fin: "15:00" },
+    { id: "c16", debut: "15:00", fin: "15:30" },
+  ],
+  edt: {},     // clé "jour|cId|eId" → activité (mode CLIS)
+  edtOrd: {},  // clé "jour|cId"      → activité (mode classe ordinaire)
+  version: 1,
+};
+
+let state = loadState();
+let _history = [];
+let _historyPaused = false;
+let _clipboard = null;
+let _justResized = false, _justDragged = false;
+
+function migrateState(obj) {
+  if (!obj || typeof obj !== "object") return obj;
+  // Champs manquants → valeurs par défaut
+  if (!obj.mode) obj.mode = "clis";
+  if (!obj.clisView) obj.clisView = "jour";
+  if (!obj.matieres) obj.matieres = JSON.parse(JSON.stringify(DEFAULT_STATE.matieres));
+  if (!obj.edtOrd) obj.edtOrd = {};
+  if (!obj.jours) obj.jours = ["Lundi","Mardi","Mercredi","Jeudi","Vendredi"];
+  if (!obj.joursDemiJournee) obj.joursDemiJournee = { "Mercredi": "11:30" };
+  if (!obj.eleveSel && Array.isArray(obj.eleves) && obj.eleves.length) obj.eleveSel = obj.eleves[0].id;
+
+  // Adultes : déduire le "type" depuis "role" (format App 1)
+  if (Array.isArray(obj.adultes)) {
+    obj.adultes.forEach(a => {
+      if (a.type) return;
+      const role = (a.role || "").trim();
+      const nomL = (a.nom || "").toLowerCase();
+      if (/^ma[iî]tre$/i.test(role)) a.type = "Maître";
+      else if (role === "Inclusion") a.type = "Inclusion";
+      else if (role === "Soin") a.type = "Soin";
+      else if (role === "Intervenant" || /sessad|kin[eé]|ortho|ime|hdj|cmp|esms|cattp|psychomot|p[eé]dopsy/.test(nomL)) a.type = "Extérieur";
+      else if (role === "") a.type = "AV Co"; // par défaut pour les AV non typés
+      else a.type = "Autre";
+    });
+  }
+
+  // Activités : déduire "categorie" depuis titre/adulte (format App 1)
+  // RÈGLES :
+  //  - "Apprentissage cantine" et "Lecture offerte" → CLIS (temps d'apprentissage encadré)
+  //  - Récré : titre contient "récré" / "récréation" UNIQUEMENT
+  if (obj.edt && typeof obj.edt === "object") {
+    Object.values(obj.edt).forEach(a => {
+      const titreL = (a.titre || "").toLowerCase();
+      const ad = Array.isArray(obj.adultes) ? obj.adultes.find(x => x.id === a.adulteId) : null;
+      const adType = ad?.type || "";
+
+      // Force-fix : si déjà catégorisé "recr" mais c'est un temps d'apprentissage → CLIS
+      if (a.categorie === "recr" && (/apprentissage cantine|lecture offerte/.test(titreL))) {
+        a.categorie = "clis";
+        return;
+      }
+      if (a.categorie) return;
+
+      if (/inclusion/.test(titreL) || adType === "Inclusion") a.categorie = "incl";
+      else if (adType === "Extérieur" || adType === "Soin" || /sessad|kin[eé]|ortho|ime|hdj|cmp|esms|cattp|p[eé]dopsy|psychomot/.test(titreL)) a.categorie = "ext";
+      else if (/r[eé]cr[eé]?(ation)?\b|^r[eé]cr$/.test(titreL)) a.categorie = "recr";
+      else a.categorie = "clis";
+    });
+  }
+  return obj;
+}
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return JSON.parse(JSON.stringify(DEFAULT_STATE));
+    const merged = Object.assign(JSON.parse(JSON.stringify(DEFAULT_STATE)), JSON.parse(raw));
+    return migrateState(merged);
+  } catch (e) { return JSON.parse(JSON.stringify(DEFAULT_STATE)); }
+}
+function saveStateNow() {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch(e){ console.warn(e); }
+}
+function saveState() {
+  if (!_historyPaused) {
+    const prev = localStorage.getItem(STORAGE_KEY);
+    if (prev) { _history.push(prev); if (_history.length > HISTORY_MAX) _history.shift(); }
+  }
+  saveStateNow();
+  updateUndoBtn();
+}
+function undo() {
+  if (!_history.length) return;
+  _historyPaused = true;
+  const prev = _history.pop();
+  try { state = JSON.parse(prev); } catch(e){}
+  saveStateNow();
+  _historyPaused = false;
+  updateUndoBtn();
+  renderAll();
+}
+function updateUndoBtn() {
+  const b = document.getElementById("btn-undo");
+  if (!b) return;
+  b.disabled = _history.length === 0;
+  b.title = _history.length ? `Annuler (${_history.length})` : "Aucune action à annuler";
+}
+
+// ═══════════════════════════════════════════════════════
+// HELPERS
+// ═══════════════════════════════════════════════════════
+function uid() { return Math.random().toString(36).slice(2,9); }
+function getAdulte(id) { return state.adultes.find(a => a.id === id); }
+function getMatiere(id) { return state.matieres.find(m => m.id === id); }
+function getEleve(id) { return state.eleves.find(e => e.id === id); }
+function getCreneau(id) { return state.creneaux.find(c => c.id === id); }
+function k(...args) { return args.join("|"); }
+function esc(s) { return String(s||"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
+function timeToMin(t) { if(!t) return 0; const [h,m] = t.split(":").map(Number); return h*60+(m||0); }
+function minToTime(m) { return String(Math.floor(m/60)).padStart(2,"0")+":"+String(m%60).padStart(2,"0"); }
+function fmtHeures(h) { if (!h && h!==0) return "0h"; const hi=Math.floor(h), m=Math.round((h-hi)*60); return m>0?`${hi}h${String(m).padStart(2,"0")}`:`${hi}h`; }
+function toast(msg) {
+  const el = document.getElementById("toast");
+  el.textContent = msg;
+  el.classList.add("show");
+  clearTimeout(toast._t);
+  toast._t = setTimeout(()=>el.classList.remove("show"), 2400);
+}
+
+// Couleur effective d'une activité — dépend du mode/vue
+function getActiviteCouleur(a) {
+  if (state.mode === "ord") {
+    const m = getMatiere(a.matiereId);
+    return m ? m.couleur : "#6b7280";
+  }
+  // Mode CLIS
+  if (state.clisView === "jour") {
+    // Vue Jour : couleur = adulte (App 1 style)
+    const ad = getAdulte(a.adulteId);
+    if (ad) return ad.couleur;
+    // Pas d'adulte ? Fallback sur catégorie
+    return CATEGORIES[a.categorie]?.color || "#6366f1";
+  } else {
+    // Vue Semaine : couleur = adulte si défini, sinon catégorie
+    const ad = getAdulte(a.adulteId);
+    if (ad) return ad.couleur;
+    return CATEGORIES[a.categorie]?.color || "#6b7280";
+  }
+}
+
+function getActiviteTitre(a) {
+  // Priorité : matière > titre libre > catégorie
+  if (a.matiereId) {
+    const m = getMatiere(a.matiereId);
+    if (m) return m.nom;
+  }
+  if (a.titre) return a.titre;
+  if (a.categorie) return CATEGORIES[a.categorie]?.label || "";
+  return "<i style='opacity:.6'>— à définir —</i>";
+}
+
+function getActiviteSub(a) {
+  // Sous-titre : classe inclusion / type ext / sub
+  if (a.sub) return a.sub;
+  return null;
+}
+
+// ═══════════════════════════════════════════════════════
+// RENDU UI (header, mode, vue)
+// ═══════════════════════════════════════════════════════
+function updateModeUI() {
+  const pill = document.getElementById("mode-pill");
+  pill.textContent = state.mode === "clis" ? "CLIS" : "Classe ordinaire";
+  pill.classList.toggle("ord", state.mode === "ord");
+
+  const isClis = state.mode === "clis";
+  document.getElementById("view-toggle").style.display = isClis ? "" : "none";
+  document.getElementById("btn-adultes").style.display = isClis ? "" : "none";
+  document.getElementById("btn-eleves").style.display = isClis ? "" : "none";
+
+  if (isClis) {
+    document.getElementById("jour-tabs").style.display = state.clisView === "jour" ? "" : "none";
+    document.getElementById("eleve-tabs").style.display = state.clisView === "semaine" ? "" : "none";
+    // Active view button
+    document.querySelectorAll("#view-toggle button").forEach(b => {
+      b.classList.toggle("active", b.dataset.v === state.clisView);
+    });
+  } else {
+    document.getElementById("jour-tabs").style.display = "none";
+    document.getElementById("eleve-tabs").style.display = "none";
+  }
+}
+
+function renderJourTabs() {
+  const wrap = document.getElementById("jour-tabs");
+  wrap.innerHTML = state.jours.map(j => `<button data-j="${j}" class="${j===state.jourSel?'active':''}">${j}</button>`).join("");
+  wrap.querySelectorAll("button").forEach(b => b.onclick = () => {
+    state.jourSel = b.dataset.j; saveStateNow(); renderJourTabs(); renderGrille();
+  });
+}
+function renderEleveTabs() {
+  const wrap = document.getElementById("eleve-tabs");
+  if (!state.eleveSel && state.eleves.length) state.eleveSel = state.eleves[0].id;
+  wrap.innerHTML = state.eleves.map(e =>
+    `<button data-e="${e.id}" class="${e.id===state.eleveSel?'active':''}" title="${esc(e.niveau||'')}">${e.emoji||""} ${esc(e.prenom)}</button>`
+  ).join("");
+  wrap.querySelectorAll("button").forEach(b => b.onclick = () => {
+    state.eleveSel = b.dataset.e; saveStateNow(); renderEleveTabs(); renderGrille();
+  });
+}
+
+// ═══════════════════════════════════════════════════════
+// RENDU GRILLE
+// ═══════════════════════════════════════════════════════
+function getCreneauxForJour(jour) {
+  const finDemi = state.joursDemiJournee?.[jour];
+  return finDemi ? state.creneaux.filter(c => c.debut < finDemi) : state.creneaux;
+}
+
+function renderGrille() {
+  const t = document.getElementById("grille");
+  if (state.mode === "clis") {
+    if (state.clisView === "jour") {
+      t.innerHTML = buildGridClisJour(state.jourSel);
+    } else {
+      t.innerHTML = buildGridClisSemaine(state.eleveSel);
+    }
+  } else {
+    t.innerHTML = buildGridOrdSemaine();
+  }
+  attachHandlers();
+}
+
+// ── Vue CLIS Jour : créneaux × élèves ──
+function buildGridClisJour(jour) {
+  const creneauxJour = getCreneauxForJour(jour);
+  const skip = new Set();
+  creneauxJour.forEach((c, ci) => {
+    state.eleves.forEach((e, ei) => {
+      const a = state.edt[k(jour, c.id, e.id)];
+      if (!a) return;
+      const sV = a.spanV||1, sH = a.spanH||1;
+      for (let i=0; i<sV; i++) for (let j=0; j<sH; j++) {
+        if (i===0 && j===0) continue;
+        const c2 = creneauxJour[ci+i], e2 = state.eleves[ei+j];
+        if (c2 && e2) skip.add(k(jour, c2.id, e2.id));
+      }
+    });
+  });
+  let h = `<thead><tr><th>Heure</th>`;
+  state.eleves.forEach(e => h += `<th class="col-h">${e.emoji||""} ${esc(e.prenom)}<span class="niv">${esc(e.niveau||"")}</span></th>`);
+  h += `</tr></thead><tbody>`;
+  creneauxJour.forEach((c, ci) => {
+    h += `<tr><td class="creneau" data-cid="${c.id}">${c.debut}<br>${c.fin}${c.label?'<br><small>'+esc(c.label)+'</small>':''}</td>`;
+    if (c.pause) {
+      h += `<td class="cell is-pause" colspan="${state.eleves.length}"><div class="pause-label">${esc(c.label||'Pause')}</div></td>`;
+    } else {
+      state.eleves.forEach((e, ei) => {
+        const key = k(jour, c.id, e.id);
+        if (skip.has(key)) return;
+        const a = state.edt[key];
+        const sV = a?.spanV||1, sH = a?.spanH||1;
+        const rs = sV>1 ? ` rowspan="${sV}"` : "";
+        const cs = sH>1 ? ` colspan="${sH}"` : "";
+        const cls = `cell${a ? " has-content" : ""}`;
+        h += `<td class="${cls}" data-key="${key}" data-mode="clis-jour"${rs}${cs}>${a ? renderActivite(a) : ""}</td>`;
+      });
+    }
+    h += "</tr>";
+  });
+  h += "</tbody>";
+  return h;
+}
+
+// ── Résolution activité pour un élève donné (gère l'héritage spanH depuis un voisin) ──
+// Retourne { a, anchorKey, inherited } ou null
+function resolveActiviteForEleve(jour, cId, eId) {
+  const direct = state.edt[k(jour, cId, eId)];
+  if (direct) return { a: direct, anchorKey: k(jour, cId, eId), inherited: false };
+  const targetIdx = state.eleves.findIndex(e => e.id === eId);
+  if (targetIdx < 0) return null;
+  // Chercher un voisin "à gauche" dont spanH couvre eId
+  for (let i = targetIdx - 1; i >= 0; i--) {
+    const otherId = state.eleves[i].id;
+    const a = state.edt[k(jour, cId, otherId)];
+    if (a && (a.spanH || 1) > targetIdx - i) {
+      return { a, anchorKey: k(jour, cId, otherId), inherited: true };
+    }
+  }
+  return null;
+}
+
+// ── Vue CLIS Semaine : créneaux × jours (1 élève) ──
+function buildGridClisSemaine(eId) {
+  if (!eId) return `<tbody><tr><td style="padding:30px;text-align:center;color:var(--ink3)">Aucun élève sélectionné</td></tr></tbody>`;
+  const eleve = getEleve(eId);
+  if (!eleve) return "";
+  // Skip pour spans verticaux (par jour) — tient compte des activités héritées spanH
+  const skipMap = {};
+  state.jours.forEach(jour => {
+    const creneauxJ = getCreneauxForJour(jour);
+    const skip = new Set();
+    creneauxJ.forEach((c, ci) => {
+      const r = resolveActiviteForEleve(jour, c.id, eId);
+      if (!r) return;
+      const sV = r.a.spanV||1;
+      for (let i=1; i<sV; i++) {
+        const c2 = creneauxJ[ci+i];
+        if (c2) skip.add(c2.id);
+      }
+    });
+    skipMap[jour] = skip;
+  });
+  let h = `<thead><tr><th>Heure</th>`;
+  state.jours.forEach(j => h += `<th class="col-h">${j}</th>`);
+  h += `</tr></thead><tbody>`;
+  state.creneaux.forEach(c => {
+    h += `<tr><td class="creneau" data-cid="${c.id}">${c.debut}<br>${c.fin}${c.label?'<br><small>'+esc(c.label)+'</small>':''}</td>`;
+    state.jours.forEach(j => {
+      const creneauxJ = getCreneauxForJour(j);
+      const inJ = creneauxJ.some(x => x.id === c.id);
+      if (!inJ) {
+        h += `<td style="background:#f3f4f6"></td>`;
+        return;
+      }
+      if (c.pause) {
+        h += `<td class="cell is-pause"><div class="pause-label">${esc(c.label||'Pause')}</div></td>`;
+        return;
+      }
+      if (skipMap[j].has(c.id)) return;
+      const r = resolveActiviteForEleve(j, c.id, eId);
+      const a = r ? r.a : null;
+      const sV = a?.spanV||1;
+      const rs = sV>1 ? ` rowspan="${sV}"` : "";
+      // data-key pointe sur l'ancre (édition propre même pour les cellules héritées)
+      const dataKey = r ? r.anchorKey : k(j, c.id, eId);
+      const inheritedCls = r && r.inherited ? " is-inherited" : "";
+      const cls = `cell${a ? " has-content" : ""}${inheritedCls}`;
+      h += `<td class="${cls}" data-key="${dataKey}" data-mode="clis-semaine"${rs}>${a ? renderActivite(a) : ""}</td>`;
+    });
+    h += "</tr>";
+  });
+  h += "</tbody>";
+  return h;
+}
+
+// ── Vue Ordinaire Semaine : créneaux × jours ──
+function buildGridOrdSemaine() {
+  const skipMap = {};
+  state.jours.forEach(jour => {
+    const creneauxJ = getCreneauxForJour(jour);
+    const skip = new Set();
+    creneauxJ.forEach((c, ci) => {
+      const a = state.edtOrd[k(jour, c.id)];
+      if (!a) return;
+      const sV = a.spanV||1;
+      for (let i=1; i<sV; i++) {
+        const c2 = creneauxJ[ci+i];
+        if (c2) skip.add(c2.id);
+      }
+    });
+    skipMap[jour] = skip;
+  });
+  let h = `<thead><tr><th>Heure</th>`;
+  state.jours.forEach(j => h += `<th class="col-h">${j}</th>`);
+  h += `</tr></thead><tbody>`;
+  state.creneaux.forEach(c => {
+    h += `<tr><td class="creneau" data-cid="${c.id}">${c.debut}<br>${c.fin}${c.label?'<br><small>'+esc(c.label)+'</small>':''}</td>`;
+    state.jours.forEach(j => {
+      const creneauxJ = getCreneauxForJour(j);
+      const inJ = creneauxJ.some(x => x.id === c.id);
+      if (!inJ) { h += `<td style="background:#f3f4f6"></td>`; return; }
+      if (c.pause) {
+        h += `<td class="cell is-pause"><div class="pause-label">${esc(c.label||'Pause')}</div></td>`;
+        return;
+      }
+      if (skipMap[j].has(c.id)) return;
+      const key = k(j, c.id);
+      const a = state.edtOrd[key];
+      const sV = a?.spanV||1;
+      const rs = sV>1 ? ` rowspan="${sV}"` : "";
+      const cls = `cell${a ? " has-content" : ""}`;
+      h += `<td class="${cls}" data-key="${key}" data-mode="ord"${rs}>${a ? renderActivite(a) : ""}</td>`;
+    });
+    h += "</tr>";
+  });
+  h += "</tbody>";
+  return h;
+}
+
+function renderActivite(a) {
+  const couleur = getActiviteCouleur(a);
+  const titre = getActiviteTitre(a);
+  const sub = getActiviteSub(a);
+  let badges = "";
+  // Badge catégorie (en vue jour CLIS si pas évident)
+  if (state.mode === "clis" && state.clisView === "jour" && a.categorie && a.categorie !== "clis") {
+    badges += `<span class="cat-badge">${CATEGORIES[a.categorie].label}</span>`;
+  }
+  // Badge AV
+  if (state.mode === "clis" && a.adulteId) {
+    const ad = getAdulte(a.adulteId);
+    if (ad && ad.type === "AV Co") badges += `<span class="av-badge av-co">AV Co · ${esc(ad.nom)}</span>`;
+    else if (ad && ad.type === "AV Ind") badges += `<span class="av-badge av-ind">AV Ind · ${esc(ad.nom)}</span>`;
+  }
+  // En vue semaine CLIS : montrer aussi l'adulte non-AV
+  if (state.mode === "clis" && state.clisView === "semaine" && a.adulteId) {
+    const ad = getAdulte(a.adulteId);
+    if (ad && !["AV Co","AV Ind"].includes(ad.type)) {
+      badges += `<span class="cat-badge" style="background:${ad.couleur};color:#fff">${esc(ad.nom)}</span>`;
+    }
+  }
+  const precision = a.precision ? `<div class="precision">${esc(a.precision)}</div>` : "";
+  return `<div class="activite" data-act="${a.id}" data-adid="${a.adulteId||''}" data-cat="${a.categorie||''}" style="--c:${couleur}">
+    <div class="titre">${titre}</div>
+    ${sub ? `<div class="sub">${esc(sub)}</div>` : ""}
+    ${precision}
+    ${badges}
+    <div class="handle h-bottom" data-resize="v" title="Étendre vers le bas"></div>
+    <div class="handle h-right" data-resize="h" title="Étendre vers la droite"></div>
+  </div>`;
+}
+
+// ═══════════════════════════════════════════════════════
+// HANDLERS : clic, drag, resize, clipboard
+// ═══════════════════════════════════════════════════════
+function getEdt() { return state.mode === "ord" ? state.edtOrd : state.edt; }
+
+function attachHandlers() {
+  // Clic sur créneau (modif horaire)
+  document.querySelectorAll("td.creneau").forEach(td => {
+    td.onclick = () => openCreneauModal(td.dataset.cid);
+  });
+
+  // Drag des activités
+  document.querySelectorAll(".activite").forEach(el => {
+    el.setAttribute("draggable", "true");
+    el.addEventListener("dragstart", (ev) => {
+      const td = el.closest("td");
+      ev.dataTransfer.effectAllowed = "all";
+      ev.dataTransfer.setData("text/plain", JSON.stringify({ from: td.dataset.key, mode: td.dataset.mode }));
+      el.classList.add("dragging");
+    });
+    el.addEventListener("dragend", () => {
+      el.classList.remove("dragging");
+      _justDragged = true; setTimeout(() => _justDragged = false, 100);
+    });
+    el.querySelectorAll(".handle").forEach(h => {
+      h.addEventListener("mousedown", (ev) => { el.setAttribute("draggable","false"); startResize(ev, h, el); });
+      h.addEventListener("touchstart", (ev) => { el.setAttribute("draggable","false"); startResize(ev, h, el); }, { passive:false });
+      document.addEventListener("mouseup", () => el.setAttribute("draggable","true"), { once:true });
+      document.addEventListener("touchend", () => el.setAttribute("draggable","true"), { once:true });
+    });
+  });
+
+  // Clipboard mode
+  if (_clipboard) {
+    document.querySelectorAll("td.cell:not(.has-content):not(.is-pause)").forEach(td => td.classList.add("copy-mode"));
+  }
+
+  // Cells : drop + clic
+  document.querySelectorAll("td.cell").forEach(td => {
+    td.addEventListener("dragover", (ev) => {
+      ev.preventDefault();
+      const isCopy = ev.altKey || ev.ctrlKey;
+      ev.dataTransfer.dropEffect = isCopy ? "copy" : "move";
+      td.classList.add("drag-over");
+      td.classList.toggle("copy-mode", isCopy);
+    });
+    td.addEventListener("dragleave", () => {
+      td.classList.remove("drag-over"); td.classList.remove("copy-mode");
+    });
+    td.addEventListener("drop", (ev) => {
+      ev.preventDefault();
+      const isCopy = ev.altKey || ev.ctrlKey;
+      td.classList.remove("drag-over"); td.classList.remove("copy-mode");
+      try {
+        const data = JSON.parse(ev.dataTransfer.getData("text/plain"));
+        if (!data?.from) return;
+        const target = td.dataset.key;
+        if (target === data.from) return;
+        const edt = getEdt();
+        const a = edt[data.from];
+        if (!a) return;
+        if (isCopy) {
+          if (edt[target]) return; // ne pas écraser
+          const copy = JSON.parse(JSON.stringify(a));
+          copy.id = uid();
+          delete copy.spanV; delete copy.spanH;
+          edt[target] = copy;
+        } else {
+          delete edt[data.from];
+          delete a.spanV; delete a.spanH;
+          edt[target] = a;
+        }
+        saveState(); renderGrille();
+      } catch(e) { console.error(e); }
+    });
+    td.addEventListener("click", (ev) => {
+      if (_justResized) { _justResized = false; return; }
+      if (_justDragged) { _justDragged = false; return; }
+      if (ev.target.classList.contains("handle")) return;
+      if (_clipboard && !getEdt()[td.dataset.key]) {
+        pasteClipboard(td.dataset.key); return;
+      }
+      openCellModal(td.dataset.key, td.dataset.mode);
+    });
+  });
+}
+
+function setClipboard(act) {
+  _clipboard = act ? JSON.parse(JSON.stringify(act)) : null;
+  const info = document.getElementById("clipboard-info");
+  if (_clipboard) {
+    info.innerHTML = `<span class="clipboard-tag" title="Clic pour annuler">📋 ${esc(getActiviteTitre(_clipboard).replace(/<[^>]+>/g,'')||"Bloc")} prêt à coller</span>`;
+    info.querySelector(".clipboard-tag").onclick = () => setClipboard(null);
+    document.querySelectorAll("td.cell:not(.has-content):not(.is-pause)").forEach(td => td.classList.add("copy-mode"));
+  } else {
+    info.innerHTML = "";
+    document.querySelectorAll("td.cell.copy-mode").forEach(td => td.classList.remove("copy-mode"));
+  }
+}
+function pasteClipboard(target) {
+  if (!_clipboard) return;
+  const edt = getEdt();
+  if (edt[target]) return;
+  const copy = JSON.parse(JSON.stringify(_clipboard));
+  copy.id = uid();
+  delete copy.spanV; delete copy.spanH;
+  edt[target] = copy;
+  saveState(); renderGrille(); setClipboard(null);
+}
+
+// ── Resize ──
+function startResize(ev, handle, actEl) {
+  ev.preventDefault(); ev.stopPropagation();
+  const dir = handle.dataset.resize;
+  const td = actEl.closest("td");
+  const key = td.dataset.key;
+  const edt = getEdt();
+  const a = edt[key];
+  if (!a) return;
+  const parts = key.split("|");
+  // parts[0]=jour, parts[1]=cId, parts[2]=eId (ou rien si ord)
+  const jour = parts[0], cId = parts[1], eId = parts[2];
+  const isClisJour = state.mode === "clis" && state.clisView === "jour";
+  const creneauxJ = getCreneauxForJour(jour);
+  const ci = creneauxJ.findIndex(c => c.id === cId);
+  const ei = eId ? state.eleves.findIndex(e => e.id === eId) : -1;
+  const initV = a.spanV||1, initH = a.spanH||1;
+  const rect = td.getBoundingClientRect();
+  const baseH = rect.height / initV;
+  const baseW = rect.width / initH;
+  const startY = ev.touches ? ev.touches[0].clientY : ev.clientY;
+  const startX = ev.touches ? ev.touches[0].clientX : ev.clientX;
+  actEl.classList.add("resizing");
+
+  function move(e) {
+    e.preventDefault();
+    const Y = e.touches ? e.touches[0].clientY : e.clientY;
+    const X = e.touches ? e.touches[0].clientX : e.clientX;
+    if (dir === "v") {
+      const proposed = Math.max(1, Math.round(initV + (Y - startY) / baseH));
+      let maxV = 1;
+      for (let i=ci; i<creneauxJ.length && !creneauxJ[i].pause; i++) maxV = i - ci + 1;
+      if (ci < creneauxJ.length && creneauxJ[ci].pause) maxV = 1;
+      const final = Math.min(maxV, creneauxJ.length - ci, proposed);
+      if (a.spanV !== final) {
+        a.spanV = final === 1 ? undefined : final;
+        renderGrille();
+        const newEl = document.querySelector(`.activite[data-act="${a.id}"]`);
+        if (newEl) newEl.classList.add("resizing");
+      }
+    } else if (isClisJour) {
+      // Resize horizontal possible uniquement en vue jour CLIS
+      const proposed = Math.max(1, Math.round(initH + (X - startX) / baseW));
+      const final = Math.min(state.eleves.length - ei, proposed);
+      if (a.spanH !== final) {
+        a.spanH = final === 1 ? undefined : final;
+        renderGrille();
+        const newEl = document.querySelector(`.activite[data-act="${a.id}"]`);
+        if (newEl) newEl.classList.add("resizing");
+      }
+    }
+  }
+  function up() {
+    document.removeEventListener("mousemove", move); document.removeEventListener("mouseup", up);
+    document.removeEventListener("touchmove", move); document.removeEventListener("touchend", up);
+    saveState();
+    document.querySelectorAll(".activite.resizing").forEach(el => el.classList.remove("resizing"));
+    _justResized = true; setTimeout(() => _justResized = false, 100);
+  }
+  document.addEventListener("mousemove", move); document.addEventListener("mouseup", up);
+  document.addEventListener("touchmove", move, { passive:false }); document.addEventListener("touchend", up);
+}
+
+// ═══════════════════════════════════════════════════════
+// MODALES
+// ═══════════════════════════════════════════════════════
+function modal(html) {
+  const root = document.getElementById("modal-root");
+  root.innerHTML = `<div class="modal-bg"><div class="modal">${html}</div></div>`;
+  const bg = root.querySelector(".modal-bg");
+  bg.addEventListener("click", (ev) => { if (ev.target === bg) root.innerHTML = ""; });
+  return { close: () => root.innerHTML = "" };
+}
+
+// ── Modale cellule (édition activité) ──
+function openCellModal(key, modeUI) {
+  const parts = key.split("|");
+  const jour = parts[0], cId = parts[1], eId = parts[2];
+  const c = getCreneau(cId);
+  const eleve = eId ? getEleve(eId) : null;
+  const edt = getEdt();
+  const existing = edt[key];
+  const a = existing || { id: uid(), categorie: "clis", titre: "", matiereId: null, adulteId: null, sub: "", precision: "" };
+  const isClis = state.mode === "clis";
+
+  let contexteHtml = `${jour} · ${c?.debut}-${c?.fin}`;
+  if (eleve) contexteHtml += ` · <strong>${eleve.emoji||""} ${esc(eleve.prenom)}</strong>`;
+
+  let html = `<h2>${existing ? "Modifier" : "Nouvelle activité"}</h2>
+    <p style="margin:0 0 12px;color:var(--ink2);font-size:13px">${contexteHtml}</p>`;
+
+  // Catégorie (CLIS uniquement)
+  if (isClis) {
+    html += `<div class="field">
+      <label>Catégorie</label>
+      <div class="cat-grid" id="f-cats">
+        ${Object.entries(CATEGORIES).map(([k2,v]) => `
+          <div class="cat-opt ${a.categorie===k2?'selected':''}" data-cat="${k2}" style="background:${v.bg};color:${v.color};border-color:${a.categorie===k2?v.color:'transparent'}">${v.label}</div>
+        `).join("")}
+      </div>
+    </div>`;
+  }
+
+  // Matière
+  html += `<div class="field">
+    <label>Matière (couleur en mode ordinaire)</label>
+    <div class="matiere-grid" id="f-matieres">
+      <div class="matiere-opt empty ${!a.matiereId?'selected':''}" data-mid="">— Aucune —</div>
+      ${state.matieres.map(m => `
+        <div class="matiere-opt ${a.matiereId===m.id?'selected':''}" data-mid="${m.id}" style="background:${m.couleur}">${esc(m.nom)}</div>
+      `).join("")}
+    </div>
+  </div>`;
+
+  // Adulte (CLIS uniquement)
+  if (isClis) {
+    html += `<div class="field">
+      <label>Adulte / Intervenant (couleur en vue Jour)</label>
+      <div class="adulte-grid" id="f-adultes">
+        <div class="adulte-opt empty ${!a.adulteId?'selected':''}" data-aid="">— Aucun —</div>
+        ${state.adultes.map(ad => `
+          <div class="adulte-opt ${a.adulteId===ad.id?'selected':''}" data-aid="${ad.id}" style="background:${ad.couleur}">
+            ${esc(ad.nom)}<div class="type">${esc(ad.type)}</div>
+          </div>
+        `).join("")}
+      </div>
+    </div>`;
+  }
+
+  // Sub (classe inclusion ou type ext) — CLIS uniquement
+  if (isClis) {
+    html += `<div class="field" id="f-sub-wrap" style="display:${a.categorie==='incl'||a.categorie==='ext'?'':'none'}">
+      <label id="f-sub-lbl">${a.categorie==='incl'?'Classe d\'inclusion':'Type extérieur'}</label>
+      <input type="text" id="f-sub" placeholder="${a.categorie==='incl'?'Ex: CE2':'Ex: Ortho, SESSAD'}" value="${esc(a.sub||'')}">
+    </div>`;
+  }
+
+  // Titre libre
+  html += `<div class="field">
+    <label>Titre libre (optionnel — prioritaire sur la matière)</label>
+    <input type="text" id="f-titre" placeholder="Ex: Lecture, Apprentissage cantine..." value="${esc(a.titre||'')}">
+  </div>`;
+
+  // Précision
+  html += `<div class="field">
+    <label>Précision (sous-titre, optionnel)</label>
+    <input type="text" id="f-precision" placeholder="Ex: groupe A, exercice p.42..." value="${esc(a.precision||'')}">
+  </div>`;
+
+  html += `<div class="modal-actions">
+    ${existing ? '<button class="btn danger" id="f-del">🗑 Supprimer</button>' : ''}
+    ${existing ? '<button class="btn" id="f-dup">📋 Dupliquer</button>' : ''}
+    <div style="flex:1"></div>
+    <button class="btn" id="f-cancel">Annuler</button>
+    <button class="btn primary" id="f-save">${existing ? "Enregistrer" : "Ajouter"}</button>
+  </div>`;
+
+  const m_ = modal(html);
+  let selCat = a.categorie || (isClis ? "clis" : null);
+  let selMatId = a.matiereId || null;
+  let selAdId = a.adulteId || null;
+
+  if (isClis) {
+    document.querySelectorAll("#f-cats .cat-opt").forEach(opt => opt.onclick = () => {
+      selCat = opt.dataset.cat;
+      document.querySelectorAll("#f-cats .cat-opt").forEach(o => {
+        o.classList.remove("selected");
+        const v = CATEGORIES[o.dataset.cat];
+        o.style.borderColor = "transparent";
+      });
+      opt.classList.add("selected");
+      opt.style.borderColor = CATEGORIES[selCat].color;
+      // Toggle sub field
+      const w = document.getElementById("f-sub-wrap");
+      const l = document.getElementById("f-sub-lbl");
+      if (selCat === "incl") { w.style.display = ""; l.textContent = "Classe d'inclusion"; document.getElementById("f-sub").placeholder = "Ex: CE2"; }
+      else if (selCat === "ext") { w.style.display = ""; l.textContent = "Type extérieur"; document.getElementById("f-sub").placeholder = "Ex: Ortho, SESSAD"; }
+      else { w.style.display = "none"; }
+    });
+  }
+
+  document.querySelectorAll("#f-matieres .matiere-opt").forEach(opt => opt.onclick = () => {
+    selMatId = opt.dataset.mid || null;
+    document.querySelectorAll("#f-matieres .matiere-opt").forEach(o => o.classList.remove("selected"));
+    opt.classList.add("selected");
+  });
+  if (isClis) {
+    document.querySelectorAll("#f-adultes .adulte-opt").forEach(opt => opt.onclick = () => {
+      selAdId = opt.dataset.aid || null;
+      document.querySelectorAll("#f-adultes .adulte-opt").forEach(o => o.classList.remove("selected"));
+      opt.classList.add("selected");
+    });
+  }
+
+  document.getElementById("f-cancel").onclick = () => m_.close();
+  if (existing) {
+    document.getElementById("f-del").onclick = () => {
+      delete getEdt()[key]; saveState(); renderGrille(); m_.close();
+    };
+    document.getElementById("f-dup").onclick = () => {
+      setClipboard(getEdt()[key]); m_.close();
+    };
+  }
+  document.getElementById("f-save").onclick = () => {
+    const titre = document.getElementById("f-titre").value.trim();
+    const precision = document.getElementById("f-precision").value.trim();
+    const sub = isClis ? (document.getElementById("f-sub")?.value.trim() || "") : "";
+    if (!titre && !selMatId && !selAdId && !selCat) { alert("Renseigne au moins une matière, un adulte, un titre ou une catégorie."); return; }
+    getEdt()[key] = {
+      ...a,
+      categorie: selCat || undefined,
+      matiereId: selMatId,
+      adulteId: selAdId,
+      titre: titre || undefined,
+      sub: sub || undefined,
+      precision: precision || undefined,
+    };
+    saveState(); renderGrille(); m_.close();
+  };
+}
+
+// ── Modale créneau (édition horaire) ──
+function openCreneauModal(cId) {
+  const c = getCreneau(cId);
+  if (!c) return;
+  const html = `<h2>Modifier l'horaire</h2>
+    <div class="field"><label>Début</label><input type="time" id="cr-debut" value="${c.debut}"></div>
+    <div class="field"><label>Fin</label><input type="time" id="cr-fin" value="${c.fin}"></div>
+    <div class="field"><label>Label (pause)</label><input type="text" id="cr-label" value="${esc(c.label||'')}" placeholder="Ex: Récré, Cantine"></div>
+    <div class="row"><label><input type="checkbox" id="cr-pause" ${c.pause?'checked':''}> Pause (ligne vide)</label></div>
+    <div class="modal-actions">
+      <button class="btn danger" id="cr-del">🗑 Supprimer</button>
+      <button class="btn" id="cr-add-after">+ Ajouter après</button>
+      <div style="flex:1"></div>
+      <button class="btn" id="cr-cancel">Annuler</button>
+      <button class="btn primary" id="cr-save">Enregistrer</button>
+    </div>`;
+  const m_ = modal(html);
+  document.getElementById("cr-cancel").onclick = () => m_.close();
+  document.getElementById("cr-save").onclick = () => {
+    c.debut = document.getElementById("cr-debut").value;
+    c.fin = document.getElementById("cr-fin").value;
+    c.label = document.getElementById("cr-label").value.trim() || undefined;
+    c.pause = document.getElementById("cr-pause").checked || undefined;
+    saveState(); renderGrille(); m_.close();
+  };
+  document.getElementById("cr-del").onclick = () => {
+    if (!confirm("Supprimer ce créneau ?")) return;
+    state.creneaux = state.creneaux.filter(x => x.id !== cId);
+    saveState(); renderGrille(); m_.close();
+  };
+  document.getElementById("cr-add-after").onclick = () => {
+    const idx = state.creneaux.findIndex(x => x.id === cId);
+    state.creneaux.splice(idx+1, 0, { id: uid(), debut: c.fin, fin: c.fin });
+    saveState(); renderGrille(); m_.close();
+  };
+}
+
+// ── Modale élèves ──
+function openElevesModal() {
+  let html = `<h2>Élèves</h2><div id="list">`;
+  state.eleves.forEach(e => {
+    html += `<div class="item" data-id="${e.id}" style="grid-template-columns:48px 1fr 1fr 30px">
+      <input type="text" value="${esc(e.emoji||"")}" maxlength="3" data-f="emoji" style="text-align:center;font-size:16px">
+      <input type="text" value="${esc(e.prenom)}" data-f="prenom" placeholder="Prénom">
+      <input type="text" value="${esc(e.niveau||"")}" data-f="niveau" placeholder="Niveau">
+      <button class="btn sm danger" data-del>×</button>
+    </div>`;
+  });
+  html += `</div><div class="row" style="margin-top:10px"><button class="btn primary" id="add">+ Ajouter un élève</button></div>
+    <div class="modal-actions"><div style="flex:1"></div><button class="btn primary" id="close">Fermer</button></div>`;
+  const m_ = modal(html);
+  document.querySelectorAll(".modal .item").forEach(it => {
+    const id = it.dataset.id;
+    it.querySelectorAll("input").forEach(inp => inp.oninput = () => {
+      const e = state.eleves.find(x => x.id === id);
+      if (e) { e[inp.dataset.f] = inp.value; saveState(); renderJourTabs(); renderEleveTabs(); renderGrille(); }
+    });
+    it.querySelector("[data-del]").onclick = () => {
+      if (!confirm("Supprimer cet élève ? Ses activités seront perdues.")) return;
+      state.eleves = state.eleves.filter(x => x.id !== id);
+      // Purge edt entries
+      Object.keys(state.edt).forEach(key => { if (key.endsWith("|"+id)) delete state.edt[key]; });
+      saveState(); openElevesModal(); renderEleveTabs(); renderGrille();
+    };
+  });
+  document.getElementById("add").onclick = () => {
+    state.eleves.push({ id: uid(), prenom: "Nouveau", niveau: "", emoji: "🧑" });
+    saveState(); openElevesModal(); renderEleveTabs(); renderGrille();
+  };
+  document.getElementById("close").onclick = () => m_.close();
+}
+
+// ── Modale adultes ──
+function openAdultesModal() {
+  let html = `<h2>Adultes / Intervenants</h2>
+    <p style="font-size:12px;color:var(--ink2);margin:0 0 10px">
+      Le <strong>type</strong> détermine le comptage des stats AV (Co/Ind).
+    </p>
+    <div id="list">`;
+  state.adultes.forEach(a => {
+    html += `<div class="item" data-id="${a.id}" style="grid-template-columns:24px 1fr 1fr 60px 30px">
+      <span style="width:20px;height:20px;border-radius:50%;background:${a.couleur};display:inline-block"></span>
+      <input type="text" value="${esc(a.nom)}" data-f="nom" placeholder="Nom">
+      <select data-f="type">
+        ${ADULTE_TYPES.map(t => `<option value="${t}" ${a.type===t?'selected':''}>${t}</option>`).join("")}
+      </select>
+      <input type="color" value="${a.couleur}" data-f="couleur">
+      <button class="btn sm danger" data-del>×</button>
+    </div>`;
+  });
+  html += `</div><div class="row" style="margin-top:10px"><button class="btn primary" id="add">+ Ajouter un adulte</button></div>
+    <div class="modal-actions"><div style="flex:1"></div><button class="btn primary" id="close">Fermer</button></div>`;
+  const m_ = modal(html);
+  document.querySelectorAll(".modal .item").forEach(it => {
+    const id = it.dataset.id;
+    it.querySelectorAll("input, select").forEach(inp => inp.oninput = inp.onchange = () => {
+      const a = state.adultes.find(x => x.id === id);
+      if (a) { a[inp.dataset.f] = inp.value; saveState(); renderGrille(); }
+    });
+    it.querySelector("[data-del]").onclick = () => {
+      state.adultes = state.adultes.filter(x => x.id !== id);
+      saveState(); openAdultesModal(); renderGrille();
+    };
+  });
+  document.getElementById("add").onclick = () => {
+    state.adultes.push({ id: uid(), nom: "Nouveau", couleur: "#6b7280", type: "Autre" });
+    saveState(); openAdultesModal();
+  };
+  document.getElementById("close").onclick = () => m_.close();
+}
+
+// ── Modale matières ──
+function openMatieresModal() {
+  let html = `<h2>Matières</h2>
+    <p style="font-size:12px;color:var(--ink2);margin:0 0 10px">
+      En <strong>mode classe ordinaire</strong>, la couleur de la matière colore directement la cellule.
+    </p>
+    <div id="list">`;
+  state.matieres.forEach(m => {
+    html += `<div class="item" data-id="${m.id}" style="grid-template-columns:24px 1fr 60px 30px">
+      <span style="width:20px;height:20px;border-radius:4px;background:${m.couleur};display:inline-block"></span>
+      <input type="text" value="${esc(m.nom)}" data-f="nom" placeholder="Nom">
+      <input type="color" value="${m.couleur}" data-f="couleur">
+      <button class="btn sm danger" data-del>×</button>
+    </div>`;
+  });
+  html += `</div><div class="row" style="margin-top:10px"><button class="btn primary" id="add">+ Ajouter une matière</button></div>
+    <div class="modal-actions"><div style="flex:1"></div><button class="btn primary" id="close">Fermer</button></div>`;
+  const m_ = modal(html);
+  document.querySelectorAll(".modal .item").forEach(it => {
+    const id = it.dataset.id;
+    it.querySelectorAll("input").forEach(inp => inp.oninput = () => {
+      const m = state.matieres.find(x => x.id === id);
+      if (m) { m[inp.dataset.f] = inp.value; saveState(); renderGrille(); }
+    });
+    it.querySelector("[data-del]").onclick = () => {
+      state.matieres = state.matieres.filter(x => x.id !== id);
+      saveState(); openMatieresModal(); renderGrille();
+    };
+  });
+  document.getElementById("add").onclick = () => {
+    state.matieres.push({ id: uid(), nom: "Nouvelle", couleur: "#6366f1" });
+    saveState(); openMatieresModal();
+  };
+  document.getElementById("close").onclick = () => m_.close();
+}
+
+// ── Modale créneaux ──
+function openCreneauxModal() {
+  let html = `<h2>Créneaux horaires</h2><div id="list">`;
+  state.creneaux.forEach(c => {
+    html += `<div class="item" data-id="${c.id}" style="grid-template-columns:80px 80px 1fr auto 30px">
+      <input type="time" value="${c.debut}" data-f="debut">
+      <input type="time" value="${c.fin}" data-f="fin">
+      <input type="text" value="${esc(c.label||"")}" data-f="label" placeholder="Label (Récré, Cantine...)">
+      <label style="font-size:12px;font-weight:400"><input type="checkbox" ${c.pause?"checked":""} data-f="pause"> Pause</label>
+      <button class="btn sm danger" data-del>×</button>
+    </div>`;
+  });
+  html += `</div><div class="row" style="margin-top:10px"><button class="btn primary" id="add">+ Ajouter un créneau</button></div>
+    <div class="modal-actions"><div style="flex:1"></div><button class="btn primary" id="close">Fermer</button></div>`;
+  const m_ = modal(html);
+  document.querySelectorAll(".modal .item").forEach(it => {
+    const id = it.dataset.id;
+    it.querySelectorAll("input").forEach(inp => inp.oninput = inp.onchange = () => {
+      const c = state.creneaux.find(x => x.id === id);
+      if (!c) return;
+      if (inp.dataset.f === "pause") c.pause = inp.checked || undefined;
+      else c[inp.dataset.f] = inp.value;
+      saveState(); renderGrille();
+    });
+    it.querySelector("[data-del]").onclick = () => {
+      state.creneaux = state.creneaux.filter(x => x.id !== id);
+      saveState(); openCreneauxModal(); renderGrille();
+    };
+  });
+  document.getElementById("add").onclick = () => {
+    state.creneaux.push({ id: uid(), debut: "15:30", fin: "16:00" });
+    saveState(); openCreneauxModal(); renderGrille();
+  };
+  document.getElementById("close").onclick = () => m_.close();
+}
+
+// ═══════════════════════════════════════════════════════
+// STATS
+// ═══════════════════════════════════════════════════════
+function activiteDuree(a, cId) {
+  const c = getCreneau(cId);
+  if (!c) return 0;
+  // Si span vertical, additionner les créneaux suivants jusqu'à la limite
+  const sV = a.spanV || 1;
+  if (sV === 1) return (timeToMin(c.fin) - timeToMin(c.debut)) / 60;
+  const idx = state.creneaux.findIndex(x => x.id === cId);
+  let total = 0;
+  for (let i=0; i<sV && idx+i<state.creneaux.length; i++) {
+    const cx = state.creneaux[idx+i];
+    total += (timeToMin(cx.fin) - timeToMin(cx.debut)) / 60;
+  }
+  return total;
+}
+
+function openStatsModal() {
+  const isClis = state.mode === "clis";
+  // En mode ordinaire : stats par matière
+  // En mode CLIS : stats par catégorie + par adulte (AV Co/Ind)
+  let html = `<h2>📊 Statistiques</h2>`;
+  if (!isClis) {
+    // Stats par matière
+    const totParMat = {};
+    let totGlobal = 0;
+    Object.entries(state.edtOrd).forEach(([key, a]) => {
+      const [jour, cId] = key.split("|");
+      const dur = activiteDuree(a, cId);
+      const mid = a.matiereId || "_none";
+      totParMat[mid] = (totParMat[mid]||0) + dur;
+      totGlobal += dur;
+    });
+    html += `<div class="stats-pills">`;
+    html += `<span class="stats-pill" style="background:#e5e7eb">Total : ${fmtHeures(totGlobal)}</span>`;
+    html += `</div><div class="stats-grid">`;
+    state.matieres.forEach(m => {
+      const v = totParMat[m.id] || 0;
+      const pct = totGlobal>0 ? Math.round(v/totGlobal*100) : 0;
+      html += `<div class="stat-card"><div class="label" style="color:${m.couleur}">${esc(m.nom)}</div>
+        <div class="val">${fmtHeures(v)}</div>
+        <div class="bar"><div style="width:${pct}%;background:${m.couleur}"></div></div></div>`;
+    });
+    html += `</div>`;
+  } else {
+    // Stats CLIS — par catégorie globale + par élève + AV
+    const totCat = { clis:0, incl:0, ext:0, recr:0 };
+    const totParEleve = {};
+    state.eleves.forEach(e => totParEleve[e.id] = { clis:0, incl:0, ext:0, recr:0 });
+    Object.entries(state.edt).forEach(([key, a]) => {
+      const [jour, cId, eId] = key.split("|");
+      const dur = activiteDuree(a, cId);
+      // Total classe : activité comptée 1 fois (temps de classe réel)
+      if (a.categorie && totCat[a.categorie] !== undefined) totCat[a.categorie] += dur;
+      // Total par élève : activité fusionnée comptée pour CHAQUE élève couvert (spanH)
+      const spanH = a.spanH || 1;
+      const eIdx = state.eleves.findIndex(e => e.id === eId);
+      for (let i = 0; i < spanH; i++) {
+        const ee = state.eleves[eIdx + i];
+        if (ee && totParEleve[ee.id] && a.categorie) {
+          totParEleve[ee.id][a.categorie] += dur;
+        }
+      }
+    });
+    html += `<h3>Vue globale (classe)</h3><div class="stats-pills">`;
+    Object.entries(CATEGORIES).forEach(([k2,v]) => {
+      html += `<span class="stats-pill" style="background:${v.bg};color:${v.color}">${v.label} : ${fmtHeures(totCat[k2]||0)}</span>`;
+    });
+    html += `</div>`;
+
+    // Tableau par élève
+    html += `<h3 style="margin-top:14px">Détail par élève (semaine)</h3>
+      <table class="stats-tbl"><thead><tr><th>Élève</th><th>CLIS</th><th>Inclusion</th><th>Extérieur</th><th>Récré</th><th>Total école</th></tr></thead><tbody>`;
+    state.eleves.forEach(e => {
+      const t = totParEleve[e.id];
+      const totEcole = t.clis + t.incl + t.recr;
+      html += `<tr><td>${e.emoji||""} ${esc(e.prenom)}</td>
+        <td style="background:${CATEGORIES.clis.bg};color:${CATEGORIES.clis.color}">${fmtHeures(t.clis)}</td>
+        <td style="background:${CATEGORIES.incl.bg};color:${CATEGORIES.incl.color}">${fmtHeures(t.incl)}</td>
+        <td style="background:${CATEGORIES.ext.bg};color:${CATEGORIES.ext.color}">${fmtHeures(t.ext)}</td>
+        <td style="background:${CATEGORIES.recr.bg};color:${CATEGORIES.recr.color}">${fmtHeures(t.recr)}</td>
+        <td style="font-weight:700">${fmtHeures(totEcole)}</td></tr>`;
+    });
+    html += `</tbody></table>`;
+
+    // ── Tableau jour par jour : élève × jour (heures totales "à l'école") ──
+    // Permet de repérer les trous (cellules manquantes)
+    const totParEleveJour = {};
+    state.eleves.forEach(e => { totParEleveJour[e.id] = {}; state.jours.forEach(j => totParEleveJour[e.id][j] = 0); });
+    Object.entries(state.edt).forEach(([key, a]) => {
+      const [jour, cId, eId] = key.split("|");
+      if (!totParEleveJour[eId]) return;
+      // Heures "à l'école" = CLIS + Inclusion + Récré (pas Extérieur car élève hors classe)
+      if (!["clis","incl","recr"].includes(a.categorie)) return;
+      const dur = activiteDuree(a, cId);
+      const spanH = a.spanH || 1;
+      const eIdx = state.eleves.findIndex(x => x.id === eId);
+      for (let i = 0; i < spanH; i++) {
+        const ee = state.eleves[eIdx + i];
+        if (ee && totParEleveJour[ee.id]) totParEleveJour[ee.id][jour] += dur;
+      }
+    });
+    // Identifier la valeur médiane par jour pour mettre en évidence les écarts
+    const medJour = {};
+    state.jours.forEach(j => {
+      const vals = state.eleves.map(e => totParEleveJour[e.id][j]).filter(v => v>0).sort((a,b)=>a-b);
+      medJour[j] = vals.length ? vals[Math.floor(vals.length/2)] : 0;
+    });
+
+    html += `<h3 style="margin-top:14px">Détail jour par jour <span style="font-size:11px;color:var(--ink3);font-weight:400">(temps école : CLIS + Inclusion + Récré)</span></h3>
+      <p style="font-size:11px;color:var(--ink3);margin:0 0 6px">🟢 = proche de la médiane du jour · 🟡 = écart > 30 min · 🔴 = écart > 1h (trou probable)</p>
+      <table class="stats-tbl"><thead><tr><th>Élève</th>${state.jours.map(j => `<th>${j.slice(0,3)}</th>`).join("")}<th>Total</th></tr></thead><tbody>`;
+    state.eleves.forEach(e => {
+      let tot = 0;
+      html += `<tr><td>${e.emoji||""} ${esc(e.prenom)}</td>`;
+      state.jours.forEach(j => {
+        const v = totParEleveJour[e.id][j];
+        tot += v;
+        const med = medJour[j];
+        const ecart = Math.abs(v - med);
+        let icon = "🟢", bg = "";
+        if (v === 0) { icon = "⬜"; bg = "#f3f4f6"; }
+        else if (ecart > 1) { icon = "🔴"; bg = "#fee2e2"; }
+        else if (ecart > 0.5) { icon = "🟡"; bg = "#fef9c3"; }
+        html += `<td style="background:${bg}">${icon} ${v>0?fmtHeures(v):'—'}</td>`;
+      });
+      html += `<td style="font-weight:700">${fmtHeures(tot)}</td></tr>`;
+    });
+    html += `</tbody></table>`;
+
+    // Stats AV (Co proratisé, Ind brut)
+    // AV Co : (cat==clis && adulte.type==AV Co) → proratiser sur élèves simultanés
+    // AV Ind : (cat==clis||cat==incl) && adulte.type==AV Ind → brut
+    const adultes = state.adultes;
+    const avCoIds = adultes.filter(a => a.type === "AV Co").map(a => a.id);
+    const avIndIds = adultes.filter(a => a.type === "AV Ind").map(a => a.id);
+
+    // Proratisation Co : compter le nb total d'élèves simultanés (spanH inclus) par (jour × cId × adulteId)
+    const coSimult = {};
+    Object.entries(state.edt).forEach(([key, a]) => {
+      const [jour, cId] = key.split("|");
+      if (!avCoIds.includes(a.adulteId)) return;
+      if (a.categorie !== "clis") return;
+      const k2 = `${jour}|${cId}|${a.adulteId}`;
+      coSimult[k2] = (coSimult[k2]||0) + (a.spanH || 1);
+    });
+
+    const avTotaux = {};
+    adultes.forEach(a => avTotaux[a.id] = 0);
+    Object.entries(state.edt).forEach(([key, a]) => {
+      const [jour, cId, eId] = key.split("|");
+      const dur = activiteDuree(a, cId);
+      const ad = getAdulte(a.adulteId);
+      if (!ad) return;
+      const spanH = a.spanH || 1;
+      if (ad.type === "AV Co" && a.categorie === "clis") {
+        // Co : durée de l'activité × nb d'élèves couverts / nb total simultanés
+        const k2 = `${jour}|${cId}|${a.adulteId}`;
+        const n = coSimult[k2] || 1;
+        avTotaux[a.adulteId] += dur * spanH / n;
+      } else if (ad.type === "AV Ind" && (a.categorie === "clis" || a.categorie === "incl")) {
+        // Ind : durée pleine, multipliée par spanH si fusion (rare en Ind mais possible)
+        avTotaux[a.adulteId] += dur * spanH;
+      }
+    });
+
+    const avList = adultes.filter(a => ["AV Co","AV Ind"].includes(a.type));
+    if (avList.length) {
+      html += `<h3 style="margin-top:14px">Répartition AV (hebdo)</h3>
+        <p style="font-size:11px;color:var(--ink3);margin:0 0 8px">
+          AV Co : proratisé selon le nb d'élèves couverts simultanément · AV Ind : durée pleine (CLIS + Inclusion)
+        </p>
+        <div class="stats-grid">`;
+      avList.forEach(ad => {
+        const v = avTotaux[ad.id] || 0;
+        html += `<div class="stat-card"><div class="label" style="color:${ad.couleur}">${esc(ad.nom)} <span style="opacity:.6">· ${ad.type}</span></div>
+          <div class="val">${fmtHeures(v)}</div>
+          <div class="bar"><div style="width:${Math.min(100, v*4)}%;background:${ad.couleur}"></div></div></div>`;
+      });
+      html += `</div>`;
+    }
+
+    // ── Heures de service par adulte (brut, tous types) ──
+    // Compte la durée réelle de présence : chaque cellule occupée par un adulte = 1× dur,
+    // peu importe spanH (l'adulte est sur le créneau une fois, pas N fois).
+    // Dédup par (jour|cId|adulteId) pour éviter de compter N fois une même fusion spanH.
+    const adByJour = {};      // adId -> jour -> heures
+    const adByCat  = {};      // adId -> cat -> heures
+    const adTot    = {};      // adId -> total
+    adultes.forEach(a => { adByJour[a.id] = {}; state.jours.forEach(j => adByJour[a.id][j]=0); adByCat[a.id]={clis:0,incl:0,ext:0,recr:0}; adTot[a.id]=0; });
+    const seenSlot = new Set();
+    Object.entries(state.edt).forEach(([key, a]) => {
+      if (!a.adulteId) return;
+      const [jour, cId, eId] = key.split("|");
+      const slot = `${jour}|${cId}|${a.adulteId}`;
+      if (seenSlot.has(slot)) return;   // une seule fois par (jour, créneau, adulte)
+      seenSlot.add(slot);
+      const dur = activiteDuree(a, cId);
+      adByJour[a.adulteId][jour] += dur;
+      if (a.categorie && adByCat[a.adulteId][a.categorie] !== undefined) adByCat[a.adulteId][a.categorie] += dur;
+      adTot[a.adulteId] += dur;
+    });
+    const adWithHours = adultes.filter(a => adTot[a.id] > 0);
+    if (adWithHours.length) {
+      html += `<h3 style="margin-top:14px">Heures de service par adulte (hebdo)</h3>
+        <p style="font-size:11px;color:var(--ink3);margin:0 0 6px">Présence brute sur les créneaux (fusion spanH comptée 1×). Utile pour fiches de service.</p>
+        <table class="stats-tbl"><thead><tr><th>Adulte</th><th>Type</th>${state.jours.map(j => `<th>${j.slice(0,3)}</th>`).join("")}<th>Total</th><th>CLIS</th><th>Incl.</th><th>Ext.</th></tr></thead><tbody>`;
+      adWithHours.sort((x,y) => adTot[y.id] - adTot[x.id]).forEach(ad => {
+        html += `<tr>
+          <td><span style="display:inline-block;width:10px;height:10px;background:${ad.couleur};border-radius:2px;margin-right:5px"></span>${esc(ad.nom)}</td>
+          <td style="font-size:11px;color:var(--ink2)">${esc(ad.type||"—")}</td>
+          ${state.jours.map(j => `<td>${adByJour[ad.id][j]>0 ? fmtHeures(adByJour[ad.id][j]) : '—'}</td>`).join("")}
+          <td style="font-weight:700">${fmtHeures(adTot[ad.id])}</td>
+          <td style="background:${CATEGORIES.clis.bg};color:${CATEGORIES.clis.color}">${adByCat[ad.id].clis>0?fmtHeures(adByCat[ad.id].clis):'—'}</td>
+          <td style="background:${CATEGORIES.incl.bg};color:${CATEGORIES.incl.color}">${adByCat[ad.id].incl>0?fmtHeures(adByCat[ad.id].incl):'—'}</td>
+          <td style="background:${CATEGORIES.ext.bg};color:${CATEGORIES.ext.color}">${adByCat[ad.id].ext>0?fmtHeures(adByCat[ad.id].ext):'—'}</td>
+        </tr>`;
+      });
+      html += `</tbody></table>`;
+    }
+  }
+  html += `<div class="modal-actions"><div style="flex:1"></div><button class="btn primary" id="s-close">Fermer</button></div>`;
+  const m_ = modal(html);
+  document.getElementById("s-close").onclick = () => m_.close();
+}
+
+// ── PDF inclusions d'un AVS : visuel PDF AV mais seules les cellules `incl` de l'AVS restent en couleur ──
+function doPrintInclusionsByAdulte(adId) {
+  const ad = getAdulte(adId);
+  if (!ad) return;
+  const root = document.getElementById("print-root");
+  // Jours où l'AVS a au moins une INCLUSION
+  const joursActifs = new Set();
+  Object.entries(state.edt).forEach(([k, a]) => {
+    if (a.adulteId === adId && a.categorie === "incl") joursActifs.add(k.split("|")[0]);
+  });
+  if (!joursActifs.size) { alert(`${ad.nom} n'a aucune inclusion planifiée.`); return; }
+
+  const pages = [];
+  state.jours.forEach(j => {
+    if (!joursActifs.has(j)) return;
+    pages.push({ title: `${j} — Inclusions de ${ad.nom} (${ad.type||'—'})`, grid: buildGridClisJour(j) });
+  });
+
+  const legende = `<div class="print-legende">
+    <span class="titre-leg">Inclusions de :</span>
+    <span class="leg-item" style="--c:${ad.couleur}"><i></i>${esc(ad.nom)} — ${esc(ad.type||'—')}</span>
+    <span class="leg-item" style="opacity:.5">Cellules grisées = hors inclusions de cet AVS</span>
+  </div>`;
+  const today = new Date().toLocaleDateString("fr-FR");
+  const footer = `<div class="print-footer"><span>Nicolas Bouza — CLIS Pouembout</span><span>Inclusions de ${esc(ad.nom)} · ${today}</span></div>`;
+
+  root.innerHTML = pages.map(p =>
+    `<div class="print-page av-only"><h2>${esc(p.title)}</h2><table class="edt">${p.grid}</table>${legende}${footer}</div>`
+  ).join("");
+
+  // Griser toutes les activités sauf les inclusions de cet AVS
+  root.querySelectorAll(".activite").forEach(el => {
+    const isMine = el.getAttribute("data-adid") === adId && el.getAttribute("data-cat") === "incl";
+    if (!isMine) el.classList.add("dim-print");
+  });
+
+  setTimeout(() => {
+    window.print();
+    setTimeout(() => { root.innerHTML = ""; }, 800);
+  }, 60);
+}
+
+// ── Modale Inclusions : sélection AVS → PDF de ses inclusions uniquement ──
+function openInclusionsModal() {
+  if (state.mode !== "clis") { alert("Inclusions : passez en mode CLIS."); return; }
+  // Liste des AVS ayant au moins une inclusion
+  const avsIds = new Set();
+  Object.values(state.edt).forEach(a => {
+    if (a.categorie === "incl" && a.adulteId) avsIds.add(a.adulteId);
+  });
+  const avsList = state.adultes
+    .filter(a => avsIds.has(a.id))
+    .sort((x,y) => x.nom.localeCompare(y.nom, "fr"));
+
+  if (!avsList.length) {
+    const html = `<h2>🔁 Inclusions par AVS</h2>
+      <p style="color:var(--ink3);font-style:italic">Aucune inclusion avec AVS planifiée.</p>
+      <div class="modal-actions"><div style="flex:1"></div><button class="btn primary" id="i-close">Fermer</button></div>`;
+    const m_ = modal(html);
+    document.getElementById("i-close").onclick = () => m_.close();
+    return;
+  }
+
+  const opts = avsList.map(a =>
+    `<option value="${a.id}">${esc(a.nom)} — ${esc(a.type||'—')}</option>`
+  ).join("");
+
+  const html = `<h2>🔁 PDF Inclusions par AVS</h2>
+    <p style="font-size:12px;color:var(--ink2);margin:0 0 10px">Le planning de l'AVS sélectionné est imprimé : <strong>seules ses cellules d'inclusion restent en couleur</strong>, tout le reste (CLIS, autres AVS) est grisé. Une page par jour où l'AVS a au moins une inclusion.</p>
+    <label style="display:block;font-size:12px;color:var(--ink2);margin-bottom:4px">AVS :</label>
+    <select id="incl-avs-pick" style="width:100%;padding:8px;font-size:14px">${opts}</select>
+    <div class="modal-actions">
+      <button class="btn" id="i-close">Annuler</button>
+      <div style="flex:1"></div>
+      <button class="btn primary" id="i-go">🖨️ Générer le PDF</button>
+    </div>`;
+  const m_ = modal(html);
+  document.getElementById("i-close").onclick = () => m_.close();
+  document.getElementById("i-go").onclick = () => {
+    const adId = document.getElementById("incl-avs-pick").value;
+    m_.close();
+    setTimeout(() => doPrintInclusionsByAdulte(adId), 60);
+  };
+}
+
+// ═══════════════════════════════════════════════════════
+// EXPORT / IMPORT JSON
+// ═══════════════════════════════════════════════════════
+function exportJSON() {
+  const data = JSON.stringify(state, null, 2);
+  const blob = new Blob([data], { type: "application/json" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `edt-${state.mode}-${new Date().toISOString().slice(0,10)}.json`;
+  a.click();
+  URL.revokeObjectURL(url);
+  toast("✅ Export JSON téléchargé");
+}
+function importJSON(file) {
+  const r = new FileReader();
+  r.onload = (ev) => {
+    try {
+      const obj = JSON.parse(ev.target.result);
+      if (!confirm("Remplacer toutes les données par cet import ?")) return;
+      state = migrateState(Object.assign(JSON.parse(JSON.stringify(DEFAULT_STATE)), obj));
+      _history = [];
+      saveStateNow();
+      renderAll();
+      toast("✅ Import réussi (migration auto si ancien format)");
+    } catch(err) { alert("Fichier invalide : " + err.message); }
+  };
+  r.readAsText(file);
+}
+
+// ═══════════════════════════════════════════════════════
+// PRINT PDF
+// ═══════════════════════════════════════════════════════
+function printAll() {
+  const root = document.getElementById("print-root");
+  let pages = [];
+
+  if (state.mode === "ord") {
+    pages.push({ title: "Emploi du temps — Classe", grid: buildGridOrdSemaine() });
+  } else if (state.clisView === "jour") {
+    state.jours.forEach(j => {
+      const saved = state.jourSel;
+      state.jourSel = j;
+      pages.push({ title: `${j} — CLIS`, grid: buildGridClisJour(j) });
+      state.jourSel = saved;
+    });
+  } else {
+    // Vue semaine CLIS : une page par élève
+    state.eleves.forEach(e => {
+      pages.push({ title: `${e.emoji||""} ${e.prenom} — ${e.niveau||""}`, grid: buildGridClisSemaine(e.id) });
+    });
+  }
+
+  // Légende
+  let legende = "";
+  if (state.mode === "clis") {
+    const adultesUtilises = new Set(Object.values(state.edt).map(a => a.adulteId).filter(Boolean));
+    if (adultesUtilises.size) {
+      legende = `<div class="print-legende"><span class="titre-leg">Légende :</span>${
+        state.adultes.filter(a => adultesUtilises.has(a.id)).map(a =>
+          `<span class="leg-item" style="--c:${a.couleur}"><i></i>${esc(a.nom)} — ${esc(a.type)}</span>`
+        ).join("")
+      }</div>`;
+    }
+  } else {
+    const utilisees = new Set(Object.values(state.edtOrd).map(a => a.matiereId).filter(Boolean));
+    if (utilisees.size) {
+      legende = `<div class="print-legende"><span class="titre-leg">Matières :</span>${
+        state.matieres.filter(m => utilisees.has(m.id)).map(m =>
+          `<span class="leg-item" style="--c:${m.couleur}"><i></i>${esc(m.nom)}</span>`
+        ).join("")
+      }</div>`;
+    }
+  }
+
+  const today = new Date().toLocaleDateString("fr-FR");
+  const footer = `<div class="print-footer"><span>Nicolas Bouza — CLIS Pouembout</span><span>${today}</span></div>`;
+
+  root.innerHTML = pages.map(p =>
+    `<div class="print-page"><h2>${esc(p.title)}</h2><table class="edt">${p.grid}</table>${legende}${footer}</div>`
+  ).join("");
+
+  setTimeout(() => {
+    window.print();
+    setTimeout(() => { root.innerHTML = ""; }, 800);
+  }, 60);
+}
+
+// ── PDF filtré par adulte (AV) ──
+function printByAdulte() {
+  if (state.mode !== "clis") { alert("PDF par AV : passez en mode CLIS."); return; }
+  if (!state.adultes.length) { alert("Aucun adulte défini."); return; }
+  const opts = state.adultes.map(a =>
+    `<option value="${a.id}">${esc(a.nom)} — ${esc(a.type||'—')}</option>`
+  ).join("");
+  const html = `<h2>👤 PDF par adulte</h2>
+    <p style="font-size:12px;color:var(--ink2);margin:0 0 10px">Le planning de l'adulte sélectionné est mis en valeur, les autres cellules sont grisées. Seuls les jours où l'adulte intervient sont imprimés.</p>
+    <label style="display:block;font-size:12px;color:var(--ink2);margin-bottom:4px">Adulte :</label>
+    <select id="av-pick" style="width:100%;padding:8px;font-size:14px">${opts}</select>
+    <div class="modal-actions"><button class="btn" id="avp-cancel">Annuler</button><div style="flex:1"></div><button class="btn primary" id="avp-go">🖨️ Générer le PDF</button></div>`;
+  const m = modal(html);
+  document.getElementById("avp-cancel").onclick = () => m.close();
+  document.getElementById("avp-go").onclick = () => {
+    const adId = document.getElementById("av-pick").value;
+    m.close();
+    setTimeout(() => doPrintByAdulte(adId), 60);
+  };
+}
+
+function doPrintByAdulte(adId) {
+  const ad = getAdulte(adId);
+  if (!ad) return;
+  const root = document.getElementById("print-root");
+  const joursActifs = new Set();
+  Object.entries(state.edt).forEach(([k, a]) => { if (a.adulteId === adId) joursActifs.add(k.split("|")[0]); });
+  if (!joursActifs.size) { alert("Cet adulte n'a aucune intervention planifiée."); return; }
+
+  const pages = [];
+  state.jours.forEach(j => {
+    if (!joursActifs.has(j)) return;
+    pages.push({ title: `${j} — ${ad.nom} (${ad.type||'—'})`, grid: buildGridClisJour(j) });
+  });
+
+  const legende = `<div class="print-legende">
+    <span class="titre-leg">Légende :</span>
+    <span class="leg-item" style="--c:${ad.couleur}"><i></i>${esc(ad.nom)} — ${esc(ad.type||'—')}</span>
+    <span class="leg-item" style="opacity:.5">Cellules grisées = autres intervenants</span>
+  </div>`;
+  const today = new Date().toLocaleDateString("fr-FR");
+  const footer = `<div class="print-footer"><span>Nicolas Bouza — CLIS Pouembout</span><span>Planning de ${esc(ad.nom)} · ${today}</span></div>`;
+
+  root.innerHTML = pages.map(p =>
+    `<div class="print-page av-only"><h2>${esc(p.title)}</h2><table class="edt">${p.grid}</table>${legende}${footer}</div>`
+  ).join("");
+
+  // Griser toutes les activités qui ne sont pas de l'adulte filtré
+  root.querySelectorAll(".activite").forEach(el => {
+    if (el.getAttribute("data-adid") !== adId) el.classList.add("dim-print");
+  });
+
+  setTimeout(() => {
+    window.print();
+    setTimeout(() => { root.innerHTML = ""; }, 800);
+  }, 60);
+}
+
+// ═══════════════════════════════════════════════════════
+// INIT
+// ═══════════════════════════════════════════════════════
+function renderAll() {
+  updateModeUI();
+  renderJourTabs();
+  renderEleveTabs();
+  renderGrille();
+  updateUndoBtn();
+}
+
+function init() {
+  // Toggle mode
+  document.getElementById("btn-toggle-mode").onclick = () => {
+    state.mode = state.mode === "clis" ? "ord" : "clis";
+    saveState();
+    renderAll();
+    toast(state.mode === "clis" ? "Mode CLIS activé" : "Mode Classe ordinaire activé");
+  };
+  // Toggle view (CLIS)
+  document.querySelectorAll("#view-toggle button").forEach(b => {
+    b.onclick = () => {
+      state.clisView = b.dataset.v;
+      if (state.clisView === "semaine" && !state.eleveSel && state.eleves.length) {
+        state.eleveSel = state.eleves[0].id;
+      }
+      saveState(); renderAll();
+    };
+  });
+
+  // Modales boutons
+  document.querySelectorAll("[data-modal]").forEach(b => b.onclick = () => {
+    const m = b.dataset.modal;
+    if (m === "eleves") openElevesModal();
+    else if (m === "adultes") openAdultesModal();
+    else if (m === "matieres") openMatieresModal();
+    else if (m === "creneaux") openCreneauxModal();
+  });
+
+  document.getElementById("btn-stats").onclick = openStatsModal;
+  document.getElementById("btn-inclusions").onclick = openInclusionsModal;
+  document.getElementById("btn-print").onclick = printAll;
+  document.getElementById("btn-print-av").onclick = printByAdulte;
+  document.getElementById("btn-export").onclick = exportJSON;
+  document.getElementById("btn-import").onclick = () => document.getElementById("file-import").click();
+  document.getElementById("file-import").onchange = (e) => { if (e.target.files[0]) importJSON(e.target.files[0]); e.target.value = ""; };
+  document.getElementById("btn-undo").onclick = undo;
+  document.getElementById("btn-reset").onclick = () => {
+    if (!confirm("Tout effacer et revenir aux valeurs par défaut ?")) return;
+    localStorage.removeItem(STORAGE_KEY);
+    state = JSON.parse(JSON.stringify(DEFAULT_STATE));
+    _history = [];
+    saveStateNow();
+    renderAll();
+    toast("✅ Réinitialisé");
+  };
+
+  // Keyboard shortcuts
+  document.addEventListener("keydown", (ev) => {
+    if (ev.key === "Escape" && _clipboard) setClipboard(null);
+    if ((ev.ctrlKey || ev.metaKey) && ev.key === "z" && !ev.target.matches("input,textarea")) {
+      ev.preventDefault(); undo();
+    }
+  });
+
+  renderAll();
+}
+
+init();
+</script>
+<script src="libs/clis-arcade.js"></script>
+</body>
+</html>

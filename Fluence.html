@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>Fluence NC</title>
+<!-- v4 - vanilla JS only, no React -->
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:sans-serif;background:#f5efe6;min-height:100vh}
+button,input,select,textarea{font-family:inherit;border-radius:8px;border:1px solid #ccc;background:#fff;cursor:pointer}
+button{padding:5px 10px}
+input,select{padding:5px 10px}
+#app{padding:1.5rem 1rem}
+.card{max-width:580px;margin:0 auto;background:rgba(255,252,247,0.97);border-radius:16px;padding:1.4rem 1.6rem;box-shadow:0 2px 20px rgba(80,50,20,0.1)}
+.titre-app{font-size:16px;font-weight:700;color:#2d2d2d;margin-bottom:2px}
+.sous-titre{font-size:11px;color:#bbb;margin-bottom:.6rem}
+.status-cle{font-size:11px;margin-bottom:.8rem;padding:4px 8px;border-radius:6px;font-weight:600}
+.label-section{font-size:12px;font-weight:700;color:#666;margin-bottom:6px}
+.row-btn{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:1rem}
+.btn-niveau{padding:6px 16px;border-radius:20px;font-size:13px;font-weight:700;cursor:pointer;border:1px solid #ccc;background:#ede8e0;color:#444;margin-bottom:4px}
+.btn-niveau.actif{background:#1a5fa8;color:#fff;border:2px solid #1a5fa8}
+.btn-periode{padding:5px 16px;border-radius:20px;font-size:12px;font-weight:700;cursor:pointer}
+.info-sous{font-size:11px;color:#aaa;margin-top:5px}
+.champ{width:100%;font-size:13px;padding:6px 8px;border-radius:6px;border:1.5px solid #ccc}
+.mb1{margin-bottom:1rem}
+.erreur{color:#c0392b;font-size:12px;margin-bottom:.8rem;word-break:break-word}
+.info-msg{font-size:12px;margin-bottom:.6rem}
+.btn-mode{flex:1;padding:7px 0;border-radius:8px;font-size:12px;font-weight:700;cursor:pointer;border:1px solid #ccc;background:#ede8e0;color:#555}
+.btn-mode.actif{background:#1a5fa8;color:#fff;border:2px solid #1a5fa8}
+.info-hist{font-size:11px;color:#888;margin-bottom:.5rem;padding:4px 8px;background:#f0ebe3;border-radius:6px;display:flex;justify-content:space-between;align-items:center}
+.gen-status{font-size:11px;color:#1a5fa8;padding:4px 8px;background:#e8f0fe;border-radius:6px;margin-bottom:4px}
+.btn-test{flex:1;padding:7px 0;font-size:12px;font-weight:700;cursor:pointer;border-radius:8px;border:1px solid #ccc;background:#f5f5f5}
+.btn-gen{flex:3;padding:7px 0;font-size:14px;font-weight:700;cursor:pointer;border-radius:10px;border:none;background:#1a5fa8;color:#fff}
+.btn-gen:disabled,.btn-test:disabled{opacity:.6;cursor:default}
+.nav-hist{display:flex;align-items:center;gap:8px;margin-bottom:.7rem;background:#f0ebe3;border-radius:8px;padding:6px 10px}
+.nav-label{flex:1;text-align:center;font-size:12px;color:#555;font-weight:600}
+.btn-nav{padding:3px 10px;border-radius:6px;border:1px solid #ccc;cursor:pointer;background:#fff;font-weight:700}
+.texte-card{font-family:Georgia,serif;padding:1.5rem 2rem;background:rgba(255,252,247,0.98);border:.5px solid #ddd;border-radius:12px}
+.img-wrap{position:relative;margin-bottom:1rem}
+.img-wrap img{width:100%;height:180px;object-fit:cover;border-radius:8px;display:block}
+.btn-autre-img{position:absolute;bottom:8px;right:8px;font-size:11px;padding:4px 10px;background:rgba(255,252,247,0.92);border:1px solid #ccc;border-radius:8px;cursor:pointer;font-weight:600}
+.texte-header{text-align:center;margin-bottom:1rem}
+.texte-meta{font-size:10px;letter-spacing:1px;color:#bbb;text-transform:uppercase;margin-bottom:3px}
+.texte-titre{font-size:20px;font-weight:700;color:#222}
+.texte-lignes{border-top:.5px solid #ddd;padding-top:.9rem}
+.ligne-row{display:flex;align-items:baseline;gap:10px;margin-bottom:4px}
+.ligne-texte{flex:1;font-size:18px;line-height:2.1}
+.ligne-num{min-width:24px;text-align:right;font-size:10px;color:#ccc;font-family:monospace}
+.texte-footer{border-top:.5px solid #ddd;margin-top:.8rem;padding-top:.5rem;display:flex;justify-content:space-between;font-size:10px;color:#bbb}
+.suivi-titre{font-size:11px;font-weight:700;color:#888;margin-bottom:6px;text-transform:uppercase;letter-spacing:1px;margin-top:1.4rem}
+.suivi-table{width:100%;border-collapse:collapse;table-layout:fixed}
+.suivi-table th{border:1px solid #ccc;padding:6px 8px;text-align:center;font-size:11px;font-weight:700;background:#f0ebe3;color:#555}
+.suivi-table th.left{text-align:left;width:32%}
+.suivi-table td{border:1px solid #ccc;padding:6px 8px;text-align:center;font-size:12px;color:#333}
+.suivi-table td.left{text-align:left;font-size:11px;color:#666}
+.suivi-input{width:100%;border:none;background:transparent;text-align:center;font-size:12px;color:#333;outline:none;padding:0}
+.row-actions{display:flex;gap:8px;margin-top:.8rem;flex-wrap:wrap}
+.btn-action{flex:1;padding:8px 0;font-size:13px;font-weight:700;cursor:pointer;border-radius:10px;border:1px solid #ccc;min-width:80px}
+.btn-action.primary{background:#1a5fa8;color:#fff;border:none;flex:2}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+/* ===== DONNEES ===== */
+const NIVEAUX=[
+  {id:'GS',label:'GS',sous:[{id:'GS-D',label:'Debut',mots:'10-15',desc:'Phrases 3-4 mots, syllabes simples CV'},{id:'GS-M',label:'Milieu',mots:'15-20',desc:'Phrases 4-5 mots, quelques syllabes CVC'},{id:'GS-F',label:'Fin',mots:'20-30',desc:'Phrases 5-6 mots, syllabes CVC/CCV'}]},
+  {id:'CP',label:'CP',sous:[{id:'CP-D',label:'Debut',mots:'20-30',desc:'Phrases 4-6 mots, syllabes CV/CVC'},{id:'CP-M',label:'Milieu',mots:'35-50',desc:'Phrases 6-8 mots, syllabes CVC/CCV'},{id:'CP-F',label:'Fin',mots:'50-70',desc:'Phrases 8-10 mots, groupes consonantiques'}]},
+  {id:'CE1',label:'CE1',sous:[{id:'CE1-D',label:'Debut',mots:'50-65',desc:'Phrases 8-10 mots, syllabes complexes'},{id:'CE1-M',label:'Milieu',mots:'65-80',desc:'Phrases 10-12 mots, polysyllabes'},{id:'CE1-F',label:'Fin',mots:'80-100',desc:'Phrases 12-15 mots, vocabulaire enrichi'}]},
+  {id:'CE2',label:'CE2',sous:[{id:'CE2-D',label:'Debut',mots:'90-110',desc:'Phrases 10-13 mots, connecteurs logiques'},{id:'CE2-M',label:'Milieu',mots:'110-130',desc:'Phrases 12-15 mots, subordonnees simples'},{id:'CE2-F',label:'Fin',mots:'130-150',desc:'Phrases 14-18 mots, vocabulaire precis'}]},
+  {id:'CM1',label:'CM1',sous:[{id:'CM1-D',label:'Debut',mots:'140-160',desc:'Phrases 15-18 mots, texte structure'},{id:'CM1-M',label:'Milieu',mots:'160-185',desc:'Phrases 16-20 mots, registre soutenu'},{id:'CM1-F',label:'Fin',mots:'185-210',desc:'Phrases 18-22 mots, syntaxe elaboree'}]},
+  {id:'CM2',label:'CM2',sous:[{id:'CM2-D',label:'Debut',mots:'200-225',desc:'Phrases 18-22 mots, vocabulaire riche'},{id:'CM2-M',label:'Milieu',mots:'225-250',desc:'Phrases 20-25 mots, syntaxe complexe'},{id:'CM2-F',label:'Fin',mots:'250-280',desc:'Phrases 22-28 mots, style elabore'}]}
+];
+const THEMES=[
+  {label:'Animaux de NC (cagou, roussette, nautile...)',q:'new caledonia wildlife animal'},
+  {label:'Mer et lagon (coraux, poissons, peche...)',q:'new caledonia lagoon coral reef'},
+  {label:'Flore (banian, niaouli, pins colonnaires...)',q:'new caledonia tropical forest'},
+  {label:'Vie quotidienne en Nouvelle-Caledonie',q:'new caledonia village children'},
+  {label:'Traditions et culture kanak',q:'kanak culture new caledonia'},
+  {label:'Geographie (Grande Terre, iles Loyaute...)',q:'new caledonia landscape island'},
+  {label:'Saisons et meteo (pluies, cyclones...)',q:'tropical rain storm island'},
+  {label:'Histoire de la Nouvelle-Caledonie',q:'new caledonia history'},
+  {label:'Technologie et inventions',q:'technology children learning'},
+  {label:'Aventure et exploration',q:'adventure jungle tropical'},
+  {label:'Ecole et amitie',q:'children school friends pacific'},
+  {label:'Cuisine locale (bougna, fruits tropicaux...)',q:'tropical food pacific island'},
+  {label:'Sports et jeux',q:'children sports outdoor tropical'},
+  {label:'Libre - melange caledonien',q:'new caledonia nature'}
+];
+const SONS=[
+  {label:'Aucun ciblage particulier',val:null},
+  {label:'[ou]',val:'ou'},{label:'[an/en]',val:'an, en, am, em'},{label:'[on]',val:'on, om'},
+  {label:'[in/ain]',val:'in, ain, ein, im'},{label:'[e accent aigu]',val:'e accent aigu, er, ez'},
+  {label:'[e accent grave/ai]',val:'e accent grave, ai, ei'},{label:'[oi]',val:'oi'},
+  {label:'[gn]',val:'gn'},{label:'[ch]',val:'ch'},{label:'[ge/gi]',val:'ge, gi'},
+  {label:'[ce/ci]',val:'ce, ci, cy'},{label:'[ille]',val:'ille, ill'},
+  {label:'[tion]',val:'tion'},{label:'Doubles consonnes',val:'ll, mm, nn, ss, tt'}
+];
+const PCOLOR={Debut:{bg:'#E1F5EE',col:'#085041',br:'#0F6E56'},Milieu:{bg:'#E6F1FB',col:'#0C447C',br:'#185FA5'},Fin:{bg:'#FAEEDA',col:'#633806',br:'#854F0B'}};
+const UNSPLASH_KEY='prs3YCeZVEPjPdpGJFHFk3Ry0vmJpBQJKEqCYpn1q_o';
+const ROUGE='#c0392b',BLEU='#1a5fa8',GRIS='#b8b8b8';
+
+/* ===== ETAT ===== */
+const S={
+  niveauId:'CE1',sousId:'CE1-M',themeIdx:0,themeLibre:'',sonIdx:0,consigne:'',
+  loading:false,erreur:null,testMsg:'',genStatus:'',
+  historique:[],histIdx:0,nbGen:1,modeSaisie:'ia',
+  texteManuel:'',titreManuel:'',vue:'form'
+};
+const tableauData={};// uid -> [{sec,err}x5]
+
+/* ===== UTILITAIRES SYLLABIQUE ===== */
+const VOY='aeiouyaaeeeeiioouuuyao';
+const isV=c=>VOY.includes(c.toLowerCase());
+function syllabify(w){if(w.length<=2)return[w];const low=w.toLowerCase();const cuts=[];for(let i=0;i<low.length-1;i++){if(isV(low[i])){if(i+2<low.length&&!isV(low[i+1])&&!isV(low[i+2]))cuts.push(i+2);else if(!isV(low[i+1]))cuts.push(i+1);}}const sylls=[];let prev=0;for(const c of cuts){if(c>prev){sylls.push(w.slice(prev,c));prev=c;}}if(prev<w.length)sylls.push(w.slice(prev));return sylls.length?sylls:[w];}
+function muetLen(w){const low=w.toLowerCase();const n=low.length;if(n<2)return 0;if(low.endsWith('ent')&&n>3&&!isV(low[n-4]))return 3;if(low.endsWith('es')&&n>2&&!isV(low[n-3]))return 2;if(low.endsWith('e')&&n>1&&!isV(low[n-2]))return 1;if('stdxpz'.includes(low[n-1])&&n>1)return 1;return 0;}
+function renderWordHTML(word,baseIdx){
+  const mm=word.match(/^([a-zA-ZÀ-ɏ]*)([^a-zA-ZÀ-ɏ]*)$/);
+  const letters=mm?mm[1]:word;const punct=mm?mm[2]:'';
+  if(!letters||letters.length<=1)return'<span style="color:'+BLEU+';font-weight:600">'+word+'</span>';
+  const sylls=syllabify(letters);const ml=muetLen(letters);const muetStart=letters.length-ml;
+  const hasH=letters[0].toLowerCase()==='h';let pos=0,si=baseIdx,html='';
+  sylls.forEach((s,i)=>{const start=pos;pos+=s.length;const isMuet=ml>0&&start>=muetStart;
+    if(hasH&&i===0){const col=(ml>0&&1>=muetStart)?GRIS:[ROUGE,BLEU][si%2];si++;
+      html+='<span style="color:'+GRIS+';font-weight:600">'+s[0]+'</span>';
+      if(s.length>1)html+='<span style="color:'+col+';font-weight:600">'+s.slice(1)+'</span>';return;}
+    const col=isMuet?GRIS:[ROUGE,BLEU][si%2];si++;
+    html+='<span style="color:'+col+';font-weight:600">'+s+'</span>';
+  });
+  return html+'<span style="color:#333">'+punct+'</span>';
+}
+function tokenToHTML(tok,sb){
+  const apos=tok.includes('’')?'’':(tok.includes("'")?"'":null);
+  if(apos){const i=tok.indexOf(apos);return'<span style="color:'+BLEU+';font-weight:600">'+tok.slice(0,i+1)+'</span>'+tokenToHTML(tok.slice(i+1),sb);}
+  if(tok.includes('-')){const parts=tok.split('-');let si=sb;return parts.map((p,idx)=>{
+    const mm=p.match(/^([a-zA-ZÀ-ɏ]*)([^a-zA-ZÀ-ɏ]*)$/);
+    const letters=mm?mm[1]:p;si+=letters.length>0?syllabify(letters).length:1;
+    return renderWordHTML(p,si)+(idx<parts.length-1?'<span style="color:#333;font-weight:600">-</span>':'');}).join('');}
+  return renderWordHTML(tok,sb);
+}
+function buildLignes(phrases){const MPL=9;let wc=0,sc=0;const lignes=[];
+  phrases.forEach(phrase=>{const tokens=phrase.trim().split(/\s+/);let buf=[];
+    tokens.forEach((tok,i)=>{const letters=tok.replace(/[^a-zA-ZÀ-ɏ]/g,'');
+      buf.push({tok,sb:sc});sc+=letters.length<=2?1:syllabify(letters).length;wc++;
+      if(buf.length===MPL||i===tokens.length-1){lignes.push({items:[...buf],num:wc});buf=[];}});});
+  return{lignes,totalMots:wc};}
+
+/* ===== PROMPT ===== */
+function buildPrompt(sous,themeLabel,sonVal,consigne,histTitles){
+  const sonTxt=sonVal?'\nCIBLAGE PHONEMIQUE (discret) : integre naturellement le son ['+sonVal+'] dans environ un tiers des mots, SANS sacrifier le sens ni la fluidite.':'';
+  const consTxt=consigne?'\nConsigne enseignant : '+consigne:'';
+  const histTxt=(histTitles&&histTitles.length)?'\nTEXTES DEJA GENERES (eviter de repeter sujets et structure) :\n- '+histTitles.join('\n- '):'';
+  return 'Tu es un enseignant expert en lecture fluence pour des eleves de primaire en Nouvelle-Caledonie.\n\n'
+    +'GENERE UN TEXTE DE FLUENCE :\n- NIVEAU : '+sous.id+' ('+sous.label+" d'annee)\n"
+    +'- LONGUEUR CIBLE : '+sous.mots+' mots\n- COMPLEXITE : '+sous.desc+'\n- THEME : '+themeLabel+'\n'
+    +'- ANCRAGE : Nouvelle-Caledonie, lieux/faune/flore reels.'
+    +sonTxt+consTxt+histTxt+'\n\n'
+    +'REGLES :\n1. Narratif ou descriptif coherent, sans dialogue ni tiret de dialogue.\n'
+    +'2. Le sens et la fluidite priment sur tout.\n'
+    +'3. Chaque element du tableau phrases = UNE seule phrase complete. AUCUN saut de ligne a l interieur.\n'
+    +'4. Vocabulaire varie et naturel, adapte a l age.\n\n'
+    +'FORMAT : JSON pur uniquement, zero texte autour, zero markdown.\n'
+    +'{"titre":"Titre 3 a 5 mots","phrases":["Phrase 1.","Phrase 2."],"imageQuery":"2-3 mots anglais Unsplash"}';
+}
+
+/* ===== API ===== */
+const GROK_KEY=(()=>{try{const c=JSON.parse(localStorage.getItem('api_config')||'null');if(c&&c.grokKey)return c.grokKey;}catch(e){}return'';})();
+const GROK_MODEL='grok-3';
+function extractJSON(txt){
+  try{return JSON.parse(txt.trim());}catch(e){}
+  const m=txt.match(/```(?:json)?\s*([\s\S]*?)```/);if(m)try{return JSON.parse(m[1].trim());}catch(e){}
+  const o=txt.match(/\{[\s\S]*\}/);if(o)try{return JSON.parse(o[0]);}catch(e){}
+  throw new Error('Reponse IA illisible : '+txt.slice(0,80));
+}
+async function ft(url,opts,ms=25000){const c=new AbortController();const t=setTimeout(()=>c.abort(),ms);try{return await fetch(url,{...opts,signal:c.signal});}finally{clearTimeout(t);}}
+async function callSmartLLM(orKey,diKey,prompt,onStatus){
+  if(onStatus)onStatus('Grok : génération en cours...');
+  const r=await ft('https://api.x.ai/v1/chat/completions',{
+    method:'POST',
+    headers:{'Authorization':'Bearer '+GROK_KEY,'Content-Type':'application/json'},
+    body:JSON.stringify({model:GROK_MODEL,max_tokens:2048,temperature:0.7,messages:[{role:'user',content:prompt}]})
+  },30000);
+  if(!r.ok){const e=await r.text();throw new Error('Grok '+r.status+': '+e.slice(0,120));}
+  const d=await r.json();
+  if(d.error)throw new Error('Grok erreur: '+d.error.message);
+  return extractJSON(d.choices[0].message.content);
+}
+async function fetchImg(q){try{const r=await fetch('https://api.unsplash.com/search/photos?query='+encodeURIComponent((q||'new caledonia')+' new caledonia')+'&per_page=5&orientation=landscape&client_id='+UNSPLASH_KEY);const d=await r.json();if(!d.results||!d.results.length)return null;return d.results[Math.floor(Math.random()*Math.min(5,d.results.length))].urls.regular||null;}catch(e){return null;}}
+
+/* ===== IMPRESSION ===== */
+function printCSS(){return'body{font-family:Georgia,serif;padding:36px;max-width:720px;margin:auto;color:#333}img{width:100%;max-height:200px;object-fit:cover;border-radius:8px;margin-bottom:16px;display:block}table{width:100%;border-collapse:collapse;margin-top:12px}th{border:1px solid #ccc;padding:6px 8px;font-size:10px;font-weight:700;background:#f5f5f5;color:#555;text-align:center}td{border:1px solid #ccc;padding:6px 8px;font-size:11px;text-align:center;color:#333}@media print{body{padding:20px}*{-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}}';}
+function buildEntryHTML(entry){
+  const{lignes,totalMots}=buildLignes(entry.phrases);
+  const lignesHtml=lignes.map(l=>'<div style="display:flex;align-items:baseline;gap:12px;margin-bottom:6px"><div style="flex:1;font-size:17px;line-height:2.0;font-family:Georgia,serif">'+l.items.map(it=>tokenToHTML(it.tok,it.sb)+' ').join('')+'</div><div style="min-width:26px;text-align:right;font-size:10px;color:#bbb;font-family:monospace">'+l.num+'</div></div>').join('');
+  const rows='<tr><td style="text-align:left">Duree (secondes)</td><td></td><td></td><td></td><td></td><td></td></tr><tr><td style="text-align:left">Mots du texte</td>'+'<td>'+totalMots+'</td>'.repeat(5)+'</tr><tr><td style="text-align:left">Nombre d erreurs</td><td></td><td></td><td></td><td></td><td></td></tr><tr><td style="text-align:left">Mots lus correctement</td><td></td><td></td><td></td><td></td><td></td></tr><tr><td style="text-align:left">Mots / minute</td><td></td><td></td><td></td><td></td><td></td></tr>';
+  return(entry.imgUrl?'<img src="'+entry.imgUrl+'" alt=""/>':'')+'<div style="text-align:center;margin-bottom:16px"><div style="font-size:9px;color:#bbb;text-transform:uppercase;letter-spacing:1px">Fluence - NC - '+entry.niveau+' - '+entry.periode+'</div><div style="font-size:20px;font-weight:700">'+entry.titre+'</div></div><div style="border-top:0.5px solid #ddd;padding-top:12px">'+lignesHtml+'</div><div style="display:flex;justify-content:space-between;font-size:10px;color:#bbb;margin-top:10px;padding-top:8px;border-top:0.5px solid #ddd"><span>Total : <strong>'+totalMots+' mots</strong></span><span>Nom : ___________________ Date : __________</span></div><div style="margin-top:18px"><div style="font-size:9px;font-weight:700;color:#888;text-transform:uppercase;letter-spacing:1px;margin-bottom:6px">Suivi des lectures</div><table><thead><tr><th style="text-align:left;width:32%">Critere</th><th>Lecture 1</th><th>Lecture 2</th><th>Lecture 3</th><th>Lecture 4</th><th>Lecture 5</th></tr></thead><tbody>'+rows+'</tbody></table></div>';
+}
+function imprimer(entry){
+  if(!entry)return;
+  const html='<!DOCTYPE html><html lang="fr"><head><meta charset="UTF-8"/><title>'+entry.titre+'</title><style>'+printCSS()+'</style></head><body>'+buildEntryHTML(entry)+'<script src="libs/clis-arcade.js"></script>
+</body></html>';
+  const w=window.open('','_blank');w.document.write(html);w.document.close();setTimeout(()=>{w.focus();w.print();},500);
+}
+function imprimerTout(){
+  if(!S.historique.length)return;
+  const pageBreak='<div style="page-break-after:always"></div>';
+  const corps=S.historique.map((e,i)=>'<div>'+buildEntryHTML(e)+'</div>').join(pageBreak);
+  const html='<!DOCTYPE html><html lang="fr"><head><meta charset="UTF-8"/><title>Fluence NC — '+S.historique.length+' textes</title><style>'+printCSS()+'</style></head><body>'+corps+'</body></html>';
+  const w=window.open('','_blank');w.document.write(html);w.document.close();setTimeout(()=>{w.focus();w.print();},500);
+}
+
+/* ===== RENDU HTML ===== */
+function niveauObj(){return NIVEAUX.find(n=>n.id===S.niveauId);}
+function sousObj(){return niveauObj().sous.find(s=>s.id===S.sousId);}
+function themeObj(){return S.themeIdx===-1?{label:S.themeLibre||'Libre',q:S.themeLibre||'new caledonia'}:THEMES[S.themeIdx];}
+
+function buildKeyStatus(){
+  return`<div class="status-cle" style="background:#e8f5e9;color:#2e7d32">API : Grok (xAI) — ${GROK_MODEL}</div>`;
+}
+
+function buildFormHTML(){
+  const nv=niveauObj(),sv=sousObj();
+  const pc=PCOLOR[sv.label]||PCOLOR.Milieu;
+  return`
+  <div class="mb1">
+    <div class="label-section">Niveau scolaire</div>
+    <div class="row-btn">${NIVEAUX.map(n=>`<button class="btn-niveau${n.id===S.niveauId?' actif':''}" onclick="setNiveau('${n.id}')">${n.label}</button>`).join('')}</div>
+  </div>
+  <div class="mb1">
+    <div class="label-section">Periode</div>
+    <div style="display:flex;gap:6px">${nv.sous.map(s=>{const p=PCOLOR[s.label]||PCOLOR.Milieu;const sel=s.id===S.sousId;return`<button onclick="setSous('${s.id}')" style="padding:5px 16px;border-radius:20px;font-size:12px;font-weight:700;cursor:pointer;background:${sel?p.bg:'#ede8e0'};color:${sel?p.col:'#666'};border:${sel?'2px solid '+p.br:'1px solid #ccc'}">${s.label}</button>`;}).join('')}</div>
+    <div class="info-sous">${sv.mots} mots — ${sv.desc}</div>
+  </div>
+  <div class="mb1">
+    <label class="label-section" style="display:block">Theme</label>
+    <select class="champ" onchange="setTheme(this.value)">
+      ${THEMES.map((t,i)=>`<option value="${i}"${i===S.themeIdx?' selected':''}>${t.label}</option>`).join('')}
+      <option value="-1"${S.themeIdx===-1?' selected':''}>Theme personnalise...</option>
+    </select>
+    ${S.themeIdx===-1?`<input class="champ" style="margin-top:6px" type="text" placeholder="Ex : la cuisine locale..." value="${esc(S.themeLibre)}" oninput="S.themeLibre=this.value">`:''}
+  </div>
+  <div class="mb1">
+    <label class="label-section" style="display:block">Ciblage phonemique</label>
+    <select class="champ" onchange="S.sonIdx=Number(this.value)">${SONS.map((s,i)=>`<option value="${i}"${i===S.sonIdx?' selected':''}>${s.label}</option>`).join('')}</select>
+  </div>
+  <div class="mb1">
+    <label class="label-section" style="display:block">Consigne libre</label>
+    <input class="champ" type="text" placeholder="Ex : un enfant qui peche dans le lagon..." value="${esc(S.consigne)}" oninput="S.consigne=this.value">
+  </div>
+  ${S.erreur?`<div class="erreur">${esc(S.erreur)}</div>`:''}
+  ${S.testMsg?`<div class="info-msg" style="color:${S.testMsg.startsWith('OK')?'#2e7d32':S.testMsg.startsWith('En')?'#888':'#c0392b'}">${esc(S.testMsg)}</div>`:''}
+  <div style="display:flex;gap:6px;margin-bottom:.8rem">
+    <button class="btn-mode${S.modeSaisie==='ia'?' actif':''}" onclick="S.modeSaisie='ia';render()">IA : Generer</button>
+    <button class="btn-mode${S.modeSaisie==='manuel'?' actif':''}" onclick="S.modeSaisie='manuel';render()">Saisie manuelle</button>
+  </div>
+  ${S.modeSaisie==='ia'?`
+  <div class="mb1">
+    <div class="label-section">Nombre de textes a generer</div>
+    <input type="number" min="1" value="${S.nbGen}" oninput="S.nbGen=Math.max(1,parseInt(this.value)||1)" style="width:80px;font-size:14px;padding:5px 8px;border-radius:6px;border:1.5px solid #ccc">
+  </div>`:`
+  <div class="mb1" style="display:flex;flex-direction:column;gap:6px">
+    <input class="champ" type="text" placeholder="Titre du texte..." value="${esc(S.titreManuel)}" oninput="S.titreManuel=this.value">
+    <textarea class="champ" rows="8" placeholder="Colle ou ecris ton texte ici. Chaque phrase se termine par un point." oninput="S.texteManuel=this.value" style="resize:vertical;font-family:Georgia,serif;line-height:1.6">${esc(S.texteManuel)}</textarea>
+    <button onclick="formaterManuel()" style="padding:8px 0;font-size:13px;font-weight:700;border-radius:8px;border:none;background:#2e7d32;color:#fff;cursor:pointer;opacity:${S.texteManuel.trim()?1:.5}">Formater et afficher</button>
+  </div>`}
+  ${S.historique.length>0?`<div class="info-hist"><span>${S.historique.length} texte(s) en memoire</span><button onclick="S.historique=[];S.histIdx=0;render()" style="font-size:10px;padding:2px 6px;border-radius:4px;color:#c0392b">Effacer</button></div>`:''}
+  ${S.genStatus?`<div class="gen-status">${esc(S.genStatus)}</div>`:''}
+  ${S.modeSaisie==='ia'?`
+  <div style="display:flex;gap:8px;margin-bottom:.8rem">
+    <button class="btn-test" ${S.loading?'disabled':''} onclick="testerIA()">Tester</button>
+    <button class="btn-gen" ${S.loading?'disabled':''} onclick="generer()">${S.loading?'Generation...':'Generer '+S.nbGen+' texte'+(S.nbGen>1?'s':'')}</button>
+  </div>`:''}`;
+}
+
+function buildTexteHTML(){
+  const hist=S.historique;
+  if(!hist.length)return'<div style="font-size:13px;color:#888;text-align:center;padding:2rem">Aucun texte genere.</div>';
+  const idx=Math.min(S.histIdx,hist.length-1);
+  const entry=hist[idx];
+  const{lignes,totalMots}=buildLignes(entry.phrases);
+  if(!tableauData[entry.uid])tableauData[entry.uid]=Array(5).fill(null).map(()=>({sec:'',err:''}));
+  const rows=tableauData[entry.uid];
+
+  const lignesHtml=lignes.map((l,i)=>`<div class="ligne-row"><div class="ligne-texte">${l.items.map(it=>tokenToHTML(it.tok,it.sb)+' ').join('')}</div><div class="ligne-num">${l.num}</div></div>`).join('');
+
+  const calcRow=r=>{const s=parseFloat(r.sec),e=parseFloat(r.err)||0;if(!s||s<=0)return{lus:'',mpm:''};const lus=Math.max(0,totalMots-e);return{lus,mpm:Math.round(lus/s*60)};};
+  const tableauHtml=`<div class="suivi-titre">Suivi des lectures</div>
+  <table class="suivi-table"><thead><tr><th class="left">Critere</th>${[1,2,3,4,5].map(n=>'<th>Lecture '+n+'</th>').join('')}</tr></thead><tbody>
+  <tr><td class="left">Duree (secondes)</td>${rows.map((r,i)=>`<td><input class="suivi-input" type="number" min="0" value="${r.sec}" data-uid="${entry.uid}" data-row="${i}" data-field="sec" oninput="updateTableau(this)"></td>`).join('')}</tr>
+  <tr><td class="left">Mots du texte</td>${rows.map(()=>`<td style="color:#aaa">${totalMots}</td>`).join('')}</tr>
+  <tr><td class="left">Nombre d erreurs</td>${rows.map((r,i)=>`<td><input class="suivi-input" type="number" min="0" value="${r.err}" data-uid="${entry.uid}" data-row="${i}" data-field="err" oninput="updateTableau(this)"></td>`).join('')}</tr>
+  <tr><td class="left">Mots lus correctement</td>${rows.map(r=>{const c=calcRow(r);return'<td>'+c.lus+'</td>';}).join('')}</tr>
+  <tr><td class="left">Mots / minute</td>${rows.map(r=>{const c=calcRow(r);return'<td>'+c.mpm+'</td>';}).join('')}</tr>
+  </tbody></table>`;
+
+  return`
+  ${hist.length>1?`<div class="nav-hist">
+    <button class="btn-nav" onclick="navHist(-1)" ${idx===0?'disabled':''}>&#9664;</button>
+    <span class="nav-label">${idx+1} / ${hist.length} — ${esc(entry.titre)}</span>
+    <button class="btn-nav" onclick="navHist(1)" ${idx===hist.length-1?'disabled':''}>&#9654;</button>
+  </div>`:''}
+  <div class="texte-card">
+    ${entry.imgUrl?`<div class="img-wrap"><img src="${entry.imgUrl}" alt=""><button class="btn-autre-img" onclick="regenImg()">Autre image</button></div>`:''}
+    <div class="texte-header">
+      <div class="texte-meta">Fluence — NC — ${esc(entry.niveau)} — ${esc(entry.periode)}</div>
+      <div class="texte-titre">${esc(entry.titre)}</div>
+    </div>
+    <div class="texte-lignes">${lignesHtml}</div>
+    <div class="texte-footer">
+      <span>Total : <strong style="color:#333">${totalMots} mots</strong></span>
+      <span>Nom : _____________________ Date : __________</span>
+    </div>
+    ${tableauHtml}
+  </div>
+  <div class="row-actions">
+    <button class="btn-action primary" ${S.loading?'disabled':''} onclick="S.vue='form';render()">${S.loading?'...':'+ Nouveau texte'}</button>
+    <button class="btn-action" onclick="S.vue='form';render()">Parametres</button>
+    <button class="btn-action" onclick="imprimer(S.historique[Math.min(S.histIdx,S.historique.length-1)])">Imprimer ce texte</button>
+    ${S.historique.length>1?`<button class="btn-action" style="background:#1a5fa8;color:white" onclick="imprimerTout()">🖨 Tout imprimer (${S.historique.length})</button>`:''}
+  </div>`;
+}
+
+function esc(s){if(!s)return'';return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+
+function render(){
+  document.getElementById('app').innerHTML=`<div class="card"><div class="titre-app">Fluence NC</div><div class="sous-titre">Generateur — Nouvelle-Caledonie</div>${buildKeyStatus()}${S.vue==='form'?buildFormHTML():buildTexteHTML()}</div>`;
+}
+
+/* ===== ACTIONS ===== */
+function setNiveau(id){S.niveauId=id;S.sousId=NIVEAUX.find(n=>n.id===id).sous[0].id;render();}
+function setSous(id){S.sousId=id;render();}
+function setTheme(v){S.themeIdx=Number(v);render();}
+function navHist(d){S.histIdx=Math.max(0,Math.min(S.historique.length-1,S.histIdx+d));render();}
+function updateTableau(el){
+  const uid=el.dataset.uid,row=parseInt(el.dataset.row),field=el.dataset.field;
+  if(!tableauData[uid])return;
+  tableauData[uid][row][field]=el.value;
+  // re-render just the calcul cells without full render
+  const rows=tableauData[uid];
+  const totalMots=parseInt(document.querySelector('.ligne-num:last-child')?.textContent)||0;
+  document.querySelectorAll('.suivi-table tbody tr').forEach((tr,ri)=>{
+    if(ri===3||ri===4){tr.querySelectorAll('td:not(.left)').forEach((td,ci)=>{
+      const r=rows[ci];const s=parseFloat(r.sec),e=parseFloat(r.err)||0;
+      if(!s||s<=0){td.textContent='';return;}
+      const lus=Math.max(0,totalMots-e);
+      td.textContent=ri===3?lus:Math.round(lus/s*60);
+    });}
+  });
+}
+
+async function testerIA(){
+  S.testMsg='En cours...';render();
+  try{
+    await callSmartLLM(null,null,'Reply with this JSON only: {"titre":"OK","phrases":["Test ok."],"imageQuery":"test"}',s=>{S.testMsg=s;render();});
+    S.testMsg='OK - IA operationnelle';
+  }catch(e){S.testMsg='Erreur: '+e.message;}
+  render();
+}
+
+async function generer(){
+  if(S.themeIdx===-1&&!S.themeLibre.trim()){S.erreur='Saisis un theme personnalise.';render();return;}
+  S.loading=true;S.erreur=null;render();
+  const nv=niveauObj(),sv=sousObj(),th=themeObj(),son=SONS[S.sonIdx];
+  try{
+    for(let gi=0;gi<S.nbGen;gi++){
+      const histTitles=S.historique.map(h=>h.titre);
+      const parsed=await callSmartLLM(null,null,buildPrompt(sv,th.label,son.val,S.consigne,histTitles),s=>{S.genStatus=(gi+1)+'/'+S.nbGen+' — '+s;render();});
+      const entry={...parsed,imgUrl:null,uid:Date.now()+gi,niveau:S.niveauId,periode:sv.label};
+      S.historique.push(entry);S.histIdx=S.historique.length-1;S.vue='texte';render();
+      fetchImg(parsed.imageQuery||th.q).then(url=>{const e=S.historique.find(x=>x.uid===entry.uid);if(e){e.imgUrl=url;render();}});
+    }
+  }catch(e){S.erreur='Erreur : '+e.message;}
+  S.loading=false;S.genStatus='';render();
+}
+
+function formaterManuel(){
+  if(!S.texteManuel.trim())return;
+  const phrases=(S.texteManuel.match(/[^.!?]+[.!?]+/g)||[S.texteManuel]).map(s=>s.trim()).filter(Boolean);
+  const sv=sousObj();
+  const entry={titre:S.titreManuel.trim()||'Texte libre',phrases,imageQuery:'new caledonia',imgUrl:null,uid:Date.now(),niveau:S.niveauId,periode:sv.label};
+  S.historique.push(entry);S.histIdx=S.historique.length-1;S.vue='texte';render();
+  fetchImg('new caledonia nature').then(url=>{const e=S.historique.find(x=>x.uid===entry.uid);if(e){e.imgUrl=url;render();}});
+}
+
+async function regenImg(){
+  const idx=Math.min(S.histIdx,S.historique.length-1);
+  const entry=S.historique[idx];if(!entry)return;
+  const url=await fetchImg(entry.imageQuery||'new caledonia');
+  if(url){entry.imgUrl=url;render();}
+}
+
+render();
+</script>
+</body>
+</html>

@@ -1,0 +1,530 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<title>Pyramides — CLIS Pouembout</title>
+<style>
+  :root {
+    --vert:       #2e7d32;
+    --vert-clair: #e8f5e9;
+    --jaune:      #f4c430;
+    --rouge:      #c62828;
+    --gris:       #555;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    font-family: 'Verdana', 'Arial', sans-serif;
+    background: #eef2f7;
+    color: #222;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  /* ====== BARRE PARAMS ====== */
+  .params {
+    position: sticky; top: 0;
+    background: var(--vert); color: white;
+    padding: 12px 20px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+    z-index: 100;
+    display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end;
+  }
+  .params h1 { margin: 0; font-size: 16px; flex-basis: 100%; }
+  .params label { font-size: 11px; display: flex; flex-direction: column; gap: 3px; white-space: nowrap; }
+  .params select {
+    padding: 5px 7px; border-radius: 4px; border: none; font-size: 13px; cursor: pointer;
+  }
+  .params button {
+    background: var(--jaune); color: #222; border: none;
+    padding: 9px 15px; border-radius: 4px; font-weight: bold;
+    cursor: pointer; font-size: 12px;
+  }
+  .btn-print { background: #43a047 !important; color: white !important; }
+  .btn-corr  { background: white !important; color: var(--vert) !important; border: 2px solid white !important; }
+  .btn-corr.active { background: #ff7043 !important; color: white !important; border-color: #ff7043 !important; }
+
+  /* ====== PAGES A4 ====== */
+  .pages-container { padding: 20px; }
+  .page {
+    background: white;
+    width: 210mm; min-height: 297mm;
+    margin: 0 auto 20px auto;
+    padding: 14mm;
+    box-shadow: 0 2px 12px rgba(0,0,0,0.15);
+    page-break-after: always;
+    position: relative;
+  }
+
+  /* ====== EN-TÊTE FICHE ====== */
+  .header-fiche {
+    display: flex; justify-content: space-between; align-items: center;
+    border-bottom: 2px solid var(--vert);
+    padding-bottom: 6px; margin-bottom: 8px;
+  }
+  .header-fiche .titre { font-size: 15px; font-weight: bold; color: var(--vert); }
+  .header-fiche .meta  { font-size: 11px; color: var(--gris); }
+  .nom-ligne { display: flex; gap: 20px; margin-bottom: 10px; font-size: 12px; }
+  .nom-ligne span { border-bottom: 1px solid #aaa; padding: 2px 70px 2px 4px; }
+
+  /* ====== CONSIGNE ====== */
+  .consigne {
+    background: var(--vert-clair);
+    border-left: 4px solid var(--vert);
+    padding: 7px 12px; margin-bottom: 10px;
+    font-size: 13px; font-weight: bold; border-radius: 4px;
+  }
+
+  /* ====== LÉGENDE ====== */
+  .legende {
+    display: flex; gap: 14px; align-items: center;
+    margin-bottom: 12px; font-size: 11px; flex-wrap: wrap;
+  }
+  .leg-item { display: flex; align-items: center; gap: 5px; }
+  .leg-cell {
+    width: 22px; height: 22px;
+    border: 2px solid #333; border-radius: 4px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 9px; font-weight: bold;
+  }
+
+  /* ====== PAGE DE GARDE ====== */
+  .garde-livret {
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: flex-start;
+    text-align: center;
+    gap: 16px; padding-top: 12px; padding-bottom: 20px;
+  }
+  .garde-livret h2 { color: var(--vert); font-size: 28px; margin: 0; }
+  .garde-livret .sous { font-size: 14px; color: var(--gris); margin: 0; }
+  .nom-bloc {
+    border: 2px solid var(--vert); border-radius: 12px;
+    padding: 14px 40px; width: 90%;
+    display: flex; flex-direction: column; gap: 12px; align-items: flex-start;
+  }
+  .champ {
+    border-bottom: 2px solid #aaa; padding: 4px;
+    font-size: 15px; width: 100%; text-align: left;
+  }
+
+  /* ====== CASES DE SUIVI ====== */
+  .suivi-bloc {
+    width: 90%; border: 2px solid var(--vert); border-radius: 12px;
+    padding: 14px 18px; text-align: left;
+    display: flex; flex-direction: column; gap: 10px;
+  }
+  .suivi-titre   { font-weight: bold; color: var(--vert); font-size: 15px; }
+  .suivi-consigne { font-size: 12px; color: var(--gris); }
+  .grille-reussites {
+    display: grid; gap: 5px;
+    width: 100%;
+    align-content: start;   /* ne pas étirer les lignes verticalement */
+  }
+  .case-reussite {
+    border: 2px solid var(--vert); border-radius: 6px;
+    display: flex; align-items: center; justify-content: center;
+    font-weight: bold; color: var(--vert);
+    background: white;
+    width: 30px; height: 30px;   /* taille fixe, pas d'aspect-ratio qui fait gonfler */
+    font-size: 10px;
+  }
+
+  /* ====== GRILLE D'EXERCICES ====== */
+  .pyramides-grille { display: grid; gap: 14px; width: 100%; }
+  .cols-2 { grid-template-columns: 1fr 1fr; }
+  .cols-1 { grid-template-columns: 1fr; max-width: 200mm; margin: 0 auto; }
+
+  /* ====== PYRAMID CARD ====== */
+  .pyramid-card {
+    border: 2px solid var(--vert); border-radius: 10px;
+    padding: 10px 12px;
+    display: flex; flex-direction: column; align-items: center; gap: 8px;
+    break-inside: avoid;
+  }
+  .pnum { font-size: 12px; font-weight: bold; color: var(--vert); }
+
+  /* ====== CELLULES ====== */
+  .pyramid { display: flex; flex-direction: column; align-items: center; gap: 3px; }
+  .prow    { display: flex; gap: 3px; }
+
+  /* Taille normale */
+  .cell {
+    display: flex; align-items: center; justify-content: center;
+    border: 2.5px solid #333; border-radius: 5px;
+    font-weight: 800; font-size: 20px;
+    width: 52px; height: 52px;
+  }
+  .cell.given    { background: #e8f5e9; color: #222; }
+  .cell.hint     { background: #fff9c4; color: #222; border-color: #f9a825; }
+  .cell.empty    { background: #fffde7; color: transparent; user-select: none; }
+  .cell.revealed { background: #fff3e0; color: #bf360c; }
+
+  /* Petite */
+  .size-sm .cell { width: 40px; height: 40px; font-size: 15px; }
+  /* Grande */
+  .size-lg .cell { width: 66px; height: 66px; font-size: 26px; }
+
+  /* ====== PRINT ====== */
+  @media print {
+    .params { display: none !important; }
+    .pages-container { padding: 0; }
+    .page { box-shadow: none; margin: 0; width: 100% !important; min-height: unset !important; }
+    .page:last-child { page-break-after: avoid; break-after: avoid; }
+    .cell.empty    { color: transparent !important; background: #fffde7 !important; }
+    .cell.hint     { background: #fff9c4 !important; border-color: #f9a825 !important; color: #222 !important; }
+    .cell.revealed { background: #fff3e0 !important; color: #bf360c !important; }
+  }
+  @media (max-width: 700px) {
+    .params { position: static; }
+    .page { width: 100% !important; min-height: unset; padding: 10px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ====== BARRE DE PARAMÈTRES ====== -->
+<div class="params">
+  <h1>🔺 Pyramides Mathématiques — CLIS Pouembout</h1>
+
+  <label>Niveau
+    <select id="sel-niveau">
+      <option value="cp">CP</option>
+      <option value="ce1" selected>CE1</option>
+      <option value="ce2">CE2</option>
+    </select>
+  </label>
+
+  <label>Rangs ↕
+    <select id="sel-rangs">
+      <option value="3">3 rangs</option>
+      <option value="4" selected>4 rangs</option>
+      <option value="5">5 rangs</option>
+      <option value="6">6 rangs</option>
+    </select>
+  </label>
+
+  <label>Difficulté
+    <select id="sel-diff">
+      <option value="facile">⭐ Facile</option>
+      <option value="moyen" selected>⭐⭐ Moyen</option>
+      <option value="difficile">⭐⭐⭐ Difficile</option>
+    </select>
+  </label>
+
+  <label>Cases pré-remplies
+    <select id="sel-aide">
+      <option value="0">Aucune aide</option>
+      <option value="1" selected>Aide légère</option>
+      <option value="2">Aide forte</option>
+    </select>
+  </label>
+
+  <label>Nb. pyramides ↔
+    <select id="sel-nb">
+      <option value="1">1</option>
+      <option value="2">2</option>
+      <option value="4">4</option>
+      <option value="6">6</option>
+      <option value="8" selected>8</option>
+      <option value="10">10</option>
+      <option value="12">12</option>
+      <option value="16">16</option>
+      <option value="20">20</option>
+      <option value="24">24</option>
+      <option value="30">30</option>
+      <option value="40">40</option>
+    </select>
+  </label>
+
+  <label>Taille
+    <select id="sel-taille">
+      <option value="sm">Petite</option>
+      <option value="md" selected>Normale</option>
+      <option value="lg">Grande</option>
+    </select>
+  </label>
+
+  <button onclick="generateAll()">🔄 Générer</button>
+  <button class="btn-corr" id="btn-corr" onclick="toggleCorrection()">👁 Correction</button>
+  <button class="btn-corr" id="btn-livret" onclick="toggleLivret()" title="Pages A5 → imprimez '2 pages/feuille' dans le navigateur">📖 Livret</button>
+  <button class="btn-print" onclick="window.print()">🖨 Imprimer</button>
+</div>
+
+<!-- ====== ZONE D'AFFICHAGE ====== -->
+<div class="pages-container" id="sortie"></div>
+
+<script>
+"use strict";
+
+/* =============================================================
+   CONFIG : fourchettes par niveau × difficulté
+   [minBase, maxBase] — la base est toujours affichée ;
+   les rangs supérieurs sont à compléter (calcul ascendant).
+============================================================= */
+const CONFIG = {
+  cp:  { facile:[1,5],   moyen:[2,9],   difficile:[3,9]   },
+  ce1: { facile:[1,12],  moyen:[2,9],   difficile:[3,15]  },
+  ce2: { facile:[5,20],  moyen:[10,20], difficile:[10,25] },
+};
+
+let correctionMode = false;
+let storedData     = [];
+let lastParams     = {};
+
+/* =============================================================
+   GÉNÉRATION
+============================================================= */
+const rand = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+
+function buildPyramid(base) {
+  // Construit la pyramide complète de bas en haut
+  // Retourne rows[0]=sommet … rows[n-1]=base
+  const rows = [base.slice()];
+  while (rows[rows.length - 1].length > 1) {
+    const prev = rows[rows.length - 1];
+    rows.push(prev.slice(0, -1).map((v, i) => v + prev[i + 1]));
+  }
+  rows.reverse();
+  return rows;
+}
+
+function genData(minBase, maxBase, levels) {
+  const base    = Array.from({ length: levels }, () => rand(minBase, maxBase));
+  const pyramid = buildPyramid(base);
+  const n       = pyramid.length;
+  // hidden[r][c] = true → case à remplir par l'élève
+  // Base (row n-1) toujours visible ; tout le reste caché par défaut
+  const hidden  = pyramid.map((row, r) => row.map(() => r < n - 1));
+  return { pyramid, hidden };
+}
+
+/* -------------------------------------------------------------
+   Stratégie de pré-remplissage (aide)
+   Principe : quelques cases ciblées, pas un rang entier.
+   La base peut avoir 1 ou 2 trous (toujours en bord pour garantir
+   la résolvabilité par soustraction simple).
+
+   hintLevel 0 = aucune
+   hintLevel 1 = légère :
+     · 1 trou en bord gauche de la base
+     · 1 case aide = parent direct du trou (rangée au-dessus)
+       → élève : case_aide − voisin_base = trou
+   hintLevel 2 = forte :
+     · 2 trous aux deux bords de la base
+     · 2 cases aide = parents directs des trous
+     · 1 case aide supplémentaire dans une rangée intermédiaire
+       (pour les pyramides > 4 rangs)
+------------------------------------------------------------- */
+function applyHints(pyramid, hidden, hintLevel) {
+  if (hintLevel === 0) return;
+  const n       = pyramid.length;
+  const baseRow = n - 1;
+  const baseLen = pyramid[baseRow].length;
+
+  if (hintLevel === 1) {
+    // ── Légère : 1 trou à gauche + 1 case aide ──────────────
+    hidden[baseRow][0] = true;                   // trou en base[0]
+    if (n >= 3) hidden[n - 2][0] = false;        // aide : base[0]+base[1]
+
+  } else {
+    // ── Forte : 2 trous aux bords + 2-3 cases aide ──────────
+    hidden[baseRow][0]           = true;          // trou gauche
+    hidden[baseRow][baseLen - 1] = true;          // trou droit
+
+    if (n >= 3) {
+      hidden[n - 2][0]                          = false; // aide : base[0]+base[1]
+      hidden[n - 2][pyramid[n - 2].length - 1]  = false; // aide : base[last-1]+base[last]
+    }
+
+    // Aide supplémentaire au milieu d'une rangée intermédiaire
+    if (n >= 5) {
+      const midRow = Math.floor(n / 2);
+      hidden[midRow][Math.floor(pyramid[midRow].length / 2)] = false;
+    }
+  }
+}
+
+/* =============================================================
+   RENDU
+============================================================= */
+function calcGrille(n) {
+  // On utilise 1fr : les cellules s'adaptent au container, jamais de dépassement
+  const cols = n <= 5 ? n : n <= 10 ? 5 : n <= 16 ? 8 : 10;
+  const fs   = n > 12 ? 9 : 11;
+  return { cols, fs };
+}
+
+function renderPyramid(data, idx, taille) {
+  const { pyramid, hidden } = data;
+  const n = pyramid.length;
+  const sizeClass = taille !== 'md' ? ` size-${taille}` : '';
+
+  let html = `<div class="pyramid-card">
+    <div class="pnum">Pyramide ${idx + 1}</div>
+    <div class="pyramid${sizeClass}">`;
+
+  pyramid.forEach((row, r) => {
+    html += `<div class="prow">`;
+    row.forEach((val, c) => {
+      let cls;
+      if (!hidden[r][c]) {
+        cls = r === n - 1 ? 'given' : 'hint';   // base = vert, aide = jaune
+      } else {
+        cls = correctionMode ? 'revealed' : 'empty';
+      }
+      html += `<div class="cell ${cls}">${val}</div>`;
+    });
+    html += `</div>`;
+  });
+
+  html += `</div></div>`;
+  return html;
+}
+
+/* =============================================================
+   CONSTRUCTION DES PAGES HTML
+============================================================= */
+function render() {
+  const { taille, aide, nb, niveauLabel, levels } = lastParams;
+
+  // Toujours 2 pyramides par page (plus lisible pour les élèves)
+  const perPage = 2;
+  const gridClass = 'cols-1';
+
+  // ── PAGE DE GARDE ──────────────────────────────────────────
+  const g      = calcGrille(nb);
+  // 1fr = les colonnes se partagent l'espace disponible → jamais de dépassement
+  const styleG = `grid-template-columns:repeat(${g.cols}, 1fr);`;
+  let cases    = '';
+  for (let i = 1; i <= nb; i++) {
+    cases += `<div class="case-reussite" style="font-size:${g.fs}pt;">${i}</div>`;
+  }
+
+  let html = `<div class="page">
+    <div class="garde-livret">
+      <h2>🔺 Pyramides</h2>
+      <div class="sous">${niveauLabel} · ${levels} rangs</div>
+      <div class="sous">CLIS Pouembout · Nouvelle-Calédonie · ${new Date().toLocaleDateString('fr-FR')}</div>
+      <div class="nom-bloc">
+        <div class="champ">Prénom :&nbsp;</div>
+        <div class="champ">Date :&nbsp;</div>
+      </div>
+      <div class="suivi-bloc">
+        <div class="suivi-titre">⭐ Mes réussites</div>
+        <div class="suivi-consigne">Je colorie la case quand j'ai réussi la pyramide.</div>
+        <div class="grille-reussites" style="${styleG}">${cases}</div>
+      </div>
+    </div>
+  </div>`;
+
+  // ── CONSIGNE + LÉGENDE ─────────────────────────────────────
+  const aideNote = aide > 0
+    ? `<br><small style="font-weight:normal">Cases jaunes = aide donnée — ne pas effacer !</small>`
+    : '';
+  const consigne = `📐 Règle : chaque case = somme des 2 cases juste en dessous. Complète les cases vides !${aideNote}`;
+
+  let legendeHtml = `<div class="legende">
+    <div class="leg-item"><div class="leg-cell" style="background:#e8f5e9">5</div><span>Donnée</span></div>`;
+  if (aide > 0) {
+    legendeHtml += `<div class="leg-item"><div class="leg-cell" style="background:#fff9c4;border-color:#f9a825">7</div><span>Aide</span></div>`;
+  }
+  legendeHtml += `<div class="leg-item"><div class="leg-cell" style="background:#fffde7"></div><span>À compléter</span></div>
+  </div>`;
+
+  // ── PAGES D'EXERCICES ──────────────────────────────────────
+  const totalPages = Math.ceil(nb / perPage);
+  for (let i = 0; i < nb; i += perPage) {
+    const group   = storedData.slice(i, i + perPage);
+    const pageNum = Math.floor(i / perPage) + 1;
+
+    html += `<div class="page">
+      <div class="header-fiche">
+        <span class="titre">🔺 Pyramides — ${niveauLabel}</span>
+        <span class="meta">Page ${pageNum}/${totalPages} · CLIS Pouembout</span>
+      </div>
+      <div class="nom-ligne"><span>Prénom :</span><span>Date :</span></div>
+      <div class="consigne">${consigne}</div>
+      ${legendeHtml}
+      <div class="pyramides-grille ${gridClass}">`;
+
+    group.forEach((d, j) => {
+      html += renderPyramid(d, i + j, taille);
+    });
+
+    html += `</div></div>`;
+  }
+
+  document.getElementById('sortie').innerHTML = html;
+}
+
+/* =============================================================
+   ACTIONS
+============================================================= */
+function generateAll() {
+  const niveau = document.getElementById('sel-niveau').value;
+  const diff   = document.getElementById('sel-diff').value;
+  const levels = parseInt(document.getElementById('sel-rangs').value);
+  const nb     = parseInt(document.getElementById('sel-nb').value);
+  const aide   = parseInt(document.getElementById('sel-aide').value);
+  const taille = document.getElementById('sel-taille').value;
+
+  const [minBase, maxBase] = CONFIG[niveau][diff];
+  const diffLabel = { facile:'⭐ Facile', moyen:'⭐⭐ Moyen', difficile:'⭐⭐⭐ Difficile' }[diff];
+
+  // Reset correction
+  correctionMode = false;
+  const btn = document.getElementById('btn-corr');
+  btn.classList.remove('active');
+  btn.textContent = '👁 Correction';
+
+  // Génère les données
+  storedData = Array.from({ length: nb }, () => {
+    const d = genData(minBase, maxBase, levels);
+    applyHints(d.pyramid, d.hidden, aide);
+    return d;
+  });
+
+  lastParams = { taille, aide, nb, niveauLabel: `${niveau.toUpperCase()} · ${diffLabel}`, levels };
+  render();
+}
+
+function toggleCorrection() {
+  correctionMode = !correctionMode;
+  const btn = document.getElementById('btn-corr');
+  btn.classList.toggle('active', correctionMode);
+  btn.textContent = correctionMode ? '🙈 Masquer' : '👁 Correction';
+  if (storedData.length) render();
+}
+
+let livretMode = false;
+function toggleLivret() {
+  livretMode = !livretMode;
+  const btn = document.getElementById('btn-livret');
+  btn.classList.toggle('active', livretMode);
+  btn.textContent = livretMode ? '📖 Livret ON' : '📖 Livret';
+  const old = document.getElementById('style-livret');
+  if (old) old.remove();
+  if (livretMode) {
+    const s = document.createElement('style');
+    s.id = 'style-livret';
+    s.textContent = `@media print {
+      @page { size: A5 portrait; margin: 7mm; }
+      .page { width: 148mm !important; min-height: 210mm !important; padding: 8mm !important; }
+      .garde-livret { min-height: 190mm !important; }
+      .cell          { width: 36px !important; height: 36px !important; font-size: 14px !important; }
+      .size-lg .cell { width: 48px !important; height: 48px !important; font-size: 20px !important; }
+      .size-sm .cell { width: 26px !important; height: 26px !important; font-size: 10px !important; }
+    }`;
+    document.head.appendChild(s);
+    alert('Mode Livret activé.\nDans le dialogue d\'impression → "2 pages par feuille" + recto-verso.');
+  }
+}
+
+/* =============================================================
+   INIT
+============================================================= */
+generateAll();
+</script>
+<script src="libs/clis-arcade.js"></script>
+</body>
+</html>

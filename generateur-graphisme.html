@@ -1,0 +1,1132 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Générateur Cahier de Graphisme — CLIS</title>
+<style>
+/* ===== RESET & BASE ===== */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: 'Segoe UI', Arial, sans-serif; background: #eceff4; color: #333; }
+
+/* ===== INTERFACE ===== */
+#interface {
+  background: linear-gradient(135deg, #1a73e8 0%, #0d47a1 100%);
+  color: white;
+  padding: 14px 20px 16px;
+  box-shadow: 0 3px 12px rgba(0,0,0,0.25);
+}
+#interface h1 { font-size: 1.15rem; margin-bottom: 12px; letter-spacing: 0.3px; }
+
+.opts-grid {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: 14px;
+  align-items: start;
+}
+
+/* -- Colonne tracés -- */
+.col-traces h3, .col-params h3, .col-mode h3 {
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  opacity: 0.75;
+  margin-bottom: 7px;
+}
+
+.traces-grid {
+  display: grid;
+  grid-template-columns: repeat(4, auto);
+  gap: 5px;
+}
+
+.trace-btn {
+  background: rgba(255,255,255,0.12);
+  border: 1.5px solid rgba(255,255,255,0.25);
+  border-radius: 7px;
+  padding: 5px 9px;
+  color: white;
+  font-size: 0.78rem;
+  cursor: pointer;
+  display: flex; align-items: center; gap: 5px;
+  transition: all 0.15s;
+  user-select: none;
+  white-space: nowrap;
+}
+.trace-btn.actif {
+  background: rgba(255,255,255,0.3);
+  border-color: white;
+  font-weight: 600;
+}
+.trace-btn:hover { background: rgba(255,255,255,0.22); }
+.trace-btn .check { width: 13px; height: 13px; border: 1.5px solid rgba(255,255,255,0.6); border-radius: 3px; display: flex; align-items: center; justify-content: center; font-size: 10px; flex-shrink: 0; }
+.trace-btn.actif .check { background: #4caf50; border-color: #4caf50; }
+
+.btn-all { margin-top: 5px; background: transparent; border: none; color: rgba(255,255,255,0.65); font-size: 0.7rem; cursor: pointer; text-decoration: underline; }
+.btn-all:hover { color: white; }
+
+/* -- Colonne params -- */
+.params-row { display: flex; flex-wrap: wrap; gap: 10px; }
+.ctrl { display: flex; flex-direction: column; gap: 3px; }
+.ctrl label { font-size: 0.7rem; font-weight: 600; opacity: 0.8; }
+.ctrl input, .ctrl select {
+  padding: 5px 9px;
+  border-radius: 6px;
+  border: none;
+  font-size: 0.85rem;
+  background: rgba(255,255,255,0.92);
+  color: #333;
+  min-width: 110px;
+}
+.ctrl input[type=number] { min-width: 70px; }
+.ctrl input[type=text] { min-width: 130px; }
+
+/* -- Colonne mode -- */
+.mode-btns { display: flex; flex-direction: column; gap: 5px; }
+.mode-btn {
+  background: rgba(255,255,255,0.12);
+  border: 1.5px solid rgba(255,255,255,0.25);
+  border-radius: 7px;
+  padding: 7px 12px;
+  color: white;
+  font-size: 0.8rem;
+  cursor: pointer;
+  transition: all 0.15s;
+  text-align: left;
+}
+.mode-btn.actif { background: rgba(255,255,255,0.3); border-color: white; font-weight: 600; }
+.mode-btn:hover { background: rgba(255,255,255,0.22); }
+.mode-note { font-size: 0.65rem; opacity: 0.65; margin-top: 3px; line-height: 1.3; }
+
+.btn-actions { display: flex; flex-direction: column; gap: 7px; margin-left: 8px; }
+#btn-generer {
+  background: white;
+  color: #1a73e8;
+  border: none;
+  padding: 10px 20px;
+  border-radius: 8px;
+  font-size: 0.9rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+#btn-generer:hover { background: #e8f0fe; }
+#btn-print {
+  background: #ff6b35;
+  color: white;
+  border: none;
+  padding: 10px 20px;
+  border-radius: 8px;
+  font-size: 0.9rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+#btn-print:hover { background: #e05520; }
+
+/* ===== ZONE PREVIEW ===== */
+#preview-zone {
+  padding: 28px 24px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 20px;
+  min-height: 60vh;
+}
+
+/* ===== PAGE A4 (mode normal) ===== */
+.page-a4 {
+  width: 210mm;
+  min-height: 297mm;
+  background: white;
+  box-shadow: 0 4px 20px rgba(0,0,0,0.18);
+  padding: 14mm 16mm 12mm 16mm;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  page-break-after: always;
+  break-after: page;
+}
+
+/* ===== LIVRET (mode livret) ===== */
+.feuille-livret {
+  width: 297mm;
+  height: 210mm;
+  background: white;
+  box-shadow: 0 4px 20px rgba(0,0,0,0.18);
+  display: flex;
+  flex-direction: row;
+  position: relative;
+  page-break-after: always;
+  break-after: page;
+  overflow: hidden;
+}
+
+.page-livret {
+  width: 148.5mm;
+  height: 210mm;
+  padding: 9mm 10mm 8mm 10mm;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  flex-shrink: 0;
+}
+
+.page-livret.gauche { border-right: 1.5px dashed #ccc; }
+
+.page-livret.vide {
+  background: #fafafa;
+  align-items: center;
+  justify-content: center;
+  color: #ddd;
+  font-size: 0.7rem;
+}
+
+/* ===== COMPOSANTS DE PAGE ===== */
+.page-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-bottom: 2px solid #1a73e8;
+  padding-bottom: 5px;
+  margin-bottom: 7px;
+  flex-shrink: 0;
+}
+.page-header .titre { font-size: 0.95rem; font-weight: 700; color: #1a73e8; }
+.page-header .infos { display: flex; gap: 16px; font-size: 0.7rem; color: #666; }
+.page-header .infos span { border-bottom: 1px solid #bbb; min-width: 70px; padding-bottom: 1px; }
+
+.page-header-sm { padding-bottom: 4px; margin-bottom: 5px; }
+.page-header-sm .titre { font-size: 0.82rem; }
+.page-header-sm .infos { font-size: 0.62rem; gap: 10px; }
+.page-header-sm .infos span { min-width: 55px; }
+
+.consigne {
+  font-size: 0.72rem;
+  color: #777;
+  text-align: center;
+  margin-bottom: 6px;
+  font-style: italic;
+  flex-shrink: 0;
+}
+.consigne-sm { font-size: 0.63rem; margin-bottom: 4px; }
+
+.exercices-container {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  justify-content: space-evenly;
+}
+
+.exo-wrap {
+  background: #fafafa;
+  border-radius: 6px;
+  border: 1px solid #ebebeb;
+  padding: 4px 3px 3px 3px;
+}
+.exo-wrap svg { width: 100%; display: block; }
+
+.page-footer {
+  text-align: center;
+  font-size: 0.6rem;
+  color: #ccc;
+  border-top: 1px solid #f0f0f0;
+  padding-top: 4px;
+  margin-top: 5px;
+  flex-shrink: 0;
+}
+
+/* ===== PAGE COUVERTURE / SUIVI ===== */
+.page-couverture {
+  background: linear-gradient(160deg, #e8f0fe 0%, #fce4ec 100%);
+  align-items: center;
+  justify-content: flex-start;
+  padding: 14mm 16mm 12mm 16mm;
+  gap: 0;
+}
+
+.couv-titre {
+  text-align: center;
+  margin-bottom: 6mm;
+  margin-top: 3mm;
+}
+.couv-titre h2 {
+  font-size: 2rem;
+  color: #1a73e8;
+  font-weight: 900;
+  letter-spacing: 1px;
+}
+.couv-titre .soustitre {
+  font-size: 0.82rem;
+  color: #5c6bc0;
+  margin-top: 3px;
+  font-style: italic;
+}
+
+.couv-champs {
+  display: flex;
+  gap: 20mm;
+  margin-bottom: 7mm;
+  font-size: 0.82rem;
+  color: #555;
+}
+.couv-champ {
+  display: flex;
+  align-items: flex-end;
+  gap: 6px;
+}
+.couv-champ .ligne {
+  border-bottom: 2px solid #1a73e8;
+  min-width: 55mm;
+  padding-bottom: 2px;
+  font-weight: 700;
+  font-size: 1rem;
+  color: #222;
+}
+
+/* Cases style "ordre alphabétique" */
+.suivi-bloc {
+  width: 100%;
+  border: 2.5px solid #1a73e8;
+  border-radius: 12px;
+  padding: 10px 14px;
+  background: white;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+.suivi-titre {
+  font-weight: bold;
+  color: #1a73e8;
+  font-size: 0.88rem;
+}
+.suivi-consigne {
+  font-size: 0.72rem;
+  color: #777;
+}
+.grille-reussites {
+  display: grid;
+  gap: 4px;
+}
+.case-reussite {
+  border: 2.5px solid #1a73e8;
+  border-radius: 5px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: bold;
+  color: #1a73e8;
+  background: white;
+  aspect-ratio: 1 / 1;
+}
+
+/* ===== PRINT ===== */
+@media print {
+  @page { margin: 0; }
+  body { background: white; }
+  #interface { display: none !important; }
+  #preview-zone { padding: 0; gap: 0; }
+
+  .page-a4 {
+    box-shadow: none;
+    width: 210mm;
+    min-height: 297mm;
+    page-break-after: always;
+  }
+  .feuille-livret {
+    box-shadow: none;
+    width: 297mm;
+    height: 210mm;
+    page-break-after: always;
+  }
+}
+@media print and (orientation: portrait) {
+  body.mode-livret { display: none; }
+}
+</style>
+</head>
+<body>
+
+<!-- ==================== INTERFACE ==================== -->
+<div id="interface">
+  <h1>🖊️ Générateur de Cahier de Graphisme — CLIS Pouembout</h1>
+
+  <div class="opts-grid">
+
+    <!-- COLONNE 1 : Sélection des tracés -->
+    <div class="col-traces">
+      <h3>Tracés à inclure</h3>
+      <div class="traces-grid" id="traces-grid">
+        <!-- généré par JS -->
+      </div>
+      <div style="display:flex;gap:8px;margin-top:6px;">
+        <button class="btn-all" onclick="toutCocher(true)">Tout cocher</button>
+        <button class="btn-all" onclick="toutCocher(false)">Tout décocher</button>
+      </div>
+    </div>
+
+    <!-- COLONNE 2 : Paramètres -->
+    <div class="col-params">
+      <h3>Paramètres</h3>
+      <div class="params-row">
+
+        <div class="ctrl">
+          <label>Prénom de l'élève</label>
+          <input type="text" id="prenom" placeholder="Prénom...">
+        </div>
+
+        <div class="ctrl">
+          <label>Nombre de fiches</label>
+          <input type="number" id="nb-pages" value="8" min="1" max="40">
+        </div>
+
+        <div class="ctrl">
+          <label>Exercices / fiche</label>
+          <select id="nb-lignes">
+            <option value="4">4</option>
+            <option value="5" selected>5</option>
+            <option value="6">6</option>
+          </select>
+        </div>
+
+        <div class="ctrl">
+          <label>Difficulté</label>
+          <select id="difficulte">
+            <option value="large">🟢 Facile (large)</option>
+            <option value="moyen" selected>🟡 Moyen</option>
+            <option value="fin">🔴 Difficile (fin)</option>
+          </select>
+        </div>
+
+        <div class="ctrl">
+          <label>Style du tracé</label>
+          <select id="style-trace">
+            <option value="ruban">Ruban (corridor)</option>
+            <option value="pointilles">Pointillés seuls</option>
+            <option value="mixte-style" selected>Ruban + pointillés</option>
+          </select>
+        </div>
+
+        <div class="ctrl">
+          <label>Ordre des tracés</label>
+          <select id="ordre-traces">
+            <option value="rotation">Rotation (1-2-3-1-2-3…)</option>
+            <option value="aleatoire">Aléatoire</option>
+            <option value="par-page">Un type par page</option>
+          </select>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- COLONNE 3 : Mode impression + actions -->
+    <div style="display:flex;gap:10px;align-items:flex-start;">
+      <div class="col-mode">
+        <h3>Mode impression</h3>
+        <div class="mode-btns">
+          <button class="mode-btn actif" id="btn-mode-normal" onclick="setMode('normal')">
+            📄 Pages A4 normales
+          </button>
+          <button class="mode-btn" id="btn-mode-livret" onclick="setMode('livret')">
+            📖 Livret (A5 plié)
+            <div class="mode-note">Pages A5 sur A4 paysage<br>Imprimer recto-verso ↕ bord court</div>
+          </button>
+        </div>
+      </div>
+
+      <div class="btn-actions">
+        <button id="btn-generer" onclick="generer()">⚙️ Générer</button>
+        <button id="btn-print" onclick="imprimer()">🖨️ Imprimer / PDF</button>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ==================== PRÉVIEW ==================== -->
+<div id="preview-zone">
+  <div style="color:#aaa;font-size:0.9rem;margin-top:40px;">Cliquez sur "Générer" pour créer les fiches ↑</div>
+</div>
+
+<script>
+// ==================== DONNÉES ====================
+var TYPES_TRACES = [
+  { id: 'lignes',        label: 'Lignes',         emoji: '📏' },
+  { id: 'vagues',        label: 'Vagues',          emoji: '〰️' },
+  { id: 'zigzag',        label: 'Zigzag',          emoji: '⚡' },
+  { id: 'zigzag-arrond', label: 'Zigzag arrondi',  emoji: '🌊' },
+  { id: 'zigzag-irreg',  label: 'Zigzag irrégul.', emoji: '⛰️' },
+  { id: 'creneau',       label: 'Créneaux',        emoji: '🏰' },
+  { id: 'boucles',       label: 'Boucles',         emoji: '🌀' },
+  { id: 'cercles',       label: 'Cercles',         emoji: '⭕' },
+  { id: 'spirale',       label: 'Spirale',         emoji: '🌀' },
+  { id: 'ponts',         label: 'Ponts',           emoji: '🌉' },
+  { id: 'libre',         label: 'Tracé libre',     emoji: '🎲' },
+  { id: 'concentrique',  label: 'Concentrique',    emoji: '🎯' },
+  { id: 'chaotique',     label: 'Chaotique',       emoji: '💥' },
+];
+
+var CONSIGNES_MAP = {
+  lignes:        'Suis le chemin de gauche à droite, en partant du point vert 🟢',
+  vagues:        'Suis les vagues de gauche à droite, sans sortir du couloir',
+  zigzag:        'Suis le zigzag sans sortir des bords',
+  'zigzag-arrond':'Suis le zigzag arrondi, en douceur',
+  'zigzag-irreg': 'Suis le zigzag en faisant attention aux changements de taille',
+  creneau:       'Monte et descends comme des créneaux en restant dans le couloir',
+  boucles:       'Trace les boucles en suivant les pointillés',
+  cercles:       'Trace autour des cercles en suivant les pointillés',
+  spirale:       'Pars du centre et suis la spirale',
+  ponts:         'Passe sous les ponts de gauche à droite',
+  libre:         'Suis le chemin en restant à l\'intérieur du couloir',
+  concentrique:  'Trace autour de chaque forme en suivant le chemin pointillé',
+  chaotique:     'Suis ce chemin en restant dans le couloir, même si ça part dans tous les sens !',
+};
+
+var NOMS_MAP = {
+  lignes: 'Lignes droites', vagues: 'Vagues', zigzag: 'Zigzag',
+  'zigzag-arrond': 'Zigzag arrondi', 'zigzag-irreg': 'Zigzag irrégulier',
+  creneau: 'Créneaux', boucles: 'Boucles', cercles: 'Cercles',
+  spirale: 'Spirale', ponts: 'Ponts', libre: 'Tracé libre',
+  concentrique: 'Concentrique', chaotique: 'Chaotique',
+};
+
+var LARGEURS = { large: 38, moyen: 26, fin: 15 };
+var modeImpression = 'normal';
+var tracesActifs = {};
+
+// ==================== INIT INTERFACE ====================
+(function() {
+  var grid = document.getElementById('traces-grid');
+  TYPES_TRACES.forEach(function(t) {
+    tracesActifs[t.id] = true;
+    var btn = document.createElement('button');
+    btn.className = 'trace-btn actif';
+    btn.id = 'tbtn-' + t.id;
+    btn.innerHTML = '<span class="check">✓</span>' + t.emoji + ' ' + t.label;
+    btn.onclick = function() { toggleTrace(t.id); };
+    grid.appendChild(btn);
+  });
+})();
+
+function toggleTrace(id) {
+  tracesActifs[id] = !tracesActifs[id];
+  var btn = document.getElementById('tbtn-' + id);
+  if (tracesActifs[id]) {
+    btn.classList.add('actif');
+    btn.querySelector('.check').textContent = '✓';
+  } else {
+    btn.classList.remove('actif');
+    btn.querySelector('.check').textContent = '';
+  }
+}
+
+function toutCocher(val) {
+  TYPES_TRACES.forEach(function(t) {
+    if (tracesActifs[t.id] !== val) toggleTrace(t.id);
+  });
+}
+
+function setMode(mode) {
+  modeImpression = mode;
+  document.getElementById('btn-mode-normal').classList.toggle('actif', mode === 'normal');
+  document.getElementById('btn-mode-livret').classList.toggle('actif', mode === 'livret');
+}
+
+function imprimer() {
+  if (modeImpression === 'livret') {
+    document.body.style.setProperty('--print-orientation', 'landscape');
+  }
+  window.print();
+}
+
+// ==================== SÉLECTION DES TRACÉS ====================
+function getTracesChoisis() {
+  return TYPES_TRACES.filter(function(t) { return tracesActifs[t.id]; }).map(function(t) { return t.id; });
+}
+
+function getSequenceTracés(nbPages, nbExoParPage, ordre) {
+  var choisis = getTracesChoisis();
+  if (!choisis.length) choisis = ['lignes'];
+  var sequence = []; // sequence[i] = type pour la fiche i
+
+  if (ordre === 'par-page') {
+    // Chaque page = 1 type (rotation sur les types choisis)
+    for (var p = 0; p < nbPages; p++) {
+      var typeP = choisis[p % choisis.length];
+      var exos = [];
+      for (var e = 0; e < nbExoParPage; e++) exos.push(typeP);
+      sequence.push(exos);
+    }
+  } else if (ordre === 'aleatoire') {
+    for (var p = 0; p < nbPages; p++) {
+      var exos = [];
+      for (var e = 0; e < nbExoParPage; e++) {
+        exos.push(choisis[Math.floor(Math.random() * choisis.length)]);
+      }
+      sequence.push(exos);
+    }
+  } else { // rotation
+    var idx = 0;
+    for (var p = 0; p < nbPages; p++) {
+      var exos = [];
+      for (var e = 0; e < nbExoParPage; e++) {
+        exos.push(choisis[idx % choisis.length]);
+        idx++;
+      }
+      sequence.push(exos);
+    }
+  }
+  return sequence;
+}
+
+// ==================== UTILITAIRES SVG ====================
+var NS = 'http://www.w3.org/2000/svg';
+
+function el(tag, attrs, parent) {
+  var e = document.createElementNS(NS, tag);
+  if (attrs) Object.keys(attrs).forEach(function(k) { e.setAttribute(k, attrs[k]); });
+  if (parent) parent.appendChild(e);
+  return e;
+}
+
+function creerSVG(W, H) {
+  return el('svg', { viewBox: '0 0 ' + W + ' ' + H, xmlns: NS, preserveAspectRatio: 'xMidYMid meet' });
+}
+
+function ptsPath(pts) {
+  return pts.map(function(p, i) { return (i ? 'L' : 'M') + p[0] + ' ' + p[1]; }).join(' ');
+}
+
+function ptsSmooth(pts) {
+  if (pts.length < 2) return '';
+  var d = 'M' + pts[0][0] + ' ' + pts[0][1];
+  for (var i = 1; i < pts.length - 1; i++) {
+    var mx = (pts[i][0] + pts[i+1][0]) / 2;
+    var my = (pts[i][1] + pts[i+1][1]) / 2;
+    d += ' Q' + pts[i][0] + ' ' + pts[i][1] + ' ' + mx + ' ' + my;
+  }
+  d += ' L' + pts[pts.length-1][0] + ' ' + pts[pts.length-1][1];
+  return d;
+}
+
+function path(attrs, parent) { return el('path', attrs, parent); }
+
+function startDot(svg, x, y) {
+  el('circle', { cx: x, cy: y, r: 6, fill: '#4caf50', stroke: 'white', 'stroke-width': 1.5 }, svg);
+}
+
+// ==================== TRACEURS ====================
+// r() = random entre min et max
+function r(min, max) { return min + Math.random() * (max - min); }
+function ri(min, max) { return Math.floor(r(min, max + 1)); }
+
+function dessineLignes(svg, W, H, larg, style) {
+  // Variante aléatoire : ligne droite, légèrement oblique, ou ondulée très douce
+  var m = 18;
+  var variante = ri(0, 2); // 0=droite, 1=légère pente, 2=très légère courbe
+  var pts = [];
+  var steps = 10;
+  for (var i = 0; i <= steps; i++) {
+    var x = m + (i / steps) * (W - 2 * m);
+    var baseY = H / 2;
+    if (variante === 1) baseY += (i / steps - 0.5) * larg * r(0.3, 0.9); // pente douce
+    if (variante === 2) baseY += Math.sin(i / steps * Math.PI * r(1, 2.5)) * larg * r(0.15, 0.35);
+    pts.push([x, baseY]);
+  }
+  var cor = corridor(pts, larg * r(0.6, 0.85));
+  if (style !== 'pointilles') {
+    path({ d: ptsSmooth(cor.haut), stroke:'#333', 'stroke-width':2.5, fill:'none', 'stroke-linecap':'round' }, svg);
+    path({ d: ptsSmooth(cor.bas),  stroke:'#333', 'stroke-width':2.5, fill:'none', 'stroke-linecap':'round' }, svg);
+    startDot(svg, m, pts[0][1]);
+  }
+  if (style !== 'ruban') {
+    path({ d: ptsSmooth(pts), stroke:'#1a73e8', 'stroke-width':2, fill:'none', 'stroke-dasharray':'9,6', 'stroke-linecap':'round' }, svg);
+  }
+}
+
+function dessineVagues(svg, W, H, larg, style) {
+  var m = 18, steps = 20;
+  var freq = r(1.5, 4.5);        // nombre de cycles
+  var amp  = r(0.3, 0.7) * larg; // amplitude
+  var phase = r(0, Math.PI * 2); // phase de départ aléatoire
+  var decalY = r(-0.1, 0.1) * H; // légère dérive verticale
+  var pts = [];
+  for (var i = 0; i <= steps; i++) {
+    var t = i / steps;
+    var x = m + t * (W - 2 * m);
+    var y = H / 2 + decalY * t + Math.sin(t * Math.PI * 2 * freq + phase) * amp;
+    y = Math.max(H * 0.12, Math.min(H * 0.88, y));
+    pts.push([x, y]);
+  }
+  var cor = corridor(pts, larg * r(0.55, 0.75));
+  if (style !== 'pointilles') {
+    path({ d: ptsSmooth(cor.haut), stroke:'#333', 'stroke-width':2.5, fill:'none', 'stroke-linecap':'round' }, svg);
+    path({ d: ptsSmooth(cor.bas),  stroke:'#333', 'stroke-width':2.5, fill:'none', 'stroke-linecap':'round' }, svg);
+    startDot(svg, m, pts[0][1]);
+  }
+  if (style !== 'ruban') {
+    path({ d: ptsSmooth(pts), stroke:'#1a73e8', 'stroke-width':2, fill:'none', 'stroke-dasharray':'9,6', 'stroke-linecap':'round' }, svg);
+  }
+}
+
+function dessineZigzag(svg, W, H, larg, style) {
+  var m = 18;
+  var steps = ri(5, 10); // nombre de dents variable
+  var ampH = r(0.15, 0.38) * H; // amplitude verticale
+  var centreY = r(0.38, 0.62) * H;
+  var pts = [];
+  for (var i = 0; i <= steps; i++) {
+    var x = m + (i / steps) * (W - 2 * m);
+    var y = centreY + (i % 2 === 0 ? -1 : 1) * ampH;
+    pts.push([x, y]);
+  }
+  var cor = corridor(pts, larg * r(0.45, 0.65));
+  if (style !== 'pointilles') {
+    path({ d: ptsPath(cor.haut), stroke:'#333', 'stroke-width':2.5, fill:'none', 'stroke-linecap':'round', 'stroke-linejoin':'round' }, svg);
+    path({ d: ptsPath(cor.bas),  stroke:'#333', 'stroke-width':2.5, fill:'none', 'stroke-linecap':'round', 'stroke-linejoin':'round' }, svg);
+    startDot(svg, m, pts[0][1]);
+  }
+  if (style !== 'ruban') {
+    path({ d: ptsPath(pts), stroke:'#1a73e8', 'stroke-width':2, fill:'none', 'stroke-dasharray':'9,6', 'stroke-linecap':'round', 'stroke-linejoin':'round' }, svg);
+  }
+}
+
+function dessineCreneau(svg, W, H, larg, style) {
+  var m = 18;
+  var steps = ri(3, 7);
+  var dW = (W - 2 * m) / steps;
+  var niveaux = [r(0.2, 0.45), r(0.55, 0.82)]; // deux niveaux aléatoires
+  var pH = [], pB = [], pM = [];
+  var cy0 = H * niveaux[0];
+  pH.push([m, cy0 - larg * 0.5]); pB.push([m, cy0 + larg * 0.5]); pM.push([m, cy0]);
+  for (var i = 0; i < steps; i++) {
+    var x = m + i * dW, nx = m + (i + 1) * dW;
+    var cy  = H * niveaux[i % 2];
+    var ncy = H * niveaux[(i + 1) % 2];
+    pH.push([x, cy - larg*0.5]);  pH.push([x, ncy - larg*0.5]);  pH.push([nx, ncy - larg*0.5]);
+    pB.push([x, cy + larg*0.5]);  pB.push([x, ncy + larg*0.5]);  pB.push([nx, ncy + larg*0.5]);
+    pM.push([x, cy]); pM.push([x, ncy]); pM.push([nx, ncy]);
+  }
+  if (style !== 'pointilles') {
+    path({ d: ptsPath(pH), stroke:'#333', 'stroke-width':2.5, fill:'none', 'stroke-linecap':'square', 'stroke-linejoin':'miter' }, svg);
+    path({ d: ptsPath(pB), stroke:'#333', 'stroke-width':2.5, fill:'none', 'stroke-linecap':'square', 'stroke-linejoin':'miter' }, svg);
+    startDot(svg, m, cy0);
+  }
+  if (style !== 'ruban') {
+    path({ d: ptsPath(pM), stroke:'#1a73e8', 'stroke-width':2, fill:'none', 'stroke-dasharray':'8,5', 'stroke-linecap':'round', 'stroke-linejoin':'round' }, svg);
+  }
+}
+
+function dessineBoucles(svg, W, H, larg, style) {
+  var m = 18;
+  var ry = r(0.5, 0.85) * larg;
+  var rx = r(0.4, 0.7) * larg;
+  var baseY = r(0.45, 0.72) * H;
+  var espace = rx * r(2.2, 3.2);
+  var n = Math.max(2, Math.floor((W - 2 * m) / espace));
+  var startX = m + rx + ((W - 2 * m) - n * espace) / 2;
+  if (style !== 'pointilles') {
+    el('line', { x1:m, y1:baseY + ry * 0.5, x2:W-m, y2:baseY + ry * 0.5, stroke:'#333', 'stroke-width':2.5, 'stroke-linecap':'round' }, svg);
+    startDot(svg, m, baseY + ry * 0.5);
+  }
+  for (var i = 0; i < n; i++) {
+    var cx2 = startX + i * espace;
+    if (style !== 'pointilles') el('ellipse', { cx:cx2, cy:baseY, rx:rx, ry:ry, stroke:'#333', 'stroke-width':2.5, fill:'none' }, svg);
+    if (style !== 'ruban') el('ellipse', { cx:cx2, cy:baseY, rx:rx*0.55, ry:ry*0.55, stroke:'#1a73e8', 'stroke-width':1.8, fill:'none', 'stroke-dasharray':'7,4' }, svg);
+  }
+}
+
+function dessineCercles(svg, W, H, larg, style) {
+  // Chaque cercle a un rayon légèrement différent
+  var n = ri(2, 4);
+  var rMax = Math.min(H * 0.45, larg * r(0.7, 1.0));
+  var espace = (W - 36) / n;
+  var startX = 18 + espace / 2;
+  for (var i = 0; i < n; i++) {
+    var cx2 = startX + i * espace;
+    var cy2 = H / 2 + r(-0.15, 0.15) * H;
+    var rExt = rMax * r(0.8, 1.0);
+    var rInt = rExt * r(0.35, 0.55);
+    if (style !== 'pointilles') {
+      el('circle', { cx:cx2, cy:cy2, r:rExt, stroke:'#333', 'stroke-width':2.5, fill:'none' }, svg);
+      el('circle', { cx:cx2, cy:cy2, r:rInt, stroke:'#333', 'stroke-width':2, fill:'none' }, svg);
+    }
+    if (style !== 'ruban') {
+      el('circle', { cx:cx2, cy:cy2, r:(rExt+rInt)/2, stroke:'#1a73e8', 'stroke-width':1.8, fill:'none', 'stroke-dasharray':'8,5' }, svg);
+    }
+  }
+}
+
+function dessineSpiral(svg, W, H, larg, style) {
+  var cx2 = r(0.35, 0.65) * W;
+  var cy2 = r(0.3, 0.7) * H;
+  var rMax = Math.min(W * 0.38, H * 0.82) * r(0.75, 1.0);
+  var turns = r(1.8, 3.5);
+  var steps = 100;
+  var pts = [];
+  for (var i = 0; i <= steps; i++) {
+    var angle = (i/steps)*turns*Math.PI*2 - Math.PI/2;
+    var rad = (i/steps)*rMax;
+    pts.push([cx2+Math.cos(angle)*rad, cy2+Math.sin(angle)*rad]);
+  }
+  if (style !== 'pointilles') {
+    path({ d: ptsSmooth(pts), stroke:'#333', 'stroke-width': larg + 3, fill:'none', 'stroke-linecap':'round' }, svg);
+    path({ d: ptsSmooth(pts), stroke:'white', 'stroke-width': Math.max(2, larg - 3), fill:'none', 'stroke-linecap':'round' }, svg);
+  }
+  if (style !== 'ruban') {
+    path({ d: ptsSmooth(pts), stroke:'#1a73e8', 'stroke-width':2, fill:'none', 'stroke-dasharray':'8,5', 'stroke-linecap':'round' }, svg);
+  }
+}
+
+function dessinePonts(svg, W, H, larg, style) {
+  var m = 18;
+  var n = ri(3, 6);
+  var cw = (W - 2 * m) / n;
+  var baseY = r(0.55, 0.8) * H;
+  if (style !== 'pointilles') {
+    el('line', { x1:m, y1:baseY, x2:W-m, y2:baseY, stroke:'#333', 'stroke-width':2.5, 'stroke-linecap':'round' }, svg);
+    startDot(svg, m, baseY);
+  }
+  for (var i = 0; i < n; i++) {
+    var cx2 = m + cw*(i+0.5);
+    var rad = r(0.55, 0.85) * larg;
+    if (style !== 'pointilles') {
+      path({ d:'M'+(cx2-rad)+' '+baseY+' A'+rad+' '+rad+' 0 0 1 '+(cx2+rad)+' '+baseY, stroke:'#333', 'stroke-width':2.5, fill:'none' }, svg);
+    }
+    if (style !== 'ruban') {
+      var ri2 = rad * 0.55;
+      path({ d:'M'+(cx2-ri2)+' '+baseY+' A'+ri2+' '+ri2+' 0 0 1 '+(cx2+ri2)+' '+baseY, stroke:'#1a73e8', 'stroke-width':1.8, fill:'none', 'stroke-dasharray':'7,4' }, svg);
+    }
+  }
+}
+
+// ==================== UTILITAIRE CORRIDOR ====================
+// Génère deux listes de points (haut/bas) formant un corridor autour d'une courbe
+function corridor(pts, larg) {
+  var haut = [], bas = [];
+  for (var i = 0; i < pts.length; i++) {
+    var i0 = Math.max(0, i - 1), i1 = Math.min(pts.length - 1, i + 1);
+    var dx = pts[i1][0] - pts[i0][0], dy = pts[i1][1] - pts[i0][1];
+    var len = Math.sqrt(dx * dx + dy * dy) || 1;
+    var nx = -dy / len, ny = dx / len;
+    haut.push([pts[i][0] + nx * larg, pts[i][1] + ny * larg]);
+    bas.push([pts[i][0]  - nx * larg, pts[i][1]  - ny * larg]);
+  }
+  return { haut: haut, bas: bas };
+}
+
+// ==================== ZIGZAG ARRONDI ====================
+function dessineZigzagArrondi(svg, W, H, larg, style) {
+  var m = 18;
+  var steps = ri(6, 12);
+  var ampH = r(0.18, 0.4) * H;
+  var centreY = r(0.38, 0.62) * H;
+  var pts = [];
+  for (var i = 0; i <= steps; i++) {
+    var x = m + (i / steps) * (W - 2 * m);
+    var y = centreY + (i % 2 === 0 ? -1 : 1) * ampH;
+    pts.push([x, y]);
+  }
+  var cor = corridor(pts, larg * r(0.45, 0.65));
+  if (style !== 'pointilles') {
+    path({ d: ptsSmooth(cor.haut), stroke:'#333', 'stroke-width':2.5, fill:'none', 'stroke-linecap':'round' }, svg);
+    path({ d: ptsSmooth(cor.bas),  stroke:'#333', 'stroke-width':2.5, fill:'none', 'stroke-linecap':'round' }, svg);
+    startDot(svg, m, pts[0][1]);
+  }
+  if (style !== 'ruban') {
+    path({ d: ptsSmooth(pts), stroke:'#1a73e8', 'stroke-width':2, fill:'none', 'stroke-dasharray':'9,6', 'stroke-linecap':'round' }, svg);
+  }
+}
+
+// ==================== ZIGZAG IRRÉGULIER ====================
+function dessineZigzagIrreg(svg, W, H, larg, style) {
+  var m = 18;
+  var n = ri(7, 13);
+  var pts = [];
+  var lastY = r(0.3, 0.7) * H;
+  for (var i = 0; i < n; i++) {
+    var x = m + (i / (n - 1)) * (W - 2 * m);
+    // Chaque point : grande variation verticale, imprévisible
+    var newY = r(0.08, 0.92) * H;
+    // Éviter deux points consécutifs trop proches verticalement
+    while (Math.abs(newY - lastY) < H * 0.25) newY = r(0.08, 0.92) * H;
+    lastY = newY;
+    pts.push([x, newY]);
+  }
+  var cor = corridor(pts, larg * r(0.4, 0.6));
+  if (style !== 'pointilles') {
+    path({ d: ptsPath(cor.haut), stroke:'#333', 'stroke-width':2.5, fill:'none', 'stroke-linecap':'round', 'stroke-linejoin':'round' }, svg);
+    path({ d: ptsPath(cor.bas),  stroke:'#333', 'stroke-width':2.5, fill:'none', 'stroke-linecap':'round', 'stroke-linejoin':'round' }, svg);
+    startDot(svg, m, pts[0][1]);
+  }
+  if (style !== 'ruban') {
+    path({ d: ptsPath(pts), stroke:'#1a73e8', 'stroke-width':2, fill:'none', 'stroke-dasharray':'9,6', 'stroke-linecap':'round', 'stroke-linejoin':'round' }, svg);
+  }
+}
+
+// ==================== TRACÉ LIBRE ====================
+function dessineLibre(svg, W, H, larg, style) {
+  var m = 22;
+  var n = ri(6, 11);
+  var margin = H * 0.1;
+  var pts = [];
+  for (var i = 0; i < n; i++) {
+    pts.push([m + (i / (n - 1)) * (W - 2 * m), r(margin, H - margin)]);
+  }
+  // 3 passes de lissage pour fluidité
+  for (var pass = 0; pass < 3; pass++) {
+    for (var i = 1; i < pts.length - 1; i++) {
+      pts[i][1] = pts[i][1] * 0.5 + (pts[i-1][1] + pts[i+1][1]) * 0.25;
+    }
+  }
+  var w = r(0.55, 0.8);
+  var cor = corridor(pts, larg * w);
+  if (style !== 'pointilles') {
+    path({ d: ptsSmooth(cor.haut), stroke:'#333', 'stroke-width':2.5, fill:'none', 'stroke-linecap':'round' }, svg);
+    path({ d: ptsSmooth(cor.bas),  stroke:'#333', 'stroke-width':2.5, fill:'none', 'stroke-linecap':'round' }, svg);
+    startDot(svg, m, pts[0][1]);
+  }
+  if (style !== 'ruban') {
+    path({ d: ptsSmooth(pts), stroke:'#1a73e8', 'stroke-width':2, fill:'none', 'stroke-dasharray':'9,6', 'stroke-linecap':'round' }, svg);
+  }
+}
+
+// ==================== CONCENTRIQUE ====================
+function dessineConcentrique(svg, W, H, larg, style) {
+  // Forme aléatoire : cercle, ellipse large, ellipse haute, carré arrondi
+  var formes = ['rond', 'ellH', 'ellV', 'carre'];
+  var forme = formes[ri(0, 3)];
+  var cx = r(0.38, 0.62) * W, cy = r(0.35, 0.65) * H;
+  var niveaux = ri(2, 4);
+  var rBase = Math.min(W * 0.38, H * 0.82) * r(0.7, 1.0);
+
+  for (var i = 0; i < niveaux; i++) {
+    var rOuter = rBase * (1 - i / (niveaux + 0.5));
+    var rInner = rOuter * r(0.48, 0.62);
+    var rMid   = (rOuter + rInner) / 2;
+    if (forme === 'rond') {
+      if (style !== 'pointilles') { el('circle',{cx:cx,cy:cy,r:rOuter,stroke:'#333','stroke-width':2.5,fill:'none'},svg); el('circle',{cx:cx,cy:cy,r:rInner,stroke:'#333','stroke-width':2,fill:'none'},svg); }
+      if (style !== 'ruban')      el('circle',{cx:cx,cy:cy,r:rMid,stroke:'#1a73e8','stroke-width':1.8,fill:'none','stroke-dasharray':'8,5'},svg);
+    } else if (forme === 'ellH') {
+      if (style !== 'pointilles') { el('ellipse',{cx:cx,cy:cy,rx:rOuter,ry:rOuter*0.45,stroke:'#333','stroke-width':2.5,fill:'none'},svg); el('ellipse',{cx:cx,cy:cy,rx:rInner,ry:rInner*0.45,stroke:'#333','stroke-width':2,fill:'none'},svg); }
+      if (style !== 'ruban')      el('ellipse',{cx:cx,cy:cy,rx:rMid,ry:rMid*0.45,stroke:'#1a73e8','stroke-width':1.8,fill:'none','stroke-dasharray':'8,5'},svg);
+    } else if (forme === 'ellV') {
+      if (style !== 'pointilles') { el('ellipse',{cx:cx,cy:cy,rx:rOuter*0.55,ry:rOuter,stroke:'#333','stroke-width':2.5,fill:'none'},svg); el('ellipse',{cx:cx,cy:cy,rx:rInner*0.55,ry:rInner,stroke:'#333','stroke-width':2,fill:'none'},svg); }
+      if (style !== 'ruban')      el('ellipse',{cx:cx,cy:cy,rx:rMid*0.55,ry:rMid,stroke:'#1a73e8','stroke-width':1.8,fill:'none','stroke-dasharray':'8,5'},svg);
+    } else { // carré arrondi
+      var rr = rOuter * 0.25;
+      var dO = 'M'+(cx-rOuter+rr)+','+(cy-rOuter)+' h'+(rOuter*2-2*rr)+' a'+rr+','+rr+' 0 0 1 '+rr+','+rr+' v'+(rOuter*2-2*rr)+' a'+rr+','+rr+' 0 0 1 -'+rr+','+rr+' h-'+(rOuter*2-2*rr)+' a'+rr+','+rr+' 0 0 1 -'+rr+',-'+rr+' v-'+(rOuter*2-2*rr)+' a'+rr+','+rr+' 0 0 1 '+rr+',-'+rr+' Z';
+      var ri3 = rInner*0.25;
+      var dI = 'M'+(cx-rInner+ri3)+','+(cy-rInner)+' h'+(rInner*2-2*ri3)+' a'+ri3+','+ri3+' 0 0 1 '+ri3+','+ri3+' v'+(rInner*2-2*ri3)+' a'+ri3+','+ri3+' 0 0 1 -'+ri3+','+ri3+' h-'+(rInner*2-2*ri3)+' a'+ri3+','+ri3+' 0 0 1 -'+ri3+',-'+ri3+' v-'+(rInner*2-2*ri3)+' a'+ri3+','+ri3+' 0 0 1 '+ri3+',-'+ri3+' Z';
+      var rm = rMid*0.25;
+      var dM = 'M'+(cx-rMid+rm)+','+(cy-rMid)+' h'+(rMid*2-2*rm)+' a'+rm+','+rm+' 0 0 1 '+rm+','+rm+' v'+(rMid*2-2*rm)+' a'+rm+','+rm+' 0 0 1 -'+rm+','+rm+' h-'+(rMid*2-2*rm)+' a'+rm+','+rm+' 0 0 1 -'+rm+',-'+rm+' v-'+(rMid*2-2*rm)+' a'+rm+','+rm+' 0 0 1 '+rm+',-'+rm+' Z';
+      if (style !== 'pointilles') { path({d:dO,stroke:'#333','stroke-width':2.5,fill:'none'},svg); path({d:dI,stroke:'#333','stroke-width':2,fill:'none'},svg); }
+      if (style !== 'ruban')      path({d:dM,stroke:'#1a73e8','stroke-width':1.8,fill:'none','stroke-dasharray':'8,5'},svg);
+    }
+  }
+  if (style !== 'pointilles') startDot(svg, cx, cy - rBase);
+}
+
+// ==================== CHAOTIQUE ====================
+function dessineChaotique(svg, W, H, larg, style) {
+  var m = 18;
+  var n = ri(12, 20);
+  var pts = []; var x = m;
+  var xStep = (W - 2 * m) / (n - 1);
+  // Vraiment aléatoire à chaque appel
+  for (var i = 0; i < n; i++) {
+    pts.push([m + i * xStep, r(0.06, 0.94) * H]);
+  }
+  var cor = corridor(pts, larg * r(0.4, 0.6));
+  if (style !== 'pointilles') {
+    path({ d: ptsPath(cor.haut), stroke:'#e53935', 'stroke-width':2.5, fill:'none', 'stroke-linecap':'round', 'stroke-linejoin':'round' }, svg);
+    path({ d: ptsPath(cor.bas),  stroke:'#e53935', 'stroke-width':2.5, fill:'none', 'stroke-linecap':'round', 'stroke-linejoin':'round' }, svg);
+    startDot(svg, m, pts[0][1]);
+  }
+  if (style !== 'ruban') {
+    path({ d: ptsPath(pts), stroke:'#9c27b0', 'stroke-width':2, fill:'none', 'stroke-dasharray':'8,5', 'stroke-linecap':'round', 'stroke-linejoin':'round' }, svg);
+  }
+}
+
+var TRACEURS = {
+  lignes: dessineLignes, vagues: dessineVagues, zigzag: dessineZigzag,
+  'zigzag-arrond': dessineZigzagArrondi, 'zigzag-irreg': dessineZigzagIrreg,
+  creneau: dessineCreneau, boucles: dessineBoucles, cercles: dessineCercles,
+  spirale: dessineSpiral, ponts: dessinePonts,
+  libre: dessineLibre, concentrique: dessineConcentrique, chaotique: dessineChaotique,
+};
+
+// ==================== CONSTRUCTEURS DE PAGE ====================
+
+function creerHeader(prenom, petit) {
+  var hd = document.createElement('div');
+  hd.className = 'page-header' + (petit ? ' page-header-sm' : '');
+  var t = document.createElement('div');
+  t.className = 'titre';
+  t.textContent = '✏️ Graphisme';
+  var inf = document.createElement('div');
+  inf.className = 'infos';
+  var sp1 = document.createElement('span');
+  sp1.textContent = prenom || 'Prénom : ___________';
+  var sp2 = document.createElement('span');
+  sp2.textContent = 'Date : ___________';
+  inf.appendChild(sp1); inf.appendChild(sp2);
+  hd.appendChild(t); hd.appendChild(inf);
+  return hd;
+}
+
+function creerPageFiche(prenom, exosTypes, numPage, nbTotal, larg, style, petit) {
+  var conteneur = document.createElement('div');
+  conteneur.appendChild(creerHeader(prenom, petit));
+
+  // Consigne
+  var cons = document.createElement('div');
+  var types_uniques = [...new Set(exosTypes)];
+  var cs = types_uniques.length === 1 ? CONSIGNES_MAP[types_uniques[0]] : 'Regarde bien chaque exercice et suis le chemin avec ton marqueur';
+  cons.className = 'consigne' + (petit ? ' consigne-sm' : '');
+  cons.textContent = '👁️ ' + cs;
+  conteneur.appendChild(cons);
+
+  // Exercices
+  var exoCont = document.createElement('div');
+  exoCont.className = 'exercices-container';
+
+  // Hauteur de chaque SVG
+  var svgH = larg * 2.4 + 16;
+  var W = petit ? 360 : 530;
+
+  exosTypes.forEach(function(type, i) {
+    var wrap = document.createElement('div');
+    wrap.className = 'exo-wrap';
+
+    if (types_uniques.length > 1) {
+      var lbl = document.createElement('div');
+      lbl.style.cssText = 'font-size:0.62rem;color:#aaa;margin-bottom:1px;margin-left:4px;';
+      lbl.textContent = (i+1) + '. ' + NOMS_MAP[type];
+      wrap.appendChild(lbl);
+    }
+
+    var svg = creerSVG(W, svgH);
+    el('rect', { x:0, y:0, width:W, height:svgH, fill:'#fefefe' }, svg);
+    if (TRACEURS[type]) TRACEURS[type](svg, W, svgH, larg, style);
+    wrap.appendChild(svg);
+    exoCont.appendChild(wrap);
+  });
+
+  conteneur.appendChild(exoCont);
+
+  // Footer
+  var foot = document.createElement('div');
+  foot.className = 'page-footer';
+  foot.textContent = 'CLIS Pouembout — Fiche ' + numPage + ' / ' + nbTotal;
+  conteneur.appendChild(foot);
+
+  return conteneur;
+}
+
+function creerPageCouverture(prenom, sequence) {
+  var div = document.createElement('div');
+  div.style.cssText = 'display:flex;flex-direction:column;align-items:center;justify-content:flex-start;height:100%;width:100%;';
+
+  // Titre
+  var t = document.createElement('div');
+  t.className = 'couv-titre';
+  t.innerHTML = '<h2>✏️ Mon Cahier de Graphisme</h2><div class="soustitre">CLIS — École de Pouembout · ' + new Date().toLocaleDateString('fr-FR') + '</div>';
+  div.appendChild(t);
+
+  // Champs prénom + date
+  var champs = document.createElement('div');
+  champs.className = 'couv-champs';
+  champs.innerHTML =
+    '<div class="couv-champ">Prénom :&nbsp;<div class="ligne">' + (prenom || '') + '</div></div>' +
+    '<div class="couv-champ">Date de début :&nbsp;<div class="ligne"></div></div>';
+  div.appendChild(champs);
+
+  // Bloc suivi style "ordre alphabétique"
+  var n = sequence.length;
+  // Calcul grille (même algo que ordre-alpha)
+  var cols = n <= 6 ? 3 : n <= 12 ? 4 : n <= 20 ? 5 : n <= 30 ? 6 : 8;
+  var lignes = Math.ceil(n / cols);
+  var largeurDispo = 155, hauteurDispo = 115; // en mm
+  var tailleCase = Math.min(largeurDispo / cols, hauteurDispo / lignes) - 1.5;
+  var fontSize = Math.max(9, Math.round(tailleCase * 1.4));
+
+  var cases = '';
+  for (var i = 1; i <= n; i++) {
+    cases += '<div class="case-reussite" style="font-size:' + fontSize + 'pt;">' + i + '</div>';
+  }
+
+  var bloc = document.createElement('div');
+  bloc.className = 'suivi-bloc';
+  bloc.innerHTML =
+    '<div class="suivi-titre">⭐ Mes réussites</div>' +
+    '<div class="suivi-consigne">Je colorie la case quand j\'ai fini la fiche.</div>' +
+    '<div class="grille-reussites" style="grid-template-columns: repeat(' + cols + ', ' + tailleCase + 'mm); gap: 4px;">' + cases + '</div>';
+  div.appendChild(bloc);
+
+  return div;
+}
+
+// ==================== GÉNÉRATION PRINCIPALE ====================
+
+function generer() {
+  var prenom = document.getElementById('prenom').value;
+  var nbPages = parseInt(document.getElementById('nb-pages').value) || 8;
+  var nbLignes = parseInt(document.getElementById('nb-lignes').value);
+  var diff = document.getElementById('difficulte').value;
+  var style = document.getElementById('style-trace').value;
+  var ordre = document.getElementById('ordre-traces').value;
+  var larg = LARGEURS[diff];
+
+  var sequence = getSequenceTracés(nbPages, nbLignes, ordre);
+  var zone = document.getElementById('preview-zone');
+  zone.innerHTML = '';
+
+  if (modeImpression === 'normal') {
+    genererNormal(zone, prenom, sequence, nbPages, larg, style);
+  } else {
+    genererLivret(zone, prenom, sequence, nbPages, larg, style);
+  }
+}
+
+function genererNormal(zone, prenom, sequence, nbPages, larg, style) {
+  // Page couverture
+  var couv = document.createElement('div');
+  couv.className = 'page-a4 page-couverture';
+  couv.appendChild(creerPageCouverture(prenom, sequence));
+  zone.appendChild(couv);
+
+  // Pages fiches
+  sequence.forEach(function(exos, i) {
+    var page = document.createElement('div');
+    page.className = 'page-a4';
+    page.appendChild(creerPageFiche(prenom, exos, i+1, nbPages, larg, style, false));
+    zone.appendChild(page);
+  });
+}
+
+// ==================== MODE LIVRET ====================
+// Algorithme livret : impose [dernier, 1], [2, avant-dernier], ...
+// Pages logiques : 0 = couverture, 1..N = fiches
+function getOrdrelivret(n) {
+  // n = nb total de pages logiques (couv + fiches)
+  // Padder à multiple de 4
+  var total = n;
+  while (total % 4 !== 0) total++;
+  // Pages fantômes = pages vides
+  var ordre = []; // chaque élément = [gauche, droite] (null = vide)
+  var lo = 0, hi = total - 1;
+  while (lo < hi) {
+    ordre.push([hi, lo]);   // recto : droite=hi (côté droit), gauche=lo (côté gauche) → imprimé : [hi, lo]
+    lo++; hi--;
+    if (lo < hi) {
+      ordre.push([lo, hi]); // verso
+      lo++; hi--;
+    }
+  }
+  return ordre;
+}
+
+function genererLivret(zone, prenom, sequ<script src="libs/clis-arcade.js"></script>

@@ -1,0 +1,953 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Ordre alphabétique — CLIS Pouembout</title>
+<style>
+  :root {
+    --violet: #5b2d8e;
+    --violet-clair: #ede0ff;
+    --jaune: #f4c430;
+    --vert: #4caf50;
+    --gris: #555;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    font-family: 'Verdana', 'Arial', sans-serif;
+    background: #eef2f7;
+    color: #222;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  /* ====== BARRE PARAMS ====== */
+  .params {
+    position: sticky; top: 0;
+    background: var(--violet); color: white;
+    padding: 14px 24px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+    z-index: 100;
+    display: flex; flex-wrap: wrap; gap: 14px; align-items: flex-end;
+  }
+  .params h1 { margin: 0; font-size: 17px; flex-basis: 100%; }
+  .params label { font-size: 13px; display: flex; flex-direction: column; gap: 3px; }
+  .params select, .params input[type=number] {
+    padding: 6px 8px; border-radius: 4px; border: none; font-size: 14px;
+  }
+  .params button {
+    background: var(--jaune); color: #222; border: none;
+    padding: 9px 16px; border-radius: 4px; font-weight: bold;
+    cursor: pointer; font-size: 13px;
+  }
+  .btn-print { background: var(--vert) !important; color: white !important; }
+  .btn-corr  { background: #fff !important; color: var(--violet) !important; border: 2px solid white !important; }
+
+  /* ====== PAGES ====== */
+  .pages-container { padding: 20px; }
+  .page {
+    background: white;
+    width: 210mm; min-height: 297mm;
+    margin: 0 auto 20px auto;
+    padding: 14mm;
+    box-shadow: 0 2px 12px rgba(0,0,0,0.15);
+    page-break-after: always;
+    page-break-inside: avoid;
+    position: relative;
+  }
+  /* Mode livret : hauteur stricte A4, flex column pour auto-répartition */
+  body.mode-livret .page {
+    height: 297mm; min-height: unset;
+    display: flex; flex-direction: column;
+    /* Pas d'overflow sur la page — c'est l'exo-bloc qui absorbe */
+  }
+  body.mode-livret .exos-wrap {
+    flex: 1; display: flex; flex-direction: column; min-height: 0; overflow: hidden;
+  }
+  body.mode-livret .exo-bloc {
+    flex: 1; display: flex; flex-direction: column;
+    margin-bottom: 10px; min-height: 0; overflow: hidden;
+  }
+  body.mode-livret .exo-bloc:last-child { margin-bottom: 0; }
+  /* Les zones d'écriture s'étirent pour remplir l'espace dispo */
+  body.mode-livret .lignes-reecriture { flex: 1; justify-content: space-around; }
+  body.mode-livret .lignes-reponse    { flex: 1; align-content: space-around; }
+  body.mode-livret .choix-mots        { flex: 1; align-content: center; }
+
+  /* ====== EN-TÊTE ====== */
+  .header-fiche {
+    display: flex; justify-content: space-between; align-items: center;
+    border-bottom: 2px solid var(--violet);
+    padding-bottom: 6px; margin-bottom: 10px;
+  }
+  .header-fiche .titre { font-size: 17px; font-weight: bold; color: var(--violet); }
+  .header-fiche .meta  { font-size: 11px; color: var(--gris); }
+  .nom-ligne {
+    display: flex; gap: 18px; margin-bottom: 12px; font-size: 13px;
+  }
+  .nom-ligne span { border-bottom: 1px solid #999; padding: 2px 80px 2px 4px; }
+
+  /* ====== CONSIGNE ====== */
+  .consigne {
+    background: var(--violet-clair);
+    border-left: 4px solid var(--violet);
+    padding: 8px 14px; margin-bottom: 16px;
+    font-size: 14px; font-weight: bold; border-radius: 4px;
+  }
+  .badge-niveau {
+    display: inline-block;
+    background: var(--violet); color: white;
+    font-size: 11px; padding: 2px 8px; border-radius: 10px;
+    margin-left: 8px; font-weight: normal; vertical-align: middle;
+  }
+
+  /* ====== EXERCICE ====== */
+  .exo-bloc {
+    border: 2px solid var(--violet);
+    border-radius: 10px;
+    padding: 14px 18px;
+    margin-bottom: 18px;
+  }
+  .exo-num {
+    font-weight: bold; color: var(--violet);
+    font-size: 14px; margin-bottom: 10px;
+  }
+
+  /* TYPE A : rangement de mots */
+  .mots-source {
+    display: flex; flex-wrap: wrap; gap: 10px;
+    margin-bottom: 14px;
+  }
+  .mot-tag {
+    background: var(--violet-clair);
+    border: 2px solid var(--violet);
+    border-radius: 8px;
+    padding: 6px 14px;
+    font-size: 16px; font-weight: bold;
+    letter-spacing: 0.5px;
+  }
+  .mot-tag .lettre-clé {
+    text-decoration: underline;
+    color: var(--violet);
+  }
+
+  /* Lignes de réponse */
+  .lignes-reponse {
+    display: flex; gap: 10px; flex-wrap: wrap;
+  }
+  .ligne-reponse {
+    display: flex; align-items: center; gap: 6px;
+    border-bottom: 2px solid #bbb;
+    padding: 6px 4px; min-width: 140px;
+    font-size: 15px;
+  }
+  .ligne-reponse .num-ordre {
+    background: var(--violet); color: white;
+    width: 22px; height: 22px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 12px; font-weight: bold; flex-shrink: 0;
+  }
+  .correction-mot {
+    color: var(--vert); font-weight: bold; font-size: 15px;
+  }
+
+  /* TYPE B : entourer le premier/dernier */
+  .choix-mots {
+    display: flex; gap: 14px; flex-wrap: wrap; align-items: center;
+  }
+  .choix-mot {
+    border: 2px solid #ccc; border-radius: 8px;
+    padding: 8px 16px; font-size: 16px; font-weight: bold;
+  }
+  .choix-mot.correct-entoure {
+    border: 3px solid var(--vert); background: #e8f5e9;
+    color: var(--vert);
+  }
+
+  /* TYPE C : suite alphabétique à compléter */
+  .suite-alpha {
+    display: flex; gap: 8px; align-items: center; flex-wrap: wrap;
+  }
+  .case-lettre {
+    width: 36px; height: 40px;
+    border: 2px solid var(--violet); border-radius: 6px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 20px; font-weight: bold; text-transform: uppercase;
+  }
+  .case-vide {
+    border-style: dashed; color: transparent;
+    background: #f9f4ff;
+  }
+  .case-vide.corr { color: var(--vert); border-style: solid; border-color: var(--vert); }
+
+  /* ====== PAGE DE GARDE ====== */
+  .garde {
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    text-align: center; min-height: 200px; padding: 20px;
+    border: 3px solid var(--violet); border-radius: 16px;
+    margin-bottom: 24px; background: var(--violet-clair);
+  }
+  .garde h2 { color: var(--violet); font-size: 24px; margin: 0 0 8px 0; }
+  .garde .sous { font-size: 14px; color: var(--gris); }
+
+  /* ====== LIVRET UI ====== */
+  .livret-controls {
+    display: none; flex-wrap: wrap; gap: 10px; align-items: flex-end;
+    flex-basis: 100%;
+    background: rgba(255,255,255,0.12);
+    border-left: 3px solid var(--jaune);
+    padding: 8px 12px; border-radius: 4px;
+  }
+  .livret-controls.visible { display: flex; }
+  .livret-bloc {
+    display: flex; gap: 6px; align-items: center;
+    background: rgba(255,255,255,0.15); padding: 6px 10px; border-radius: 6px;
+  }
+  .livret-bloc label { font-size: 12px; margin: 0; }
+  .livret-bloc select, .livret-bloc input { font-size: 13px; padding: 4px 6px; border-radius: 4px; border:none; }
+  .livret-bloc input[type=number] { width: 52px; }
+  .sep-livret { color: var(--jaune); font-size: 18px; font-weight: bold; padding: 0 4px; }
+
+  /* TYPE D : réécriture */
+  .lignes-reecriture {
+    display: flex; flex-direction: column; gap: 8px; margin-top: 6px;
+  }
+  .ligne-ecrit {
+    display: flex; align-items: center; gap: 8px;
+  }
+  .ligne-ecrit .num-ordre {
+    background: var(--violet); color: white;
+    width: 22px; height: 22px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 12px; font-weight: bold; flex-shrink: 0;
+  }
+  .ligne-ecrit .trait {
+    flex: 1; border-bottom: 2px solid #bbb; min-height: 38px;
+    padding-left: 6px; font-size: 15px;
+    display: flex; align-items: flex-end; padding-bottom: 4px;
+  }
+  .ligne-ecrit .trait.corr { color: var(--vert); font-weight: bold; }
+  /* Case MHM style pour la réécriture */
+  .case-mhm {
+    flex: 1; border: 2px solid #bbb; border-radius: 6px;
+    min-height: 38px; padding: 4px 10px;
+    font-size: 15px; display: flex; align-items: center;
+    background: #fafafa;
+  }
+  .case-mhm.corr { border-color: var(--vert); color: var(--vert); font-weight: bold; background: #f0fff4; }
+
+  /* ====== PAGE DE GARDE LIVRET ====== */
+  .garde-livret {
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: flex-start;
+    text-align: center; height: 100%; gap: 14px;
+    padding-top: 10px;
+  }
+  .garde-livret h2 { color: var(--violet); font-size: 26px; margin: 0; }
+  .garde-livret .sous { font-size: 14px; color: var(--gris); margin: 0; }
+  .garde-livret .nom-bloc {
+    border: 2px solid var(--violet); border-radius: 12px;
+    padding: 14px 40px; width: 90%;
+    display: flex; flex-direction: column; gap: 12px; align-items: flex-start;
+  }
+  .garde-livret .nom-bloc .champ {
+    border-bottom: 2px solid #aaa; padding: 4px 4px 4px 4px;
+    font-size: 15px; width: 100%; text-align: left;
+  }
+
+  /* ====== CASES DE SUIVI (style résolution de problèmes) ====== */
+  .suivi-bloc {
+    width: 90%; border: 2px solid var(--violet); border-radius: 12px;
+    padding: 12px 16px; text-align: left; flex: 1;
+    display: flex; flex-direction: column; gap: 8px;
+  }
+  .suivi-titre {
+    font-weight: bold; color: var(--violet); font-size: 14px;
+  }
+  .suivi-consigne { font-size: 12px; color: var(--gris); }
+  .grille-reussites {
+    display: grid; gap: 5px; margin: 0 auto;
+    /* cols et taille injectés en inline style depuis le JS */
+  }
+  .case-reussite {
+    border: 2px solid var(--violet); border-radius: 6px;
+    display: flex; align-items: center; justify-content: center;
+    font-weight: bold; color: var(--violet);
+    background: white; aspect-ratio: 1 / 1;
+  }
+
+  /* ====== PRINT ====== */
+  @media print {
+    .params { display: none !important; }
+    .pages-container { padding: 0; }
+    .page {
+      box-shadow: none; margin: 0;
+      /* Livret : hauteur stricte maintenue à l'impression (flex remplit la page) */
+      page-break-after: always;
+      page-break-inside: avoid;
+    }
+    .page:last-child { page-break-after: auto; }
+    body { background: white; }
+    @page { size: A4; margin: 0; }
+  }
+</style>
+</head>
+<body>
+
+<!-- BARRE PARAMÈTRES -->
+<div class="params">
+  <h1>📚 Ordre alphabétique — Générateur de fiches</h1>
+
+  <label>Mode
+    <select id="sel-mode" onchange="toggleMode()">
+      <option value="fiche">Fiche unique</option>
+      <option value="livret">Livret</option>
+    </select>
+  </label>
+
+  <label>Niveau
+    <select id="sel-niveau">
+      <option value="1">1ère lettre</option>
+      <option value="2">2ème lettre (même 1ère)</option>
+      <option value="3">3ème lettre (mêmes 2 premières)</option>
+    </select>
+  </label>
+
+  <!-- FICHE UNIQUE -->
+  <label id="lbl-type">Type d'exercice
+    <select id="sel-type">
+      <option value="ranger">Ranger (numéroter)</option>
+      <option value="reecrire">Réécrire dans l'ordre</option>
+      <option value="entourer">Entourer le 1er / le dernier</option>
+      <option value="suite">Compléter la suite alphabétique</option>
+    </select>
+  </label>
+
+  <label id="lbl-nbexo">Nb d'exercices
+    <select id="sel-nbexo">
+      <option value="3">3</option>
+      <option value="4" selected>4</option>
+      <option value="5">5</option>
+      <option value="6">6</option>
+      <option value="8">8</option>
+    </select>
+  </label>
+
+  <label>Nb de mots / exercice
+    <select id="sel-nbmots">
+      <option value="3">3 mots</option>
+      <option value="4" selected>4 mots</option>
+      <option value="5">5 mots</option>
+      <option value="6">6 mots</option>
+    </select>
+  </label>
+
+  <label>Thème
+    <select id="sel-theme">
+      <option value="animaux">Animaux</option>
+      <option value="fruits">Fruits &amp; légumes</option>
+      <option value="ecole">École</option>
+      <option value="nature">Nature / NC</option>
+      <option value="corps">Corps humain</option>
+      <option value="maison">Maison</option>
+      <option value="melange" selected>Mélange</option>
+    </select>
+  </label>
+
+  <label>Police
+    <select id="sel-police">
+      <option value="Verdana">Verdana</option>
+      <option value="Arial">Arial</option>
+      <option value="'Comic Sans MS'">Comic Sans</option>
+      <option value="'Courier New'">Courier</option>
+    </select>
+  </label>
+
+  <!-- LIVRET OPTIONS -->
+  <div class="livret-controls" id="livret-ctrl">
+    <div class="livret-bloc">
+      <label>Bloc 1 — Type</label>
+      <select id="lv-type1">
+        <option value="ranger">Ranger (numéroter)</option>
+        <option value="reecrire" selected>Réécrire dans l'ordre</option>
+        <option value="entourer">Entourer 1er/dernier</option>
+        <option value="suite">Suite alphabétique</option>
+      </select>
+      <label>×</label>
+      <input type="number" id="lv-nb1" value="3" min="1" max="8">
+      <label>exo/page</label>
+    </div>
+    <div class="sep-livret">→</div>
+    <div class="livret-bloc">
+      <label>Bloc 2 — Type</label>
+      <select id="lv-type2">
+        <option value="ranger">Ranger (numéroter)</option>
+        <option value="reecrire">Réécrire dans l'ordre</option>
+        <option value="entourer" selected>Entourer 1er/dernier</option>
+        <option value="suite">Suite alphabétique</option>
+      </select>
+      <label>×</label>
+      <input type="number" id="lv-nb2" value="4" min="1" max="8">
+      <label>exo/page</label>
+    </div>
+    <div class="sep-livret">→</div>
+    <div class="livret-bloc">
+      <label>Bloc 3 (optionnel)</label>
+      <select id="lv-type3">
+        <option value="aucun" selected>— aucun —</option>
+        <option value="ranger">Ranger (numéroter)</option>
+        <option value="reecrire">Réécrire dans l'ordre</option>
+        <option value="entourer">Entourer 1er/dernier</option>
+        <option value="suite">Suite alphabétique</option>
+      </select>
+      <input type="number" id="lv-nb3" value="2" min="1" max="8">
+      <label>exo/page</label>
+    </div>
+    <div class="sep-livret">×</div>
+    <div class="livret-bloc">
+      <label>Répétitions du cycle</label>
+      <input type="number" id="lv-cycles" value="3" min="1" max="10">
+    </div>
+  </div>
+
+  <button onclick="generer()">🔄 Générer</button>
+  <button class="btn-corr" onclick="toggleCorrection()">✔ Correction</button>
+  <button class="btn-print" onclick="window.print()">🖨 Imprimer</button>
+</div>
+
+<div class="pages-container" id="sortie"></div>
+
+<script>
+/* ============================================================
+   BANQUES DE MOTS PAR THÈME ET NIVEAU
+   Chaque entrée : { mot, groupe }
+   groupe = préfixe commun selon le niveau ciblé
+============================================================ */
+const BANQUES = {
+  animaux: [
+    "abeille","aigle","âne","araignée",
+    "baleine","biche","buffle","bœuf",
+    "canard","chat","cheval","chien","chèvre","chouette","cigale","cigogne","cochon",
+    "dauphin","dindon","dromadaire",
+    "écureuil","éléphant","escargot",
+    "flamant","fourmi","fox","grenouille",
+    "hamster","hérisson","hibou","hippopotame",
+    "jaguar","kangourou","koala",
+    "lapin","lézard","lion","loup","loutre",
+    "mante","marmotte","merle","moineau","mouton",
+    "nounours","oie","ours","outarde",
+    "paon","papillon","perroquet","phoque","pie","pieuvre","pintade","pigeon","poisson","poulain","poule","puma",
+    "raton","renard","rhinocéros",
+    "salamandre","sanglier","sardine","serpent","singe",
+    "taureau","tigre","tortue","toucan",
+    "vache","vautour","vipère",
+    "zèbre"
+  ],
+  fruits: [
+    "abricot","ananas","avocat",
+    "banane","betterave","brocoli",
+    "carotte","cerise","citron","clémentine","courgette","concombre",
+    "datte","épinard","figue","fraise","framboise",
+    "goyave","grenade","groseille",
+    "haricot","igname","kiwi","kumquat",
+    "laitue","litchi","mandarine","mangue","melon","mûre",
+    "navet","nectarine","noix",
+    "olive","orange","pamplemousse","papaye","pastèque","pêche","poire","poireau","poivron","pomme","prune",
+    "radis","raisin","tomate"
+  ],
+  ecole: [
+    "agenda","ardoise","atlas",
+    "bureau","bâton","bille",
+    "cahier","calculatrice","carnet","cartable","ciseaux","classeur","colle","couleur","craie","crayon",
+    "dessin","dictée","dossier",
+    "effaceur","élève","encre","étiquette",
+    "feuille","fiche","fichier","feutres",
+    "gomme","gouvernail","grille",
+    "image","leçon","lettre","livre",
+    "maître","maitresse","manuel","marqueur","mathématiques",
+    "note","page","pinceau","prise","problème",
+    "pupitre","règle","reliure","réponse","résultat",
+    "sac","stylo","syllabe",
+    "tableau","taille-crayon","texte","titre","trousse",
+    "vocabulaire"
+  ],
+  nature: [
+    "arbre","arc-en-ciel","azur",
+    "baie","bambou","banyan","brise",
+    "cocotier","corail","coquillage",
+    "falaise","fleur","forêt",
+    "igname","île","lagon","mangrove","mer","montagne",
+    "nickel","nuage","océan","oiseau","ombre","palmier",
+    "paille","pierres","pluie","pointe","presqu'île",
+    "récif","rivière","rocher","rosée",
+    "sable","savane","soleil","source",
+    "tempête","terre","tonnerre","torrent","tribu",
+    "vague","vallée","végétation","vent","volcan"
+  ],
+  corps: [
+    "bras","bouche","buste",
+    "cheville","cheveux","cœur",
+    "dent","doigt","dos","épaule","estomac",
+    "front","genou","gorge",
+    "hanche","jambe","joue","langue","lèvre",
+    "main","menton","mollet",
+    "nez","nombril","nuque","œil","oreille","orteil",
+    "paume","peau","pied","poignet","poitrine","pouce","poumon",
+    "tempe","tête","tibia","ventre","visage"
+  ],
+  maison: [
+    "armoire","assiette","aspirateur",
+    "baignoire","balai","balcon",
+    "canapé","casserole","chambre","chaise","clé","couloir","couteau","cuisine","couverture",
+    "drap","escalier","étagère","fenêtre","fourchette","four",
+    "garage","grenier","lampe","lavabo","lit",
+    "miroir","mur",
+    "nappe","parquet","porte","poubelle","prise",
+    "réfrigérateur","rideau","robinet","salon","savon",
+    "serviette","siège","sol","table","tapis","terrasse","tiroir","toit","verre","volet"
+  ]
+};
+
+// Mélange : on pioche dans toutes les banques
+function getBanqueMelange() {
+  const all = [];
+  Object.values(BANQUES).forEach(b => b.forEach(m => all.push(m)));
+  return [...new Set(all)];
+}
+
+function getBanque(theme) {
+  if (theme === 'melange') return getBanqueMelange();
+  return BANQUES[theme] || getBanqueMelange();
+}
+
+/* ============================================================
+   UTILITAIRES
+============================================================ */
+function shuffle(arr) {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+function sansAccent(str) {
+  return str.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+}
+
+function alphaSort(mots) {
+  return [...mots].sort((a, b) => sansAccent(a).localeCompare(sansAccent(b)));
+}
+
+// Pour niveau 2 : mots partageant la même 1ère lettre
+// Pour niveau 3 : mots partageant les 2 premières lettres
+function grouperParPrefixe(banque, niveau) {
+  const groupes = {};
+  for (const mot of banque) {
+    const s = sansAccent(mot);
+    if (s.length < niveau) continue;
+    const prefixe = s.slice(0, niveau - 1); // niveau 2 → préfixe longueur 1
+    if (!groupes[prefixe]) groupes[prefixe] = [];
+    groupes[prefixe].push(mot);
+  }
+  // Ne garder que groupes avec assez de mots
+  return Object.values(groupes).filter(g => g.length >= 4);
+}
+
+// Tire n mots selon le niveau
+function tirerMots(banque, niveau, n) {
+  if (niveau === 1) {
+    // Mots avec 1ères lettres différentes
+    const parLettre = {};
+    for (const m of shuffle(banque)) {
+      const l = sansAccent(m)[0];
+      if (!parLettre[l]) parLettre[l] = m;
+    }
+    const candidats = Object.values(parLettre);
+    if (candidats.length < n) return null;
+    return shuffle(candidats).slice(0, n);
+  } else {
+    const groupes = grouperParPrefixe(banque, niveau);
+    if (groupes.length === 0) return null;
+    const g = shuffle(groupes)[0];
+    if (g.length < n) return null;
+    return shuffle(g).slice(0, n);
+  }
+}
+
+/* ============================================================
+   GÉNÉRATION DE LA LETTRE CLÉ À SOULIGNER
+============================================================ */
+function marquerLettreClé(mot, niveau) {
+  // Niveau 1 → toujours lettre 1
+  // Niveau 2 → lettre 1 ou 2 au hasard
+  // Niveau 3 → lettre 1, 2 ou 3 au hasard
+  const pos = Math.floor(Math.random() * niveau); // 0-indexé : 0, ou 0-1, ou 0-2
+  return mot.slice(0, pos)
+    + `<span class="lettre-clé">${mot[pos] || ''}</span>`
+    + mot.slice(pos + 1);
+}
+
+/* ============================================================
+   TYPES D'EXERCICES
+============================================================ */
+
+// Libellés lisibles
+const TYPE_LABELS = {
+  ranger:   "Ranger dans l'ordre (numéroter)",
+  reecrire: "Réécrire dans l'ordre alphabétique",
+  entourer: "Entourer le 1er / le dernier",
+  suite:    "Compléter la suite alphabétique"
+};
+
+function exoRanger(mots, niveau, corr) {
+  const tries = alphaSort(mots);
+  const shuffled = shuffle(mots);
+  let html = `<div class="mots-source">`;
+  shuffled.forEach(m => {
+    html += `<span class="mot-tag">${marquerLettreClé(m, niveau)}</span>`;
+  });
+  html += `</div>`;
+  html += `<div class="lignes-reponse">`;
+  for (let i = 0; i < mots.length; i++) {
+    html += `<div class="ligne-reponse">
+      <div class="num-ordre">${i+1}</div>
+      ${corr ? `<span class="correction-mot">${tries[i]}</span>` : ''}
+    </div>`;
+  }
+  html += `</div>`;
+  return html;
+}
+
+// TYPE D : réécrire les mots dans l'ordre (cases MHM style)
+function exoReecrire(mots, niveau, corr) {
+  const tries = alphaSort(mots);
+  const shuffled = shuffle(mots);
+  let html = `<div class="mots-source">`;
+  shuffled.forEach(m => {
+    html += `<span class="mot-tag">${marquerLettreClé(m, niveau)}</span>`;
+  });
+  html += `</div><div class="lignes-reecriture">`;
+  for (let i = 0; i < mots.length; i++) {
+    html += `<div class="ligne-ecrit">
+      <div class="num-ordre">${i+1}</div>
+      <div class="case-mhm${corr ? ' corr' : ''}">${corr ? tries[i] : ''}</div>
+    </div>`;
+  }
+  html += `</div>`;
+  return html;
+}
+
+function exoEntourer(mots, niveau, corr) {
+  // Demande : entourer le premier ET le dernier
+  const tries = alphaSort(mots);
+  const premier = tries[0];
+  const dernier = tries[tries.length - 1];
+  const shuffled = shuffle(mots);
+  let html = `<div style="margin-bottom:10px;font-size:13px;color:var(--gris);">
+    Entoure le mot qui vient <strong>en premier</strong> et le mot qui vient <strong>en dernier</strong> dans l'alphabet.
+  </div>`;
+  html += `<div class="choix-mots">`;
+  shuffled.forEach(m => {
+    const ok = corr && (m === premier || m === dernier);
+    html += `<div class="choix-mot${ok ? ' correct-entoure' : ''}">${marquerLettreClé(m, niveau)}</div>`;
+  });
+  html += `</div>`;
+  if (corr) {
+    html += `<div style="margin-top:10px;font-size:13px;color:var(--vert);">
+      1er : <strong>${premier}</strong> — dernier : <strong>${dernier}</strong>
+    </div>`;
+  }
+  return html;
+}
+
+function exoSuite(corr) {
+  // Choisit une lettre de départ, demande de compléter des trous dans la suite
+  const alpha = 'abcdefghijklmnopqrstuvwxyz'.split('');
+  const debut = Math.floor(Math.random() * 18); // max pour avoir 8 lettres
+  const segment = alpha.slice(debut, debut + 8);
+  // Créer des trous : positions 1, 3, 5 (0-indexé)
+  const trous = [1, 3, 5, 7];
+  let html = `<div style="margin-bottom:10px;font-size:13px;color:var(--gris);">
+    Complète la suite alphabétique :
+  </div><div class="suite-alpha">`;
+  segment.forEach((lettre, i) => {
+    if (trous.includes(i)) {
+      html += `<div class="case-lettre case-vide${corr ? ' corr' : ''}">${lettre.toUpperCase()}</div>`;
+    } else {
+      html += `<div class="case-lettre">${lettre.toUpperCase()}</div>`;
+    }
+    if (i < segment.length - 1) html += `<span style="font-size:22px;color:#bbb;">→</span>`;
+  });
+  html += `</div>`;
+  return html;
+}
+
+/* ============================================================
+   GÉNÉRATION PRINCIPALE
+============================================================ */
+let modeCorr = false;
+let dernierParams = null;
+
+function toggleMode() {
+  const m = document.getElementById('sel-mode').value;
+  document.getElementById('livret-ctrl').classList.toggle('visible', m === 'livret');
+  document.getElementById('lbl-type').style.display   = m === 'livret' ? 'none' : '';
+  document.getElementById('lbl-nbexo').style.display  = m === 'livret' ? 'none' : '';
+  document.body.classList.toggle('mode-livret', m === 'livret');
+}
+
+function toggleCorrection() {
+  modeCorr = !modeCorr;
+  if (dernierParams) generer(true);
+}
+
+/* --- Tirage d'exercices pour un type donné --- */
+function tirerExercices(banque, niveau, type, nbMots, count, usedMots) {
+  const exos = [];
+  let tentatives = 0;
+  while (exos.length < count && tentatives < 300) {
+    tentatives++;
+    if (type === 'suite') {
+      exos.push({ mots: [], type });
+      continue;
+    }
+    const mots = tirerMots(banque, niveau, nbMots);
+    if (!mots) continue;
+    const key = type + '|' + alphaSort(mots).join('|');
+    if (usedMots.has(key)) continue;
+    usedMots.add(key);
+    exos.push({ mots, type });
+  }
+  return exos;
+}
+
+/* --- Rendu d'un exercice --- */
+function renderExo(exo, niveau, num, corr) {
+  let corps = '';
+  if (exo.type === 'ranger')   corps = exoRanger(exo.mots, niveau, corr);
+  if (exo.type === 'reecrire') corps = exoReecrire(exo.mots, niveau, corr);
+  if (exo.type === 'entourer') corps = exoEntourer(exo.mots, niveau, corr);
+  if (exo.type === 'suite')    corps = exoSuite(corr);
+  return `<div class="exo-bloc"><div class="exo-num">Exercice ${num}</div>${corps}</div>`;
+}
+
+/* --- Wrapper des exercices d'une page (pour le flex auto-sizing) --- */
+function wrapExos(exercices, niveau, numDebut, corr) {
+  let html = `<div class="exos-wrap">`;
+  exercices.forEach((exo, i) => { html += renderExo(exo, niveau, numDebut + i, corr); });
+  html += `</div>`;
+  return html;
+}
+
+/* --- Consigne selon le type --- */
+function consignePour(type, niveauLabel) {
+  if (type === 'ranger')   return `Remets ces mots dans l'ordre alphabétique — numérote-les (${niveauLabel}).`;
+  if (type === 'reecrire') return `Réécris ces mots dans l'ordre alphabétique (${niveauLabel}).`;
+  if (type === 'entourer') return `Entoure le mot qui vient en 1er et celui qui vient en dernier dans l'alphabet (${niveauLabel}).`;
+  return `Complète la suite alphabétique.`;
+}
+
+/* --- En-tête de page --- */
+function renderHeader(niveauLabel, police, corr) {
+  return `
+  <div class="header-fiche">
+    <div class="titre">Ordre alphabétique <span class="badge-niveau">${niveauLabel}</span></div>
+    <div class="meta">CLIS Pouembout · ${new Date().toLocaleDateString('fr-FR')}${corr ? ' · CORRECTION' : ''}</div>
+  </div>
+  <div class="nom-ligne"><span>Prénom :</span><span>Date :</span></div>`;
+}
+
+/* ============================================================
+   FICHE UNIQUE
+============================================================ */
+function genererFiche(params) {
+  const { niveau, type, nbMots, nbExo, theme, police, niveauLabel, banque } = params;
+  const usedMots = new Set();
+  const exercices = tirerExercices(banque, niveau, type, nbMots, nbExo, usedMots);
+
+  if (exercices.length === 0) return `<p style="padding:20px;color:red;">Pas assez de mots. Change le thème ou réduis le nombre de mots.</p>`;
+
+  const typeLabel = TYPE_LABELS[type];
+  let html = `<div class="page" style="font-family:${police}">`;
+  html += `<div class="garde">
+    <h2>📚 Ordre alphabétique</h2>
+    <div class="sous">${typeLabel}</div>
+    <div class="sous" style="margin-top:4px;">${niveauLabel} · CLIS Pouembout · Nouvelle-Calédonie</div>
+  </div>`;
+  html += renderHeader(niveauLabel, police, modeCorr);
+  html += `<div class="consigne">📌 ${consignePour(type, niveauLabel)}${modeCorr ? ' <em style="color:var(--vert)">[CORRECTION]</em>' : ''}</div>`;
+  exercices.forEach((exo, i) => { html += renderExo(exo, niveau, i + 1, modeCorr); });
+  html += `</div>`;
+  return html;
+}
+
+/* ============================================================
+   LIVRET
+============================================================ */
+function genererLivret(params) {
+  const { niveau, nbMots, theme, police, niveauLabel, banque } = params;
+  const cycles = parseInt(document.getElementById('lv-cycles').value) || 3;
+
+  // Construire la séquence de blocs
+  const blocs = [];
+  const b1t = document.getElementById('lv-type1').value;
+  const b1n = parseInt(document.getElementById('lv-nb1').value) || 3;
+  const b2t = document.getElementById('lv-type2').value;
+  const b2n = parseInt(document.getElementById('lv-nb2').value) || 4;
+  const b3t = document.getElementById('lv-type3').value;
+  const b3n = parseInt(document.getElementById('lv-nb3').value) || 2;
+
+  blocs.push({ type: b1t, nb: b1n });
+  blocs.push({ type: b2t, nb: b2n });
+  if (b3t !== 'aucun') blocs.push({ type: b3t, nb: b3n });
+
+  const usedMots = new Set();
+
+  // ---- Pré-générer toutes les pages pour connaître le total d'exercices ----
+  const pages = []; // { consigne, typeLabel, exercices, numDebut }
+  let numExoGlobal = 1;
+  for (let c = 0; c < cycles; c++) {
+    for (const bloc of blocs) {
+      const exercices = tirerExercices(banque, niveau, bloc.type, nbMots, bloc.nb, usedMots);
+      if (exercices.length === 0) continue;
+      pages.push({
+        consigne: consignePour(bloc.type, niveauLabel),
+        type: bloc.type,
+        exercices,
+        numDebut: numExoGlobal
+      });
+      numExoGlobal += exercices.length;
+    }
+  }
+  const totalExos = numExoGlobal - 1;
+
+  // ---- Calcul grille de cases (copié de generateur_problemes) ----
+  function calcGrille(n) {
+    let cols;
+    if (n <= 6)       cols = 3;
+    else if (n <= 12) cols = 4;
+    else if (n <= 20) cols = 5;
+    else if (n <= 30) cols = 6;
+    else              cols = 8;
+    const lignes = Math.ceil(n / cols);
+    const largeurDispo = 130, hauteurDispo = 100;
+    const tailleCase = Math.min(largeurDispo / cols, hauteurDispo / lignes) - 1.5;
+    const fontSize = Math.max(9, Math.round(tailleCase * 1.4));
+    return { cols, tailleCase, fontSize };
+  }
+  const g = calcGrille(totalExos);
+  let cases = '';
+  for (let i = 1; i <= totalExos; i++) {
+    cases += `<div class="case-reussite" style="font-size:${g.fontSize}pt;">${i}</div>`;
+  }
+  const styleGrille = `grid-template-columns: repeat(${g.cols}, ${g.tailleCase}mm);`;
+
+  let html = '';
+  html += `<div class="page" style="font-family:${police}">
+    <div class="garde-livret">
+      <h2>📚 Ordre alphabétique</h2>
+      <div class="sous">Livret d'exercices · ${niveauLabel}</div>
+      <div class="sous">CLIS Pouembout · Nouvelle-Calédonie · ${new Date().toLocaleDateString('fr-FR')}</div>
+      <div class="nom-bloc">
+        <div class="champ">Prénom :&nbsp;</div>
+        <div class="champ">Date de début :&nbsp;</div>
+      </div>
+      <div class="suivi-bloc">
+        <div class="suivi-titre">⭐ Mes réussites</div>
+        <div class="suivi-consigne">Je colorie la case quand j'ai réussi l'exercice.</div>
+        <div class="grille-reussites" style="${styleGrille}">${cases}</div>
+      </div>
+    </div>
+  </div>`;
+
+  // ---- Pages d'exercices ----
+  for (const p of pages) {
+    html += `<div class="page" style="font-family:${police}">`;
+    html += renderHeader(niveauLabel, police, modeCorr);
+    html += `<div class="consigne">📌 ${p.consigne}${modeCorr ? ' <em style="color:var(--vert)">[CORRECTION]</em>' : ''}</div>`;
+    html += wrapExos(p.exercices, niveau, p.numDebut, modeCorr);
+    html += `</div>`;
+  }
+
+  return html;
+}
+
+/* ============================================================
+   ENTRÉE PRINCIPALE
+============================================================ */
+function generer(fromCorr) {
+  if (!fromCorr) modeCorr = false;
+
+  const niveau     = parseInt(document.getElementById('sel-niveau').value);
+  const type       = document.getElementById('sel-type').value;
+  const nbMots     = parseInt(document.getElementById('sel-nbmots').value);
+  const nbExo      = parseInt(document.getElementById('sel-nbexo').value);
+  const theme      = document.getElementById('sel-theme').value;
+  const police     = document.getElementById('sel-police').value;
+  const modeFiche  = document.getElementById('sel-mode').value;
+
+  const niveauLabel = ['', '1ère lettre', '2ème lettre', '3ème lettre'][niveau];
+  const banque      = getBanque(theme);
+
+  dernierParams = { niveau, type, nbMots, nbExo, theme, police, niveauLabel, banque };
+
+  document.body.classList.toggle('mode-livret', modeFiche === 'livret');
+
+  const html = modeFiche === 'livret'
+    ? genererLivret(dernierParams)
+    : genererFiche(dernierParams);
+
+  document.getElementById('sortie').innerHTML = html;
+  if (modeFiche === 'livret') setTimeout(ajusterPages, 150);
+}
+
+/* ============================================================
+   PRÉ-CALCUL font-size — base : nbMots lignes par exercice
+============================================================ */
+function fontSizePourPage(nbExo, nbMots) {
+  const pageH    = 269; // 297 - 28mm padding
+  const fixedH   = 34;  // header + nom-ligne + consigne
+  const exoOvhd  = 14;  // titre + bordure + mots-source + padding
+  const forContent = pageH - fixedH - nbExo * exoOvhd;
+  const perExo   = forContent / nbExo;
+  // Chaque ligne de réponse ≈ 1 ligne de hauteur
+  const rowH = perExo / nbMots;
+  return Math.max(9, Math.min(20, (rowH / 1.6) / 0.264));
+}
+
+/* ============================================================
+   AUTO-FIT : mesure wrap vs son contenu réel
+============================================================ */
+function ajusterPages() {
+  document.querySelectorAll('.page').forEach(page => {
+    const wrap = page.querySelector('.exos-wrap');
+    if (!wrap) return;
+
+    const nbExo = wrap.querySelectorAll('.exo-bloc').length;
+    const firstBloc = wrap.querySelector('.exo-bloc');
+    const nbMots = firstBloc
+      ? firstBloc.querySelectorAll('.mot-tag, .ligne-ecrit, .choix-mot, .case-lettre').length
+      : 4;
+
+    const fsInit = fontSizePourPage(nbExo, Math.max(nbMots, 3));
+    wrap.style.fontSize = fsInit + 'px';
+
+    let fs = fsInit, n = 0;
+    while (wrap.scrollHeight > wrap.offsetHeight + 1 && fs > 8 && n < 30) {
+      fs -= 0.5;
+      wrap.style.fontSize = fs + 'px';
+      n++;
+    }
+  });
+}
+
+// Init
+generer();
+</script>
+<script src="libs/clis-arcade.js"></script>
+</body>
+</html>

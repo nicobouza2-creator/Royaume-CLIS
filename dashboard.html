@@ -1,0 +1,712 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dashboard — Second Cerveau Nicolas</title>
+<style>
+  :root {
+    --bg: #0f1117;
+    --bg2: #1a1d27;
+    --bg3: #242736;
+    --border: #2e3247;
+    --text: #e8eaf0;
+    --text2: #8b90a8;
+    --text3: #5a5f78;
+    --accent: #6c63ff;
+    --accent2: #a29bfe;
+    --red: #ff6b6b;
+    --red-bg: #2a1515;
+    --orange: #fd9644;
+    --orange-bg: #2a1e10;
+    --yellow: #ffd32a;
+    --yellow-bg: #28220a;
+    --green: #5cb85c;
+    --green-bg: #152a15;
+    --tsa: #4a90d9;
+    --tcc: #e05757;
+    --tdah: #5cb85c;
+    --di: #b27bdb;
+    --pluri: #e0a030;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    font-size: 14px;
+  }
+
+  /* HEADER */
+  .header {
+    background: var(--bg2);
+    border-bottom: 1px solid var(--border);
+    padding: 14px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .header-left { display: flex; align-items: center; gap: 12px; }
+  .header-icon { font-size: 24px; }
+  .header-title { font-size: 18px; font-weight: 700; color: var(--text); }
+  .header-sub { font-size: 12px; color: var(--text2); margin-top: 2px; }
+  .header-date {
+    font-size: 12px; color: var(--text2);
+    background: var(--bg3); border: 1px solid var(--border);
+    padding: 5px 12px; border-radius: 20px;
+  }
+  .update-badge {
+    font-size: 11px; color: var(--text3);
+    background: var(--bg3); border: 1px solid var(--border);
+    padding: 4px 10px; border-radius: 20px;
+    margin-top: 4px;
+    display: inline-block;
+  }
+
+  /* LAYOUT */
+  .layout {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    grid-template-rows: auto auto;
+    gap: 16px;
+    padding: 20px 24px;
+    max-width: 1200px;
+    margin: 0 auto;
+  }
+
+  /* CARDS */
+  .card {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 18px;
+    overflow: hidden;
+  }
+  .card-title {
+    font-size: 12px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--text2);
+    margin-bottom: 14px;
+    display: flex;
+    align-items: center;
+    gap: 7px;
+  }
+  .card-title .icon { font-size: 14px; }
+
+  /* DEADLINES */
+  .card-deadlines { grid-column: 1 / 2; grid-row: 1; }
+  .deadline-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px;
+    border-radius: 8px;
+    margin-bottom: 8px;
+    border-left: 3px solid transparent;
+  }
+  .deadline-item:last-child { margin-bottom: 0; }
+  .deadline-item.red { background: var(--red-bg); border-left-color: var(--red); }
+  .deadline-item.orange { background: var(--orange-bg); border-left-color: var(--orange); }
+  .deadline-item.yellow { background: var(--yellow-bg); border-left-color: var(--yellow); }
+  .deadline-count {
+    font-size: 28px; font-weight: 800;
+    min-width: 44px; text-align: center;
+    line-height: 1;
+  }
+  .deadline-item.red .deadline-count { color: var(--red); }
+  .deadline-item.orange .deadline-count { color: var(--orange); }
+  .deadline-item.yellow .deadline-count { color: var(--yellow); }
+  .deadline-info { flex: 1; }
+  .deadline-label { font-size: 14px; font-weight: 600; color: var(--text); }
+  .deadline-sub { font-size: 11px; color: var(--text2); margin-top: 2px; }
+  .deadline-days {
+    font-size: 11px; font-weight: 700;
+    padding: 3px 8px; border-radius: 10px;
+    white-space: nowrap;
+  }
+  .deadline-item.red .deadline-days { background: var(--red); color: white; }
+  .deadline-item.orange .deadline-days { background: var(--orange); color: white; }
+  .deadline-item.yellow .deadline-days { background: var(--yellow); color: #1a1000; }
+
+  /* PROJETS */
+  .card-projets { grid-column: 2 / 3; grid-row: 1; }
+  .projet-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 11px 12px;
+    border-radius: 8px;
+    background: var(--bg3);
+    margin-bottom: 8px;
+    border: 1px solid var(--border);
+    cursor: pointer;
+    transition: border-color 0.15s;
+  }
+  .projet-item:last-child { margin-bottom: 0; }
+  .projet-item:hover { border-color: var(--accent); }
+  .projet-status { font-size: 16px; flex-shrink: 0; margin-top: 1px; }
+  .projet-info { flex: 1; }
+  .projet-name { font-size: 13px; font-weight: 700; color: var(--text); }
+  .projet-step { font-size: 11px; color: var(--text2); margin-top: 2px; }
+  .projet-next {
+    font-size: 11px; color: var(--accent2);
+    margin-top: 5px; display: flex; align-items: center; gap: 4px;
+  }
+  .projet-next::before { content: '→'; }
+
+  /* TODO */
+  .card-todo { grid-column: 3 / 4; grid-row: 1; }
+  .todo-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 9px 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .todo-item:last-child { border-bottom: none; }
+  .todo-dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    flex-shrink: 0;
+    margin-top: 4px;
+  }
+  .todo-dot.red { background: var(--red); }
+  .todo-dot.orange { background: var(--orange); }
+  .todo-dot.yellow { background: var(--yellow); }
+  .todo-dot.gray { background: var(--text3); }
+  .todo-text { font-size: 13px; color: var(--text); line-height: 1.4; }
+  .todo-date { font-size: 10px; color: var(--text3); margin-top: 2px; }
+
+  /* ÉLÈVES */
+  .card-eleves { grid-column: 1 / 3; grid-row: 2; }
+  .eleves-grid {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 8px;
+  }
+  .eleve-card {
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 8px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .eleve-card:hover { border-color: var(--accent); transform: translateY(-2px); }
+  .eleve-avatar {
+    width: 36px; height: 36px;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 14px; font-weight: 700;
+    margin: 0 auto 8px;
+  }
+  .eleve-card.tsa .eleve-avatar { background: rgba(74,144,217,0.2); color: var(--tsa); }
+  .eleve-card.tcc .eleve-avatar { background: rgba(224,87,87,0.2); color: var(--tcc); }
+  .eleve-card.tdah .eleve-avatar { background: rgba(92,184,92,0.2); color: var(--tdah); }
+  .eleve-card.di .eleve-avatar { background: rgba(178,123,219,0.2); color: var(--di); }
+  .eleve-card.pluri .eleve-avatar { background: rgba(224,160,48,0.2); color: var(--pluri); }
+  .eleve-prenom { font-size: 12px; font-weight: 700; color: var(--text); }
+  .eleve-niveau { font-size: 10px; color: var(--text2); margin-top: 2px; }
+  .eleve-tag {
+    display: inline-block; margin-top: 6px;
+    padding: 2px 6px; border-radius: 8px;
+    font-size: 9px; font-weight: 700; text-transform: uppercase;
+  }
+  .tsa .eleve-tag { background: rgba(74,144,217,0.15); color: var(--tsa); }
+  .tcc .eleve-tag { background: rgba(224,87,87,0.15); color: var(--tcc); }
+  .tdah .eleve-tag { background: rgba(92,184,92,0.15); color: var(--tdah); }
+  .di .eleve-tag { background: rgba(178,123,219,0.15); color: var(--di); }
+  .pluri .eleve-tag { background: rgba(224,160,48,0.15); color: var(--pluri); }
+
+  /* LIENS RAPIDES */
+  .card-liens { grid-column: 3 / 4; grid-row: 2; }
+  .lien-btn {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    padding: 10px 12px;
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--text);
+    text-decoration: none;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.15s;
+    margin-bottom: 7px;
+  }
+  .lien-btn:last-child { margin-bottom: 0; }
+  .lien-btn:hover { border-color: var(--accent); background: #1e2240; color: var(--accent2); }
+  .lien-btn .lien-icon { font-size: 16px; }
+  .lien-btn .lien-label { flex: 1; }
+  .lien-btn .lien-arrow { color: var(--text3); font-size: 12px; }
+
+  /* TOOLTIP */
+  .tooltip-overlay {
+    display: none;
+    position: fixed; inset: 0;
+    background: rgba(0,0,0,0.6);
+    z-index: 100;
+    align-items: center;
+    justify-content: center;
+  }
+  .tooltip-overlay.show { display: flex; }
+  .tooltip-box {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 24px;
+    max-width: 480px;
+    width: 90%;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+  }
+  .tooltip-header { font-size: 16px; font-weight: 700; margin-bottom: 12px; }
+  .tooltip-content { font-size: 13px; color: var(--text2); line-height: 1.7; }
+  .tooltip-close {
+    margin-top: 16px;
+    padding: 8px 20px;
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--text);
+    cursor: pointer;
+    font-size: 13px;
+  }
+  .tooltip-close:hover { background: var(--accent); border-color: var(--accent); }
+
+  /* RESPONSIVE */
+  @media (max-width: 900px) {
+    .layout {
+      grid-template-columns: 1fr 1fr;
+      grid-template-rows: auto auto auto;
+    }
+    .card-deadlines { grid-column: 1; grid-row: 1; }
+    .card-projets { grid-column: 2; grid-row: 1; }
+    .card-todo { grid-column: 1 / 3; grid-row: 2; }
+    .card-eleves { grid-column: 1 / 3; grid-row: 3; }
+    .card-liens { grid-column: 1 / 3; grid-row: 4; }
+    .eleves-grid { grid-template-columns: repeat(4, 1fr); }
+  }
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<div class="header">
+  <div class="header-left">
+    <div class="header-icon">🧠</div>
+    <div>
+      <div class="header-title">Second Cerveau — CLIS Pouembout</div>
+      <div class="header-sub">Nicolas Bouza · Tableau de bord</div>
+    </div>
+  </div>
+  <div style="text-align: right;">
+    <div class="header-date" id="dateAujourdhui"></div>
+    <div class="update-badge">Données mises à jour par Claude le <span id="lastUpdate"></span></div>
+  </div>
+</div>
+
+<!-- LAYOUT -->
+<div class="layout">
+
+  <!-- DEADLINES -->
+  <div class="card card-deadlines">
+    <div class="card-title"><span class="icon">⚠️</span> Échéances</div>
+    <div id="deadlines-container"></div>
+  </div>
+
+  <!-- PROJETS -->
+  <div class="card card-projets">
+    <div class="card-title"><span class="icon">📋</span> Projets actifs</div>
+    <div id="projets-container"></div>
+  </div>
+
+  <!-- TODO -->
+  <div class="card card-todo">
+    <div class="card-title"><span class="icon">✅</span> À faire</div>
+    <div id="todo-container"></div>
+  </div>
+
+  <!-- ÉLÈVES -->
+  <div class="card card-eleves">
+    <div class="card-title"><span class="icon">👥</span> Élèves</div>
+    <div class="eleves-grid" id="eleves-container"></div>
+  </div>
+
+  <!-- LIENS RAPIDES -->
+  <div class="card card-liens">
+    <div class="card-title"><span class="icon">🔗</span> Accès rapides</div>
+    <div id="liens-container"></div>
+  </div>
+
+</div>
+
+<!-- TOOLTIP OVERLAY -->
+<div class="tooltip-overlay" id="tooltipOverlay">
+  <div class="tooltip-box">
+    <div class="tooltip-header" id="tooltipHeader"></div>
+    <div class="tooltip-content" id="tooltipContent"></div>
+    <button class="tooltip-close" onclick="closeTooltip()">Fermer</button>
+  </div>
+</div>
+
+<script>
+// ============================================================
+// ⚡ DONNÉES — Claude met à jour ce bloc en fin de session
+// ============================================================
+const DATA = {
+  lastUpdate: "2026-05-16",
+
+  deadlines: [
+    {
+      date: "2026-06-04",
+      label: "LSU — Livret scolaire",
+      sub: "Feuillets à remplir — 8h00",
+      urgency: "red"
+    },
+    {
+      date: "2026-06-05",
+      label: "Sortie Château de Nepoui",
+      sub: "Préparer la logistique",
+      urgency: "orange"
+    }
+  ],
+
+  projets: [
+    {
+      name: "ProgCLIS",
+      status: "🟡",
+      step: "Passe 1 Français C2 ✅",
+      next: "Uploader DOCX NC 2021 Maths (nouvelle session)",
+      details: "Générateur de progressions pour le LSU. Passe 1 Français terminée avec les libellés NC 2021 exacts. Passe 2 Maths bloquée en attente du DOCX."
+    },
+    {
+      name: "Programmations annuelles",
+      status: "🟡",
+      step: "Angelo (FR + Maths + Arts) ✅",
+      next: "Faire les autres élèves",
+      details: "Les programmations d'Angelo sont faites. Reste à faire : Aylan, Kemuel, Ezeckiel, Esaie, Jaliyah, Yelena — à adapter selon niveau réel de chaque élève."
+    },
+    {
+      name: "Second cerveau Obsidian",
+      status: "🟢",
+      step: "Vault opérationnel",
+      next: "Alimenter au fil des sessions",
+      details: "Vault créé le 2026-05-16 avec structure complète, CLAUDE.md, templates, générateurs HTML, console-clis. Dashboard configuré avec plugins Obsidian (config manuelle restante dans Todo)."
+    }
+  ],
+
+  todos: [
+    { text: "Remplir les feuillets LSU", urgency: "red", date: "2026-06-04" },
+    { text: "Préparer la sortie château de Nepoui", urgency: "orange", date: "2026-06-05" },
+    { text: "Finaliser progressions annuelles — autres élèves", urgency: "yellow", date: null },
+    { text: "ProgCLIS : uploader DOCX NC 2021 Maths (nouvelle session)", urgency: "yellow", date: null },
+    { text: "Configurer Obsidian : Dataview + Tasks + Homepage + Templater", urgency: "gray", date: null },
+    { text: "Configurer Obsidian : local-rest-api (pour console-clis)", urgency: "gray", date: null }
+  ],
+
+  eleves: [
+    { prenom: "Angelo", niveau: "CE1 fin", trouble: "TDAH", tag: "tdah",
+      details: "CM1 admin. TDAH. Niveau CE1 fin. Progressions FR+Maths faites. Actif, peut se déconcentrer facilement — activités courtes, objectifs clairs." },
+    { prenom: "Aylan", niveau: "CP", trouble: "TSA", tag: "tsa",
+      details: "CE2 admin. TSA. Niveau CP. Structure prévisible, pas de surcharge sensorielle, cases délimitées. SESSAD : non." },
+    { prenom: "Kemuel", niveau: "CP/CE1", trouble: "BEP", tag: "di",
+      details: "CM2 admin. Besoins éducatifs particuliers. Niveau CP/CE1. Étapes décomposées, beaucoup d'exemples, feedback visuel." },
+    { prenom: "Ezeckiel", niveau: "GS/CP", trouble: "TCC", tag: "tcc",
+      details: "CE1 admin. Comportement + obésité. Niveau GS/CP. Consignes positives, activités courtes. Frère d'Esaie." },
+    { prenom: "Esaie", niveau: "GS/CP", trouble: "TCC + SESSAD", tag: "tcc",
+      details: "CE2 admin. TCC + obésité. Niveau GS/CP. Suivi SESSAD Fleur de Vie (Maria FALAFALA — sessad@fdv.nc). Frère d'Ezeckiel." },
+    { prenom: "Jaliyah", niveau: "~8 mois", trouble: "Polyhandicap", tag: "pluri",
+      details: "PS admin. Polyhandicap sévère (~8 mois de développement mental). Suivi SESSAD Fleur de Vie. Matériel ultra-adapté nécessaire." },
+    { prenom: "Yelena", niveau: "GS", trouble: "BEP", tag: "di",
+      details: "Besoins éducatifs particuliers. Niveau GS. Étapes décomposées, feedback visuel, beaucoup d'exemples." }
+  ]
+};
+
+// ============================================================
+// CALCUL DES JOURS RESTANTS
+// ============================================================
+function daysUntil(dateStr) {
+  const today = new Date();
+  today.setHours(0,0,0,0);
+  const target = new Date(dateStr);
+  const diff = Math.round((target - today) / 86400000);
+  return diff;
+}
+
+function formatDays(n) {
+  if (n < 0) return `${Math.abs(n)}j de retard`;
+  if (n === 0) return "Aujourd'hui !";
+  if (n === 1) return "Demain";
+  return `${n} jours`;
+}
+
+// ============================================================
+// RENDER
+// ============================================================
+document.getElementById('lastUpdate').textContent = DATA.lastUpdate;
+
+// Date du jour
+const now = new Date();
+document.getElementById('dateAujourdhui').textContent =
+  now.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+
+// DEADLINES
+const dc = document.getElementById('deadlines-container');
+DATA.deadlines.forEach(d => {
+  const n = daysUntil(d.date);
+  const urgency = n <= 10 ? 'red' : n <= 20 ? 'orange' : 'yellow';
+  dc.innerHTML += `
+    <div class="deadline-item ${urgency}">
+      <div class="deadline-count">${n < 0 ? '!' : n}</div>
+      <div class="deadline-info">
+        <div class="deadline-label">${d.label}</div>
+        <div class="deadline-sub">${d.sub}</div>
+      </div>
+      <div class="deadline-days">${formatDays(n)}</div>
+    </div>`;
+});
+
+// PROJETS
+const pc = document.getElementById('projets-container');
+DATA.projets.forEach((p, i) => {
+  pc.innerHTML += `
+    <div class="projet-item" onclick="showTooltip('${p.name}', '${p.details.replace(/'/g,"\\'")}')">
+      <div class="projet-status">${p.status}</div>
+      <div class="projet-info">
+        <div class="projet-name">${p.name}</div>
+        <div class="projet-step">${p.step}</div>
+        <div class="projet-next">${p.next}</div>
+      </div>
+    </div>`;
+});
+
+// TODOS
+const tc = document.getElementById('todo-container');
+DATA.todos.forEach(t => {
+  tc.innerHTML += `
+    <div class="todo-item">
+      <div class="todo-dot ${t.urgency}"></div>
+      <div>
+        <div class="todo-text">${t.text}</div>
+        ${t.date ? `<div class="todo-date">📅 ${t.date}</div>` : ''}
+      </div>
+    </div>`;
+});
+
+// ÉLÈVES
+const ec = document.getElementById('eleves-container');
+DATA.eleves.forEach(e => {
+  const initials = e.prenom.slice(0,2).toUpperCase();
+  ec.innerHTML += `
+    <div class="eleve-card ${e.tag}" onclick="showTooltip('${e.prenom}', '${e.details.replace(/'/g,"\\'")}')">
+      <div class="eleve-avatar">${initials}</div>
+      <div class="eleve-prenom">${e.prenom}</div>
+      <div class="eleve-niveau">${e.niveau}</div>
+      <div class="eleve-tag">${e.trouble.split(' ')[0]}</div>
+    </div>`;
+});
+
+// LIENS
+const liens = [
+  { icon: "🛠️", label: "Générateurs d'exercices", url: "index.html" },
+  { icon: "📅", label: "Emploi du temps CLIS", url: "EDT_CLIS_v3.html" },
+  { icon: "📊", label: "Console CLIS (suivi élèves)", url: "console-clis.html" },
+  { icon: "📖", label: "Guide workflows quotidiens", url: "guide-workflows.html" },
+  { icon: "🔤", label: "Fluence NC", url: "fluence-nc.html" },
+  { icon: "🔢", label: "Calcul mental", url: "generateur-calcul-v2.html" }
+];
+const lc = document.getElementById('liens-container');
+liens.forEach(l => {
+  lc.innerHTML += `
+    <a class="lien-btn" href="${l.url}">
+      <span class="lien-icon">${l.icon}</span>
+      <span class="lien-label">${l.label}</span>
+      <span class="lien-arrow">→</span>
+    </a>`;
+});
+
+// TOOLTIP
+function showTooltip(title, content) {
+  document.getElementById('tooltipHeader').textContent = title;
+  document.getElementById('tooltipContent').textContent = content;
+  document.getElementById('tooltipOverlay').classList.add('show');
+}
+function closeTooltip() {
+  document.getElementById('tooltipOverlay').classList.remove('show');
+}
+document.getElementById('tooltipOverlay').addEventListener('click', function(e) {
+  if (e.target === this) closeTooltip();
+});
+</script>
+
+
+<!-- ======= NETTOYAGE + INBOX ======= -->
+<style>
+.btn-nettoyage{position:fixed;bottom:70px;left:22px;background:#c62828;color:white;border:none;padding:10px 18px;border-radius:10px;font-size:14px;font-weight:bold;cursor:pointer;box-shadow:0 2px 10px rgba(0,0,0,0.22);z-index:999;display:flex;align-items:center;gap:8px;transition:background .15s}.btn-nettoyage:hover{background:#b71c1c}
+.nc-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.45);z-index:1000;align-items:center;justify-content:center}.nc-overlay.actif{display:flex}
+.nc-modal{background:white;border-radius:14px;padding:28px;width:560px;max-width:95vw;box-shadow:0 8px 32px rgba(0,0,0,0.18);font-family:inherit}
+.nc-modal h3{margin:0 0 8px;color:#1d4e89;font-size:18px}.nc-modal p{font-size:13px;color:#555;margin:0 0 14px}
+.nc-item{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid #f0f0f0}.nc-item:last-child{border-bottom:none}
+.nc-item input[type=checkbox]{width:18px;height:18px;flex-shrink:0;cursor:pointer}.nc-item label{flex:1;font-size:13px;color:#333;margin:0;cursor:pointer;line-height:1.4}.nc-item label.fait{text-decoration:line-through;color:#aaa}
+.nc-btn-ouvrir{background:#1d4e89;color:white;border:none;padding:5px 11px;border-radius:5px;font-size:12px;cursor:pointer;white-space:nowrap;flex-shrink:0}.nc-btn-ouvrir:hover{background:#163a6b}
+.nc-note{font-size:12px;color:#888;margin-top:12px;font-style:italic;line-height:1.5}
+.nc-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:18px}.nc-actions button{padding:8px 18px;border-radius:6px;font-size:14px;cursor:pointer;font-family:inherit;border:none}.nc-btn-close{background:#eee;color:#333}.nc-btn-reset{background:#c62828;color:white;font-weight:bold}
+.btn-inbox{position:fixed;bottom:120px;left:22px;background:#1d4e89;color:white;border:none;padding:10px 18px;border-radius:10px;font-size:14px;font-weight:bold;cursor:pointer;box-shadow:0 2px 10px rgba(0,0,0,0.22);z-index:999;display:flex;align-items:center;gap:8px;transition:background .15s}.btn-inbox:hover{background:#163a6b}
+.inbox-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.45);z-index:1000;align-items:center;justify-content:center}.inbox-overlay.actif{display:flex}
+.inbox-modal{background:white;border-radius:14px;padding:28px;width:640px;max-width:95vw;max-height:85vh;overflow-y:auto;box-shadow:0 8px 32px rgba(0,0,0,0.18);font-family:inherit}
+.inbox-modal h3{margin:0 0 8px;color:#1d4e89;font-size:18px}
+.inbox-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:18px}.inbox-actions button{padding:8px 18px;border-radius:6px;font-size:14px;cursor:pointer;font-family:inherit;border:none}
+.dd-overlay{display:none;position:fixed;inset:0;background:rgba(29,78,137,0.18);z-index:2000;border:4px dashed #1d4e89;align-items:center;justify-content:center;pointer-events:none}.dd-overlay.actif{display:flex}
+.dd-msg{background:white;border-radius:14px;padding:28px 50px;font-size:22px;font-weight:bold;color:#1d4e89;box-shadow:0 8px 32px rgba(0,0,0,0.2);text-align:center}
+#ib-toast{position:fixed;bottom:175px;left:22px;background:#333;color:white;padding:10px 16px;border-radius:8px;font-size:13px;z-index:9999;max-width:320px;opacity:0;transition:opacity .3s;pointer-events:none}
+</style>
+
+<div class="dd-overlay" id="dd-overlay"><div class="dd-msg">📥 Dépose ici → Inbox du vault</div></div>
+<div id="ib-toast"></div>
+
+<button class="btn-nettoyage" onclick="ouvrirNC()" title="Fichiers à supprimer dans Obsidian">🗑️ Nettoyage</button>
+<div class="nc-overlay" id="nc-overlay">
+  <div class="nc-modal">
+    <h3>🗑️ Nettoyage du vault</h3>
+    <p>Fichiers doublons à supprimer dans Obsidian (clic droit → Supprimer). Coche au fur et à mesure.</p>
+    <div id="nc-liste"></div>
+    <div class="nc-note">⚠️ Les 371 fichiers système (<code>desktop.ini</code>, <code>._*</code>) dans <code>Ecole/</code> → Windows Explorer (Affichage → Éléments masqués).</div>
+    <div class="nc-actions">
+      <button class="nc-btn-reset" onclick="resetNC()">↺ Tout décocher</button>
+      <button class="nc-btn-close" onclick="fermerNC()">Fermer</button>
+    </div>
+  </div>
+</div>
+
+<button class="btn-inbox" onclick="ouvrirTrier()">📥 Trier l'Inbox</button>
+<div class="inbox-overlay" id="inbox-overlay">
+  <div class="inbox-modal">
+    <h3>📥 Trier l'Inbox</h3>
+    <div id="inbox-content"><p style="color:#555;font-style:italic">Chargement…</p></div>
+    <div class="inbox-actions" id="inbox-actions" style="display:none">
+      <button style="background:#1d4e89;color:white;font-weight:bold" onclick="toutDeplacer()">✓ Tout déplacer</button>
+      <button style="background:#eee;color:#333" onclick="fermerTrier()">Fermer</button>
+    </div>
+    <div class="inbox-actions"><button style="background:#eee;color:#333;font-size:13px" onclick="fermerTrier()">✕ Fermer</button></div>
+  </div>
+</div>
+
+<script>
+(function(){
+const LAPI='https://127.0.0.1:27124';
+const LKEY='ec8f7c9604581e2204de56cdd3046d9e73763172fb35391a5b684f695181da4f';
+const GROK_KEY=(()=>{try{const c=JSON.parse(localStorage.getItem('api_config')||'null');if(c&&c.grokKey)return c.grokKey;}catch(e){}return'';})();
+
+function ibToast(msg,type){const t=document.getElementById('ib-toast');t.textContent=msg;t.style.background=type==='error'?'#c62828':type==='ok'?'#2e7d32':'#333';t.style.opacity='1';clearTimeout(t._t);t._t=setTimeout(()=>t.style.opacity='0',3500);}
+
+const hdr=()=>({'Authorization':'Bearer '+LKEY});
+async function apiGet(p){const r=await fetch(`${LAPI}/vault/${p}`,{headers:hdr()});if(!r.ok)throw new Error(`API ${r.status}: ${p}`);return r;}
+async function apiPut(p,body,ct='text/markdown; charset=utf-8'){const r=await fetch(`${LAPI}/vault/${p}`,{method:'PUT',headers:{...hdr(),'Content-Type':ct},body});if(!r.ok)throw new Error(`PUT ${r.status}`);}
+async function apiDel(p){const r=await fetch(`${LAPI}/vault/${p}`,{method:'DELETE',headers:hdr()});if(!r.ok)throw new Error(`DEL ${r.status}`);}
+
+let _dc=0;
+document.addEventListener('dragenter',e=>{e.preventDefault();_dc++;document.getElementById('dd-overlay').classList.add('actif');});
+document.addEventListener('dragleave',()=>{if(--_dc<=0){_dc=0;document.getElementById('dd-overlay').classList.remove('actif');}});
+document.addEventListener('dragover',e=>e.preventDefault());
+document.addEventListener('drop',async e=>{
+  e.preventDefault();_dc=0;document.getElementById('dd-overlay').classList.remove('actif');
+  for(const f of Array.from(e.dataTransfer.files))await saveToInbox(f);
+});
+async function saveToInbox(file){
+  const ts=new Date().toISOString().slice(0,10);
+  const safe=file.name.replace(/[<>:"/\\|?*]/g,'_');
+  const isText=file.type.startsWith('text/')||/\.(md|txt|csv|json)$/i.test(file.name);
+  try{
+    if(isText){
+      let txt=await file.text();
+      const p=`Inbox/${ts} - ${safe.replace(/\.(md|txt)$/i,'')}.md`;
+      if(!/\.md$/i.test(file.name))txt=`---\nsource: drag-drop\nfichier: ${file.name}\ndate: ${ts}\n---\n\n${txt}`;
+      await apiPut(p,txt);
+    }else{
+      await apiPut(`Inbox/${ts} - ${safe}`,await file.arrayBuffer(),file.type||'application/octet-stream');
+    }
+    ibToast(`✅ ${file.name} → Inbox`,'ok');
+  }catch(err){ibToast(`❌ ${file.name}: ${err.message}`,'error');}
+}
+
+const NC_FILES=[
+  {label:'Aylan Win-Nemou.md — doublon élève',f:'Areas/CLIS Pouembout/Eleves/Aylan Win-Nemou'},
+  {label:'Esaie Goro-Atu.md — doublon élève',f:'Areas/CLIS Pouembout/Eleves/Esaie Goro-Atu'},
+  {label:'Ezeckiel Goro-Atu.md — doublon élève',f:'Areas/CLIS Pouembout/Eleves/Ezeckiel Goro-Atu'},
+  {label:'Dates importantes CLIS (1).md — copie',f:'Areas/CLIS Pouembout/Dates importantes CLIS (1)'},
+  {label:'Sans titre.md — note vide dans Inbox/',f:'Inbox/Sans titre'}
+];
+const V='Second%20cerveau';
+const ncG=()=>{try{return JSON.parse(localStorage.getItem('nc_etat')||'{}')}catch(e){return{}}};
+const ncS=(e)=>localStorage.setItem('nc_etat',JSON.stringify(e));
+function rendreNC(){
+  const e=ncG();
+  document.getElementById('nc-liste').innerHTML=NC_FILES.map((f,i)=>`<div class="nc-item"><input type="checkbox" id="nci-${i}" ${e[i]?'checked':''} onchange="cocherNC(${i},this.checked)"><label for="nci-${i}" class="${e[i]?'fait':''}">${f.label}</label><button class="nc-btn-ouvrir" onclick="window.open('obsidian://open?vault=${V}&file='+encodeURIComponent('${f.f}'),'_blank')">Ouvrir</button></div>`).join('');
+}
+window.ouvrirNC=()=>{rendreNC();document.getElementById('nc-overlay').classList.add('actif');};
+window.fermerNC=()=>document.getElementById('nc-overlay').classList.remove('actif');
+window.resetNC=()=>{ncS({});rendreNC();};
+window.cocherNC=(i,v)=>{const e=ncG();e[i]=v;ncS(e);rendreNC();};
+document.getElementById('nc-overlay').addEventListener('click',e=>{if(e.target===e.currentTarget)fermerNC();});
+
+let _sugg=[];
+async function ouvrirTrier(){
+  document.getElementById('inbox-overlay').classList.add('actif');
+  document.getElementById('inbox-content').innerHTML='<p style="color:#555;font-style:italic">⏳ Lecture de l\'Inbox…</p>';
+  document.getElementById('inbox-actions').style.display='none';
+  try{
+    const r=await apiGet('Inbox/');
+    const data=await r.json();
+    const files=(data.files||[]).filter(f=>f&&!f.endsWith('/'));
+    if(!files.length){document.getElementById('inbox-content').innerHTML='<p style="color:#2e7d32;font-weight:bold">✅ Inbox vide !</p>';return;}
+    document.getElementById('inbox-content').innerHTML=`<p style="color:#555;font-style:italic">🤖 ${files.length} fichier(s) — analyse Grok…</p>`;
+    const mdF=files.filter(f=>/\.md$/i.test(f)).slice(0,6);
+    const otherF=files.filter(f=>!/\.md$/i.test(f));
+    const excerpts=[];
+    for(const f of mdF){try{const fr=await apiGet('Inbox/'+encodeURIComponent(f));excerpts.push({name:f,excerpt:(await fr.text()).slice(0,400)});}catch(e){excerpts.push({name:f,excerpt:'(erreur lecture)'});}}
+    const prompt=`Tu es l'assistant de Nicolas, enseignant CLIS Pouembout NC. Vault Obsidian :\n- Areas/CLIS Pouembout/ : pédagogie, élèves\n- Areas/Perso/ : perso\n- Projects/ : projets actifs\n- Resources/Pédagogie/ : ressources\n- Resources/Outils/ : outils\n- Notes/ : notes permanentes\n\nFichiers Inbox à redistribuer :\n${excerpts.map(c=>'"'+c.name+'" :\n'+c.excerpt).join('\n---\n')}${otherF.length?'\nBinaires (déplacer manuellement) : '+otherF.join(', '):''}\n\nPour chaque fichier .md, propose un chemin PRÉCIS (avec .md). JSON uniquement :\n[{"fichier":"nom.md","destination":"Dossier/nom.md","raison":"phrase courte"}]`;
+    const gr=await fetch('https://api.x.ai/v1/chat/completions',{method:'POST',headers:{'Authorization':'Bearer '+GROK_KEY,'Content-Type':'application/json'},body:JSON.stringify({model:'grok-3-mini',max_tokens:1024,messages:[{role:'user',content:prompt}]})});
+    const gd=await gr.json();
+    const raw=gd.choices[0].message.content;
+    const m=raw.match(/\[[\s\S]*\]/);
+    _sugg=m?JSON.parse(m[0]):[];
+    otherF.forEach(f=>_sugg.push({fichier:f,destination:'Inbox/'+f,raison:'Binaire — déplacer via Obsidian (clic droit → Déplacer vers…)',_bin:true}));
+    renderSugg(_sugg);
+  }catch(e){document.getElementById('inbox-content').innerHTML=`<p style="color:#c62828">❌ ${e.message}</p>`;}
+}
+function renderSugg(sugg){
+  document.getElementById('inbox-content').innerHTML=sugg.map((s,i)=>`<div id="sugg-${i}" style="border:1px solid #e0e0e0;border-radius:8px;padding:12px;margin-bottom:10px;${s._bin?'opacity:.65':''}"><div style="font-weight:bold;font-size:13px;color:#333;margin-bottom:5px">📄 ${s.fichier}</div><div style="display:flex;align-items:center;gap:8px;margin-bottom:6px"><span style="font-size:12px;color:#555;flex-shrink:0">→</span><input id="dest-${i}" value="${s.destination}" ${s._bin?'disabled':''} style="flex:1;font-size:12px;padding:5px 8px;border:1.5px solid #ddd;border-radius:5px;font-family:monospace"></div><div style="font-size:11px;color:#888;margin-bottom:8px">💡 ${s.raison}</div>${!s._bin?`<button onclick="execDepl(${i},'${s.fichier.replace(/'/g,"\\'")}' )" style="background:#1d4e89;color:white;border:none;padding:6px 14px;border-radius:5px;font-size:12px;cursor:pointer;font-family:inherit">✓ Déplacer</button><button onclick="document.getElementById('sugg-${i}').remove()" style="background:#eee;border:none;padding:6px 12px;border-radius:5px;font-size:12px;cursor:pointer;margin-left:6px">✕ Ignorer</button>`:'<em style="font-size:12px;color:#999">Déplacer via Obsidian</em>'}</div>`).join('');
+  document.getElementById('inbox-actions').style.display='flex';
+}
+window.execDepl=async function(i,fichier){
+  const dest=document.getElementById(`dest-${i}`)?.value.trim();
+  if(!dest)return;
+  try{
+    const fr=await apiGet('Inbox/'+encodeURIComponent(fichier));
+    const content=await fr.text();
+    await apiPut(dest,content);
+    await apiDel('Inbox/'+encodeURIComponent(fichier));
+    document.getElementById(`sugg-${i}`).innerHTML=`<p style="color:#2e7d32;font-size:13px">✅ ${fichier} → ${dest}</p>`;
+    ibToast(`✅ ${fichier} déplacé`,'ok');
+  }catch(e){ibToast(`❌ ${e.message}`,'error');}
+};
+window.toutDeplacer=async function(){
+  for(let i=0;i<_sugg.length;i++){if(!_sugg[i]._bin)await window.execDepl(i,_sugg[i].fichier);}
+};
+window.ouvrirTrier=ouvrirTrier;
+window.fermerTrier=()=>document.getElementById('inbox-overlay').classList.remove('actif');
+document.getElementById('inbox-overlay').addEventListener('click',e=>{if(e.target===e.currentTarget)fermerTrier();});
+})();
+</script>
+<script src="libs/clis-arcade.js"></script>
+</body>
+</html>

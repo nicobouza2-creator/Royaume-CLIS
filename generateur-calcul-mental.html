@@ -1,0 +1,778 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Calcul mental — CLIS Pouembout</title>
+<style>
+  :root {
+    --vert:       #2e7d32;
+    --vert-clair: #e8f5e9;
+    --jaune:      #f4c430;
+    --rouge:      #c62828;
+    --gris:       #555;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    font-family: 'Verdana', 'Arial', sans-serif;
+    background: #eef2f7;
+    color: #222;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  /* ====== BARRE PARAMS ====== */
+  .params {
+    position: sticky; top: 0;
+    background: var(--vert); color: white;
+    padding: 14px 24px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+    z-index: 100;
+    display: flex; flex-wrap: wrap; gap: 14px; align-items: flex-end;
+  }
+  .params h1 { margin: 0; font-size: 17px; flex-basis: 100%; }
+  .params label { font-size: 13px; display: flex; flex-direction: column; gap: 3px; }
+  .params select, .params input[type=number] {
+    padding: 6px 8px; border-radius: 4px; border: none; font-size: 14px;
+  }
+  .params button {
+    background: var(--jaune); color: #222; border: none;
+    padding: 9px 16px; border-radius: 4px; font-weight: bold;
+    cursor: pointer; font-size: 13px;
+  }
+  .btn-print { background: #43a047 !important; color: white !important; }
+  .btn-corr  { background: #fff !important; color: var(--vert) !important; border: 2px solid white !important; }
+
+  /* ====== PAGES ====== */
+  .pages-container { padding: 20px; }
+  .page {
+    background: white;
+    width: 210mm; min-height: 297mm;
+    margin: 0 auto 20px auto;
+    padding: 14mm;
+    box-shadow: 0 2px 12px rgba(0,0,0,0.15);
+    page-break-after: always;
+    page-break-inside: avoid;
+    position: relative;
+  }
+  /* Mode livret : hauteur stricte A4, flex pour remplissage */
+  body.mode-livret .page {
+    height: 297mm; min-height: unset;
+    display: flex; flex-direction: column;
+  }
+  body.mode-livret .exos-wrap {
+    flex: 1; display: flex; flex-direction: column; min-height: 0; overflow: hidden;
+  }
+  body.mode-livret .exo-bloc {
+    flex: 1; display: flex; flex-direction: column;
+    margin-bottom: 10px; min-height: 0; overflow: hidden;
+  }
+  body.mode-livret .exo-bloc:last-child { margin-bottom: 0; }
+  body.mode-livret .ops-grille { flex: 1; align-content: space-around; }
+  body.mode-livret .ops-colonne { flex: 1; justify-content: space-around; }
+
+  /* ====== EN-TÊTE ====== */
+  .header-fiche {
+    display: flex; justify-content: space-between; align-items: center;
+    border-bottom: 2px solid var(--vert);
+    padding-bottom: 6px; margin-bottom: 10px;
+  }
+  .header-fiche .titre { font-size: 17px; font-weight: bold; color: var(--vert); }
+  .header-fiche .meta  { font-size: 11px; color: var(--gris); }
+  .nom-ligne { display: flex; gap: 18px; margin-bottom: 12px; font-size: 13px; }
+  .nom-ligne span { border-bottom: 1px solid #999; padding: 2px 80px 2px 4px; }
+
+  /* ====== CONSIGNE ====== */
+  .consigne {
+    background: var(--vert-clair);
+    border-left: 4px solid var(--vert);
+    padding: 8px 14px; margin-bottom: 14px;
+    font-size: 14px; font-weight: bold; border-radius: 4px;
+  }
+  .badge-niveau {
+    display: inline-block;
+    background: var(--vert); color: white;
+    font-size: 11px; padding: 2px 8px; border-radius: 10px;
+    margin-left: 8px; font-weight: normal; vertical-align: middle;
+  }
+
+  /* ====== EXERCICE ====== */
+  .exo-bloc {
+    border: 2px solid var(--vert);
+    border-radius: 10px;
+    padding: 0.6em 0.9em;   /* em → suit le font-size du wrap */
+    margin-bottom: 0.8em;
+  }
+  .exo-num { font-weight: bold; color: var(--vert); font-size: 0.85em; margin-bottom: 0.4em; }
+
+  /* Opération : taille relative au wrap */
+  .op-texte {
+    font-size: 1.15em; font-weight: bold; letter-spacing: 0.5px;
+  }
+  .op-symbole { color: var(--vert); margin: 0 0.3em; }
+  .op-resultat {
+    display: inline-block;
+    border-bottom: 3px solid #333;
+    min-width: 2.8em; height: 1.6em;
+    vertical-align: bottom; margin-left: 0.3em;
+  }
+  .op-resultat.corr { color: var(--vert); border-color: var(--vert); }
+
+  /* Case MHM — taille relative */
+  .case-reponse {
+    display: inline-flex; align-items: center; justify-content: center;
+    border: 2px solid #bbb; border-radius: 6px;
+    min-width: 2.8em; min-height: 1.6em;
+    font-size: 1em; font-weight: bold;
+    vertical-align: middle; margin-left: 0.3em; padding: 0.1em 0.4em;
+    background: #fafafa;
+  }
+  .case-reponse.corr { border-color: var(--vert); color: var(--vert); background: #f0fff4; }
+
+  /* Grille 2 colonnes (simple / manquant / vrai-faux) */
+  .ops-grille {
+    display: grid; grid-template-columns: 1fr 1fr;
+    gap: 0.45em 0.7em;
+  }
+  .ops-grille .op-ligne {
+    display: flex; align-items: center; gap: 0.3em;
+    border-bottom: 1px solid #ddd; padding-bottom: 0.25em;
+  }
+
+  /* Colonne dictée (série éclair) — TOUT en em */
+  .ops-colonne {
+    display: flex; flex-direction: column; gap: 0.35em;
+  }
+  .ops-colonne .op-ligne {
+    display: flex; align-items: center; gap: 0.4em;
+    border-bottom: 1px solid #ddd; padding-bottom: 0.2em;
+  }
+  .num-op {
+    background: var(--vert); color: white; border-radius: 50%;
+    width: 1.3em; height: 1.3em;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 0.7em; font-weight: bold; flex-shrink: 0;
+  }
+
+  /* Vrai / Faux */
+  .vf-cases {
+    display: flex; gap: 0.4em; margin-left: 0.4em;
+  }
+  .vf-case {
+    border: 2px solid #bbb; border-radius: 6px;
+    padding: 0.1em 0.5em; font-size: 0.8em; font-weight: bold;
+  }
+  .vf-case.correct  { border-color: var(--vert); background: #e8f5e9; color: var(--vert); }
+  .vf-case.incorrect { border-color: var(--rouge); background: #ffebee; color: var(--rouge); text-decoration: line-through; }
+
+  /* ====== PAGE DE GARDE FICHE ====== */
+  .garde {
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    text-align: center; min-height: 160px; padding: 16px;
+    border: 3px solid var(--vert); border-radius: 16px;
+    margin-bottom: 20px; background: var(--vert-clair);
+  }
+  .garde h2 { color: var(--vert); font-size: 22px; margin: 0 0 6px 0; }
+  .garde .sous { font-size: 13px; color: var(--gris); }
+
+  /* ====== LIVRET UI ====== */
+  .livret-controls {
+    display: none; flex-wrap: wrap; gap: 10px; align-items: flex-end;
+    flex-basis: 100%;
+    background: rgba(255,255,255,0.12);
+    border-left: 3px solid var(--jaune);
+    padding: 8px 12px; border-radius: 4px;
+  }
+  .livret-controls.visible { display: flex; }
+  .livret-bloc {
+    display: flex; gap: 6px; align-items: center;
+    background: rgba(255,255,255,0.15); padding: 6px 10px; border-radius: 6px;
+  }
+  .livret-bloc label { font-size: 12px; margin: 0; }
+  .livret-bloc select, .livret-bloc input { font-size: 13px; padding: 4px 6px; border-radius: 4px; border: none; }
+  .livret-bloc input[type=number] { width: 52px; }
+  .sep-livret { color: var(--jaune); font-size: 18px; font-weight: bold; padding: 0 4px; }
+
+  /* ====== PAGE DE GARDE LIVRET ====== */
+  .garde-livret {
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: flex-start;
+    text-align: center; height: 100%; gap: 14px; padding-top: 10px;
+  }
+  .garde-livret h2 { color: var(--vert); font-size: 26px; margin: 0; }
+  .garde-livret .sous { font-size: 14px; color: var(--gris); margin: 0; }
+  .garde-livret .nom-bloc {
+    border: 2px solid var(--vert); border-radius: 12px;
+    padding: 14px 40px; width: 90%;
+    display: flex; flex-direction: column; gap: 12px; align-items: flex-start;
+  }
+  .garde-livret .nom-bloc .champ {
+    border-bottom: 2px solid #aaa; padding: 4px; font-size: 15px; width: 100%; text-align: left;
+  }
+
+  /* ====== CASES DE SUIVI ====== */
+  .suivi-bloc {
+    width: 90%; border: 2px solid var(--vert); border-radius: 12px;
+    padding: 12px 16px; text-align: left; flex: 1;
+    display: flex; flex-direction: column; gap: 8px;
+  }
+  .suivi-titre { font-weight: bold; color: var(--vert); font-size: 14px; }
+  .suivi-consigne { font-size: 12px; color: var(--gris); }
+  .grille-reussites { display: grid; gap: 5px; margin: 0 auto; }
+  .case-reussite {
+    border: 2px solid var(--vert); border-radius: 6px;
+    display: flex; align-items: center; justify-content: center;
+    font-weight: bold; color: var(--vert);
+    background: white; aspect-ratio: 1 / 1;
+  }
+
+  /* ====== PRINT ====== */
+  @media print {
+    .params { display: none !important; }
+    .pages-container { padding: 0; }
+    .page { box-shadow: none; margin: 0; page-break-after: always; page-break-inside: avoid; }
+    .page:last-child { page-break-after: auto; }
+    body { background: white; }
+    @page { size: A4; margin: 0; }
+  }
+</style>
+</head>
+<body>
+
+<!-- BARRE PARAMÈTRES -->
+<div class="params">
+  <h1>🔢 Calcul mental — Générateur de fiches</h1>
+
+  <label>Mode
+    <select id="sel-mode" onchange="toggleMode()">
+      <option value="fiche">Fiche unique</option>
+      <option value="livret">Livret</option>
+    </select>
+  </label>
+
+  <label>Niveau
+    <select id="sel-niveau">
+      <option value="1">Niveau 1 — jusqu'à 10</option>
+      <option value="2" selected>Niveau 2 — jusqu'à 20</option>
+      <option value="3">Niveau 3 — dizaines</option>
+      <option value="4">Niveau 4 — jusqu'à 100</option>
+    </select>
+  </label>
+
+  <label id="lbl-op">Opération
+    <select id="sel-op">
+      <option value="add">Addition  +</option>
+      <option value="sub">Soustraction  −</option>
+      <option value="mul">Multiplication  ×</option>
+      <option value="div">Division  ÷</option>
+      <option value="mix" selected>Mixte (mélange)</option>
+    </select>
+  </label>
+
+  <label id="lbl-type">Type d'exercice
+    <select id="sel-type">
+      <option value="simple">Calcul simple (résultat)</option>
+      <option value="manquant">Nombre manquant</option>
+      <option value="vraifaux">Vrai ou Faux</option>
+      <option value="serie">Série éclair (colonne)</option>
+    </select>
+  </label>
+
+  <label id="lbl-nbexo">Nb d'exercices
+    <select id="sel-nbexo">
+      <option value="2">2</option>
+      <option value="3">3</option>
+      <option value="4" selected>4</option>
+      <option value="6">6</option>
+    </select>
+  </label>
+
+  <label>Calculs / exercice
+    <select id="sel-nbcalc">
+      <option value="4">4</option>
+      <option value="6">6</option>
+      <option value="8" selected>8</option>
+      <option value="10">10</option>
+    </select>
+  </label>
+
+  <label>Police
+    <select id="sel-police">
+      <option value="Verdana">Verdana</option>
+      <option value="Arial">Arial</option>
+      <option value="'Comic Sans MS'">Comic Sans</option>
+    </select>
+  </label>
+
+  <!-- LIVRET OPTIONS -->
+  <div class="livret-controls" id="livret-ctrl">
+    <div class="livret-bloc">
+      <label>Bloc 1 — Type</label>
+      <select id="lv-type1">
+        <option value="simple" selected>Calcul simple</option>
+        <option value="manquant">Nombre manquant</option>
+        <option value="vraifaux">Vrai ou Faux</option>
+        <option value="serie">Série éclair</option>
+      </select>
+      <label>Op.</label>
+      <select id="lv-op1">
+        <option value="add">+</option>
+        <option value="sub">−</option>
+        <option value="mul">×</option>
+        <option value="mix" selected>Mix</option>
+      </select>
+      <label>×</label>
+      <input type="number" id="lv-nb1" value="4" min="1" max="8">
+      <label>exo/p.</label>
+    </div>
+    <div class="sep-livret">→</div>
+    <div class="livret-bloc">
+      <label>Bloc 2 — Type</label>
+      <select id="lv-type2">
+        <option value="simple">Calcul simple</option>
+        <option value="manquant" selected>Nombre manquant</option>
+        <option value="vraifaux">Vrai ou Faux</option>
+        <option value="serie">Série éclair</option>
+      </select>
+      <label>Op.</label>
+      <select id="lv-op2">
+        <option value="add">+</option>
+        <option value="sub">−</option>
+        <option value="mul">×</option>
+        <option value="mix" selected>Mix</option>
+      </select>
+      <label>×</label>
+      <input type="number" id="lv-nb2" value="4" min="1" max="8">
+      <label>exo/p.</label>
+    </div>
+    <div class="sep-livret">→</div>
+    <div class="livret-bloc">
+      <label>Bloc 3</label>
+      <select id="lv-type3">
+        <option value="aucun" selected>— aucun —</option>
+        <option value="simple">Calcul simple</option>
+        <option value="manquant">Nombre manquant</option>
+        <option value="vraifaux">Vrai ou Faux</option>
+        <option value="serie">Série éclair</option>
+      </select>
+      <select id="lv-op3">
+        <option value="mix" selected>Mix</option>
+        <option value="add">+</option>
+        <option value="sub">−</option>
+        <option value="mul">×</option>
+      </select>
+      <input type="number" id="lv-nb3" value="3" min="1" max="8">
+      <label>exo/p.</label>
+    </div>
+    <div class="sep-livret">×</div>
+    <div class="livret-bloc">
+      <label>Cycles</label>
+      <input type="number" id="lv-cycles" value="3" min="1" max="10">
+    </div>
+  </div>
+
+  <button onclick="generer()">🔄 Générer</button>
+  <button class="btn-corr" onclick="toggleCorrection()">✔ Correction</button>
+  <button class="btn-print" onclick="window.print()">🖨 Imprimer</button>
+</div>
+
+<div class="pages-container" id="sortie"></div>
+
+<script>
+/* ============================================================
+   GÉNÉRATION D'OPÉRATIONS
+============================================================ */
+function randInt(a, b) { return a + Math.floor(Math.random() * (b - a + 1)); }
+
+// Retourne { a, b, res, sym } pour une opération donnée et un niveau
+function genOp(op, niveau) {
+  const max = [0, 10, 20, 50, 100][niveau];
+
+  if (op === 'mix') {
+    const ops = niveau >= 3 ? ['add','sub'] : ['add','sub','mul'];
+    op = ops[randInt(0, ops.length - 1)];
+  }
+
+  let a, b, res;
+  const sym = { add:'+', sub:'−', mul:'×', div:'÷' }[op];
+
+  if (op === 'add') {
+    a = randInt(1, max - 2);
+    b = randInt(1, Math.min(max - a, max - 1));
+    res = a + b;
+    if (niveau === 3) { a = randInt(1,9)*10; b = randInt(1,9)*10; if(a+b>100){b=10;} res=a+b; }
+  } else if (op === 'sub') {
+    res = randInt(1, max - 1);
+    b   = randInt(1, res);
+    a   = res + b;
+    if (a > max) { a = max; b = randInt(1, a-1); res = a - b; }
+    if (niveau === 3) { a = randInt(2,9)*10; b = randInt(1,a/10-1)*10; res=a-b; }
+  } else if (op === 'mul') {
+    const tabMax = niveau <= 2 ? 5 : 10;
+    a = randInt(2, tabMax);
+    b = randInt(2, tabMax);
+    res = a * b;
+  } else { // div
+    b = [2,3,4,5,10][randInt(0,4)];
+    res = randInt(2, niveau <= 2 ? 5 : 10);
+    a = res * b;
+  }
+  return { a, b, res, sym, op };
+}
+
+function shuffle(arr) {
+  const a = [...arr];
+  for (let i = a.length-1; i > 0; i--) {
+    const j = Math.floor(Math.random()*(i+1));
+    [a[i],a[j]] = [a[j],a[i]];
+  }
+  return a;
+}
+
+/* ============================================================
+   TYPES D'EXERCICES
+============================================================ */
+const TYPE_LABELS = {
+  simple:   'Calcul simple — écris le résultat',
+  manquant: 'Nombre manquant — complète l\'opération',
+  vraifaux: 'Vrai ou Faux — entoure la bonne réponse',
+  serie:    'Série éclair — calcule vite !'
+};
+
+// Case réponse (boîte MHM)
+function caseRep(valeur, corr) {
+  return `<span class="case-reponse${corr?' corr':''}">${corr ? valeur : ''}</span>`;
+}
+
+// Affiche une ligne d'opération simple : a ○ b = ___
+function ligneSimple(o, corr) {
+  return `<span class="op-texte">
+    ${o.a} <span class="op-symbole">${o.sym}</span> ${o.b} =
+    ${caseRep(o.res, corr)}
+  </span>`;
+}
+
+// Affiche une ligne avec nombre manquant (au hasard : a, b ou res)
+function ligneManquant(o, corr) {
+  const cible = randInt(0,1); // 0 = manque b, 1 = manque a (res toujours fourni côté = ?)
+  // En fait on cache toujours b pour simplifier les contraintes CLIS
+  return `<span class="op-texte">
+    ${o.a} <span class="op-symbole">${o.sym}</span> ${caseRep(o.b, corr)} = ${o.res}
+  </span>`;
+}
+
+// Vrai ou faux : moitié corrects, moitié faux (résultat ±1 à ±3)
+function ligneVraiFaux(o, corr) {
+  const estVrai = Math.random() < 0.5;
+  const valAff  = estVrai ? o.res : o.res + randInt(1,3) * (Math.random()<0.5?1:-1);
+  const label   = estVrai ? 'Vrai' : 'Faux';
+  let vf = '';
+  if (corr) {
+    vf = `<div class="vf-cases">
+      <div class="vf-case ${estVrai?'correct':'incorrect'}">Vrai</div>
+      <div class="vf-case ${!estVrai?'correct':'incorrect'}">Faux</div>
+    </div>`;
+  } else {
+    vf = `<div class="vf-cases">
+      <div class="vf-case">Vrai</div>
+      <div class="vf-case">Faux</div>
+    </div>`;
+  }
+  return `<span class="op-texte">
+    ${o.a} <span class="op-symbole">${o.sym}</span> ${o.b} = ${valAff}
+  </span>${vf}`;
+}
+
+// Exercice type simple (grille 2 colonnes)
+function exoSimple(op, niveau, nbCalc, corr) {
+  let html = `<div class="ops-grille">`;
+  for (let i = 0; i < nbCalc; i++) {
+    const o = genOp(op, niveau);
+    html += `<div class="op-ligne">${ligneSimple(o, corr)}</div>`;
+  }
+  html += `</div>`;
+  return html;
+}
+
+// Exercice type manquant (grille 2 colonnes)
+function exoManquant(op, niveau, nbCalc, corr) {
+  let html = `<div class="ops-grille">`;
+  for (let i = 0; i < nbCalc; i++) {
+    const o = genOp(op, niveau);
+    html += `<div class="op-ligne">${ligneManquant(o, corr)}</div>`;
+  }
+  html += `</div>`;
+  return html;
+}
+
+// Exercice vrai/faux (grille 2 colonnes)
+function exoVraiFaux(op, niveau, nbCalc, corr) {
+  let html = `<div class="ops-grille">`;
+  for (let i = 0; i < nbCalc; i++) {
+    const o = genOp(op, niveau);
+    html += `<div class="op-ligne" style="align-items:center;">${ligneVraiFaux(o, corr)}</div>`;
+  }
+  html += `</div>`;
+  return html;
+}
+
+// Exercice série éclair (colonne numérotée)
+function exoSerie(op, niveau, nbCalc, corr) {
+  let html = `<div class="ops-colonne">`;
+  for (let i = 0; i < nbCalc; i++) {
+    const o = genOp(op, niveau);
+    html += `<div class="op-ligne">
+      <div class="num-op">${i+1}</div>
+      ${ligneSimple(o, corr)}
+    </div>`;
+  }
+  html += `</div>`;
+  return html;
+}
+
+function renderCorps(type, op, niveau, nbCalc, corr) {
+  if (type === 'simple')   return exoSimple(op, niveau, nbCalc, corr);
+  if (type === 'manquant') return exoManquant(op, niveau, nbCalc, corr);
+  if (type === 'vraifaux') return exoVraiFaux(op, niveau, nbCalc, corr);
+  if (type === 'serie')    return exoSerie(op, niveau, nbCalc, corr);
+  return '';
+}
+
+/* ============================================================
+   HELPERS COMMUNS
+============================================================ */
+const NIVEAU_LABELS = ['','jusqu\'à 10','jusqu\'à 20','dizaines','jusqu\'à 100'];
+const OP_LABELS     = { add:'Addition +', sub:'Soustraction −', mul:'Multiplication ×', div:'Division ÷', mix:'Mixte' };
+
+function consignePour(type, niveauLabel) {
+  const c = {
+    simple:   `Calcule et écris le résultat (${niveauLabel}).`,
+    manquant: `Trouve le nombre manquant (${niveauLabel}).`,
+    vraifaux: `Entoure Vrai ou Faux (${niveauLabel}).`,
+    serie:    `Calcule le plus vite possible (${niveauLabel}).`
+  };
+  return c[type] || '';
+}
+
+function renderHeader(niveauLabel, corr) {
+  return `<div class="header-fiche">
+    <div class="titre">Calcul mental <span class="badge-niveau">${niveauLabel}</span></div>
+    <div class="meta">CLIS Pouembout · ${new Date().toLocaleDateString('fr-FR')}${corr?' · CORRECTION':''}</div>
+  </div>
+  <div class="nom-ligne"><span>Prénom :</span><span>Date :</span></div>`;
+}
+
+function renderExo(type, op, niveau, nbCalc, num, corr) {
+  const corps = renderCorps(type, op, niveau, nbCalc, corr);
+  return `<div class="exo-bloc"><div class="exo-num">Exercice ${num}</div>${corps}</div>`;
+}
+
+function wrapExos(items, niveau, nbCalc, corr) {
+  let html = `<div class="exos-wrap">`;
+  items.forEach((it, i) => {
+    html += renderExo(it.type, it.op, niveau, nbCalc, it.num, corr);
+  });
+  html += `</div>`;
+  return html;
+}
+
+function calcGrille(n) {
+  let cols = n<=6?3:n<=12?4:n<=20?5:n<=30?6:8;
+  const lignes = Math.ceil(n/cols);
+  const tc = Math.min(130/cols, 100/lignes) - 1.5;
+  const fs = Math.max(9, Math.round(tc*1.4));
+  return { cols, tc, fs };
+}
+
+/* ============================================================
+   ÉTAT GLOBAL
+============================================================ */
+let modeCorr = false;
+let dernierParams = null;
+
+function toggleMode() {
+  const m = document.getElementById('sel-mode').value;
+  document.getElementById('livret-ctrl').classList.toggle('visible', m === 'livret');
+  ['lbl-op','lbl-type','lbl-nbexo'].forEach(id => {
+    document.getElementById(id).style.display = m==='livret'?'none':'';
+  });
+  document.body.classList.toggle('mode-livret', m === 'livret');
+}
+
+function toggleCorrection() {
+  modeCorr = !modeCorr;
+  if (dernierParams) generer(true);
+}
+
+/* ============================================================
+   FICHE UNIQUE
+============================================================ */
+function genererFiche(p) {
+  const { niveau, type, op, nbExo, nbCalc, police, niveauLabel } = p;
+  const typeLabel = TYPE_LABELS[type];
+  let html = `<div class="page" style="font-family:${police}">`;
+  html += `<div class="garde">
+    <h2>🔢 Calcul mental</h2>
+    <div class="sous">${typeLabel}</div>
+    <div class="sous" style="margin-top:4px;">${niveauLabel} · CLIS Pouembout</div>
+  </div>`;
+  html += renderHeader(niveauLabel, modeCorr);
+  html += `<div class="consigne">📌 ${consignePour(type, niveauLabel)}${modeCorr?' <em style="color:var(--vert)">[CORRECTION]</em>':''}</div>`;
+  for (let i = 0; i < nbExo; i++) {
+    html += renderExo(type, op, niveau, nbCalc, i+1, modeCorr);
+  }
+  html += `</div>`;
+  return html;
+}
+
+/* ============================================================
+   LIVRET
+============================================================ */
+function genererLivret(p) {
+  const { niveau, nbCalc, police, niveauLabel } = p;
+  const cycles = parseInt(document.getElementById('lv-cycles').value)||3;
+
+  const blocs = [
+    { type: document.getElementById('lv-type1').value, op: document.getElementById('lv-op1').value, nb: parseInt(document.getElementById('lv-nb1').value)||4 },
+    { type: document.getElementById('lv-type2').value, op: document.getElementById('lv-op2').value, nb: parseInt(document.getElementById('lv-nb2').value)||4 },
+  ];
+  const t3 = document.getElementById('lv-type3').value;
+  if (t3 !== 'aucun') blocs.push({ type:t3, op:document.getElementById('lv-op3').value, nb:parseInt(document.getElementById('lv-nb3').value)||3 });
+
+  // Pré-calcul total exercices
+  let numExoGlobal = 1;
+  const pages = [];
+  for (let c = 0; c < cycles; c++) {
+    for (const b of blocs) {
+      const items = [];
+      for (let i = 0; i < b.nb; i++) items.push({ type:b.type, op:b.op, num:numExoGlobal+i });
+      pages.push({ items, consigne: consignePour(b.type, niveauLabel), type:b.type });
+      numExoGlobal += b.nb;
+    }
+  }
+  const totalExos = numExoGlobal - 1;
+
+  // Cases de suivi
+  const g = calcGrille(totalExos);
+  let cases = '';
+  for (let i=1;i<=totalExos;i++) cases += `<div class="case-reussite" style="font-size:${g.fs}pt;">${i}</div>`;
+  const styleG = `grid-template-columns:repeat(${g.cols},${g.tc}mm);`;
+
+  let html = `<div class="page" style="font-family:${police}">
+    <div class="garde-livret">
+      <h2>🔢 Calcul mental</h2>
+      <div class="sous">Livret d'exercices · ${niveauLabel}</div>
+      <div class="sous">CLIS Pouembout · Nouvelle-Calédonie · ${new Date().toLocaleDateString('fr-FR')}</div>
+      <div class="nom-bloc">
+        <div class="champ">Prénom :&nbsp;</div>
+        <div class="champ">Date de début :&nbsp;</div>
+      </div>
+      <div class="suivi-bloc">
+        <div class="suivi-titre">⭐ Mes réussites</div>
+        <div class="suivi-consigne">Je colorie la case quand j'ai réussi l'exercice.</div>
+        <div class="grille-reussites" style="${styleG}">${cases}</div>
+      </div>
+    </div>
+  </div>`;
+
+  for (const page of pages) {
+    html += `<div class="page" style="font-family:${police}">`;
+    html += renderHeader(niveauLabel, modeCorr);
+    html += `<div class="consigne">📌 ${page.consigne}${modeCorr?' <em style="color:var(--vert)">[CORRECTION]</em>':''}</div>`;
+    html += wrapExos(page.items, niveau, nbCalc, modeCorr);
+    html += `</div>`;
+  }
+  return html;
+}
+
+/* ============================================================
+   ENTRÉE PRINCIPALE
+============================================================ */
+function generer(fromCorr) {
+  if (!fromCorr) modeCorr = false;
+
+  const niveau   = parseInt(document.getElementById('sel-niveau').value);
+  const type     = document.getElementById('sel-type').value;
+  const op       = document.getElementById('sel-op').value;
+  const nbExo    = parseInt(document.getElementById('sel-nbexo').value);
+  const nbCalc   = parseInt(document.getElementById('sel-nbcalc').value);
+  const police   = document.getElementById('sel-police').value;
+  const modeFiche= document.getElementById('sel-mode').value;
+  const niveauLabel = NIVEAU_LABELS[niveau];
+
+  dernierParams = { niveau, type, op, nbExo, nbCalc, police, niveauLabel };
+  document.body.classList.toggle('mode-livret', modeFiche === 'livret');
+
+  const html = modeFiche === 'livret'
+    ? genererLivret(dernierParams)
+    : genererFiche(dernierParams);
+
+  document.getElementById('sortie').innerHTML = html;
+  if (modeFiche === 'livret') ajusterPages();
+}
+
+/* ============================================================
+   AUTO-FIT — deux passes via double rAF pour mesure fiable
+============================================================ */
+function ajusterPages() {
+  // Double rAF : garantit que le layout flex est calculé avant la mesure
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    document.querySelectorAll('.page').forEach(page => {
+      const wrap = page.querySelector('.exos-wrap');
+      if (!wrap) return;
+
+      const estSerie = !!wrap.querySelector('.ops-colonne');
+      const NB_ITEMS = 8; // base fixée utilisateur
+
+      // Réinitialiser pour mesurer l'overhead réel
+      wrap.style.fontSize = '16px';
+
+      // Overhead DOM mesuré : titres + paddings + marges de chaque exo-bloc
+      let overhead = 0;
+      wrap.querySelectorAll('.exo-bloc').forEach(exo => {
+        const num = exo.querySelector('.exo-num');
+        if (num) overhead += num.offsetHeight;
+        const cs = getComputedStyle(exo);
+        overhead += parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom)
+                  + parseFloat(cs.marginBottom || 0) + parseFloat(cs.borderTopWidth) * 2;
+      });
+
+      const wrapH    = wrap.offsetHeight;          // hauteur disponible (px)
+      const contentH = Math.max(10, wrapH - overhead); // pour le contenu pur
+
+      let fs;
+      if (estSerie) {
+        // Calcul direct : chaque ligne = fs*1.4 (texte) + fs*0.35 (gap)
+        // sauf la dernière qui n'a pas de gap
+        // total = fs * (NB_ITEMS*1.4 + (NB_ITEMS-1)*0.35)
+        const ratio = NB_ITEMS * 1.4 + (NB_ITEMS - 1) * 0.35;
+        const nbExo = wrap.querySelectorAll('.exo-bloc').length;
+        fs = Math.max(8, Math.min(18, (contentH / nbExo) / ratio));
+      } else {
+        // Grille 2 colonnes : NB_ITEMS/2 lignes par exo
+        const rows  = Math.ceil(NB_ITEMS / 2);
+        const nbExo = wrap.querySelectorAll('.exo-bloc').length;
+        const ratio = rows * 1.4 + (rows - 1) * 0.45;
+        fs = Math.max(8, Math.min(20, (contentH / nbExo) / ratio));
+      }
+
+      wrap.style.fontSize = fs + 'px';
+
+      // Filet de sécurité : affinage itératif si ça déborde encore
+      let n = 0;
+      while (wrap.scrollHeight > wrap.offsetHeight + 2 && fs > 7 && n < 20) {
+        fs -= 0.5;
+        wrap.style.fontSize = fs + 'px';
+        n++;
+      }
+    });
+  }));
+}
+
+generer();
+</script>
+<script src="libs/clis-arcade.js"></script>
+</body>
+</html>

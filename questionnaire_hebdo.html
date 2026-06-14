@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Questionnaire hebdo CLIS</title>
+<style>
+  :root{--bleu:#1d4e89;--bleu-clair:#eaf4fb;--vert:#2e7d32;--rouge:#c62828;--gris:#f5f5f5}
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:Arial,sans-serif;background:#f0f4f8;padding:20px;color:#222}
+  h1{color:var(--bleu);font-size:22px;margin-bottom:4px}
+  .subtitle{color:#555;font-size:13px;margin-bottom:24px}
+  .student-block{background:white;border-radius:12px;margin-bottom:20px;overflow:hidden;box-shadow:0 2px 8px rgba(0,0,0,.08)}
+  .s-header{background:var(--bleu);color:white;padding:12px 18px;display:flex;align-items:center;gap:12px}
+  .s-name{font-size:16px;font-weight:bold}
+  .s-info{font-size:12px;color:#b8d4ee}
+  .s-body{padding:16px 18px}
+  .q-row{display:flex;flex-direction:column;gap:6px;padding:10px 0;border-bottom:1px solid #eee}
+  .q-row:last-child{border-bottom:none}
+  .q-text{font-size:14px;line-height:1.4}
+  .q-num{font-size:12px;color:#999;margin-right:6px}
+  .eval-btns{display:flex;gap:5px;flex-wrap:wrap}
+  .eval-btn{padding:5px 10px;border:1.5px solid #ddd;border-radius:6px;font-size:12px;cursor:pointer;background:white;color:#555;transition:all .15s;white-space:nowrap;font-family:inherit}
+  .eval-btn:hover{border-color:var(--bleu);color:var(--bleu)}
+  .eval-btn.ne.active{background:#e8e8e8;color:#444;border-color:#888}
+  .eval-btn.na.active{background:#ffebee;color:var(--rouge);border-color:var(--rouge);font-weight:bold}
+  .eval-btn.ec.active{background:#fff3e0;color:#e65100;border-color:#e65100;font-weight:bold}
+  .eval-btn.aq.active{background:#e8f5e9;color:var(--vert);border-color:var(--vert);font-weight:bold}
+  .footer{background:white;border-radius:12px;padding:18px;box-shadow:0 2px 8px rgba(0,0,0,.08);display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+  .btn{padding:10px 22px;border:none;border-radius:8px;font-size:14px;font-weight:bold;cursor:pointer;font-family:inherit}
+  .btn-save{background:var(--bleu);color:white}
+  .btn-save:hover{background:#163a6b}
+  .btn-clear{background:#eee;color:#444}
+  #toast{position:fixed;bottom:20px;right:20px;padding:12px 20px;border-radius:8px;color:white;font-size:14px;opacity:0;transition:opacity .3s;pointer-events:none;z-index:999}
+  .legend{font-size:12px;color:#666;background:var(--bleu-clair);border-radius:6px;padding:6px 12px;margin-bottom:16px}
+  @media print{.footer,.btn{display:none}*{-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}}
+</style>
+</head>
+<body>
+
+<h1>📋 Questionnaire hebdomadaire CLIS</h1>
+<div class="subtitle" id="semaine-label">Semaine du <span id="date-label"></span> — Observations rapides (5 min/élève)</div>
+
+<div class="legend">Pour chaque compétence, clique sur : <strong>N/É</strong> = Non évalué &nbsp;•&nbsp; <strong>Non acquis</strong> &nbsp;•&nbsp; <strong>En cours</strong> &nbsp;•&nbsp; <strong>Acquis</strong></div>
+
+<div id="questionnaire"></div>
+
+<div class="footer">
+  <button class="btn btn-save" onclick="enregistrer()">💾 Enregistrer dans le vault</button>
+  <button class="btn btn-clear" onclick="effacer()">🗑️ Effacer</button>
+  <span style="font-size:12px;color:#888">Enregistrement → Vault : <code>Resources/Questionnaires/</code></span>
+</div>
+
+<div id="toast"></div>
+
+<script>
+const LAPI='http://127.0.0.1:27123';
+const LKEY='ec8f7c9604581e2204de56cdd3046d9e73763172fb35391a5b684f695181da4f';
+const lhdr=()=>({'Authorization':'Bearer '+LKEY,'Content-Type':'text/markdown; charset=utf-8'});
+
+const STUDENTS=[
+  {id:'angelo',name:'Angelo Pinsat',info:'CM1 | TDAH | Niveau réel CE1+',qs:[
+    'A travaillé de façon concentrée au moins 10 minutes sans rappel',
+    'A démarré une activité seul sans mise en route individuelle',
+    'Lit une phrase de 8 mots à voix haute sans déchiffrement laborieux',
+    'Écrit une phrase simple correcte sous dictée (sujet + verbe + compl.)',
+    'Additionne deux nombres inférieurs à 20 mentalement',
+    'Connaît les doubles de 1 à 6 sans support',
+    'A levé la main avant de parler (comportement observé)',
+    'A travaillé sans déranger ses voisins sur une séquence entière',
+  ]},
+  {id:'aylan',name:'Aylan Win Nemou',info:'CE2 | TSA | Niveau réel CP',qs:[
+    'A suivi sa routine visuelle du matin sans aide',
+    'A communiqué un besoin verbalement (pas uniquement par geste/picto)',
+    'Décode des syllabes simples CV de façon autonome',
+    'Tolère un changement d\'activité annoncé 5 min avant sans crise',
+    'Maintient l\'attention dans une activité guidée pendant 8 min',
+    'Reconnaît son prénom écrit parmi 5 autres mots',
+    'Dénombre une collection jusqu\'à 10 sans erreur',
+    'Accepte une consigne d\'un adulte sans résistance systématique',
+  ]},
+  {id:'kemuel',name:'Kemuel Monto',info:'CM2 | BEP | Niveau réel CP/CE1',qs:[
+    'Récite la comptine jusqu\'à 20 sans erreur',
+    'Lit des mots de 2 syllabes avec décodage',
+    'Copie une phrase courte sans oubli de lettre',
+    'Additionne jusqu\'à 10 avec support concret (jetons)',
+    'Suit une consigne en 2 étapes dans l\'ordre',
+    'Demande de l\'aide verbalement quand bloqué',
+    'Range son matériel sans rappel',
+    'Mémorise une procédure simple après 3 répétitions maximum',
+  ]},
+  {id:'ezeckiel',name:'Ezeckiel Goro Atu',info:'CE1 | TCC | Niveau réel GS/CP',qs:[
+    'Reste assis pendant 10 minutes consécutives',
+    'Respecte les règles de vie avec un seul rappel',
+    'Exprime une frustration avec des mots (pas de geste agressif)',
+    'Dénombre une collection jusqu\'à 5',
+    'Reconnaît les lettres de son prénom',
+    'Écoute une histoire de 5 min sans décrocher',
+    'Attend son tour dans une activité de groupe',
+    'Accepte un "non" sans escalade dans la majorité des cas',
+  ]},
+  {id:'esaie',name:'Esaie Goro Atu',info:'CE2 | TCC + SESSAD | Niveau réel GS/CP',qs:[
+    'Nomme une émotion ressentie sans aide',
+    'Attend son tour lors d\'une activité à 2 élèves',
+    'Reste concentré 10 min sur une tâche guidée',
+    'Dénombre une collection jusqu\'à 5',
+    'Reconnaît les lettres de son prénom',
+    'Partage le matériel sans conflit',
+    'Exprime un besoin avec des mots',
+    'Fait preuve d\'initiative positive (demande à jouer, propose)',
+  ]},
+  {id:'jaliyah',name:'Jaliyah Naouna',info:'PS | Polyhandicap + SESSAD | ~8 mois',qs:[
+    'Réagit à la voix humaine (fixe le visage)',
+    'Suit visuellement un objet lent sur 30 cm',
+    'Vocalise en réponse à une interaction',
+    'Tolère les soins du corps sans détresse prolongée',
+    'Manifeste du plaisir lors d\'une stimulation sensorielle',
+    'Reconnaît un visage familier (réaction différenciée)',
+    'Se calme après excitation en moins de 5 min',
+    'Saisit volontairement un objet présenté',
+  ]},
+  {id:'yelena',name:'Yelena Gorodite',info:'— | BEP | Niveau réel GS',qs:[
+    'Parle en phrases de 3 mots ou plus',
+    'Segmente un mot en syllabes (frappes dans les mains)',
+    'Reconnaît les chiffres de 1 à 5',
+    'Dénombre une collection jusqu\'à 10',
+    'Copie les lettres de son prénom lisiblement',
+    'Suit une consigne en 2 étapes sans rappel',
+    'Demande de l\'aide quand bloquée',
+    'Travaille 15 min en autonomie avec encouragement ponctuel',
+  ]},
+];
+
+function dateLabel(){
+  const d=new Date();
+  const lun=new Date(d);lun.setDate(d.getDate()-(d.getDay()||7)+1);
+  return lun.toLocaleDateString('fr-FR',{day:'numeric',month:'long',year:'numeric'});
+}
+
+function semNum(){
+  const d=new Date(),start=new Date(d.getFullYear(),0,1);
+  return Math.ceil(((d-start)/86400000+start.getDay()+1)/7);
+}
+
+document.getElementById('date-label').textContent=dateLabel();
+
+function renderForm(){
+  const q=document.getElementById('questionnaire');
+  q.innerHTML=STUDENTS.map(s=>`
+    <div class="student-block">
+      <div class="s-header"><div><div class="s-name">${s.name}</div><div class="s-info">${s.info}</div></div></div>
+      <div class="s-body">
+        ${s.qs.map((txt,i)=>`
+          <div class="q-row">
+            <div class="q-text"><span class="q-num">${i+1}.</span>${txt}</div>
+            <div class="eval-btns">
+              <button type="button" class="eval-btn ne" data-sid="${s.id}" data-qi="${i}" data-val="NE" onclick="selectEval(this)">N/É</button>
+              <button type="button" class="eval-btn na" data-sid="${s.id}" data-qi="${i}" data-val="NA" onclick="selectEval(this)">Non acquis</button>
+              <button type="button" class="eval-btn ec" data-sid="${s.id}" data-qi="${i}" data-val="EC" onclick="selectEval(this)">En cours</button>
+              <button type="button" class="eval-btn aq" data-sid="${s.id}" data-qi="${i}" data-val="AQ" onclick="selectEval(this)">Acquis</button>
+            </div>
+          </div>`).join('')}
+      </div>
+    </div>`).join('');
+}
+renderForm();
+
+function selectEval(btn){
+  const sid=btn.dataset.sid,qi=btn.dataset.qi;
+  document.querySelectorAll(`.eval-btn[data-sid="${sid}"][data-qi="${qi}"]`).forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+}
+
+const EVAL_LABELS={NE:'Non évalué',NA:'Non acquis',EC:'En cours',AQ:'Acquis','—':'—'};
+
+function getResponses(){
+  const res={};
+  STUDENTS.forEach(s=>{
+    res[s.id]=s.qs.map((_,i)=>{
+      const btn=document.querySelector(`.eval-btn[data-sid="${s.id}"][data-qi="${i}"].active`);
+      return btn?btn.dataset.val:'—';
+    });
+  });
+  return res;
+}
+
+function formatMd(res){
+  const sem=semNum(),date=dateLabel();
+  let md=`# Questionnaire hebdo CLIS — Semaine ${sem}\n_${date}_\n\n`;
+  md+='Légende : NE=Non évalué | NA=Non acquis | EC=En cours | AQ=Acquis\n\n---\n\n';
+  STUDENTS.forEach(s=>{
+    md+=`## ${s.name} (${s.info})\n\n`;
+    s.qs.forEach((q,i)=>{md+=`- ${q} → **${EVAL_LABELS[res[s.id][i]]||res[s.id][i]}**\n`});
+    md+='\n';
+  });
+  return md;
+}
+
+async function enregistrer(){
+  const res=getResponses();
+  const md=formatMd(res);
+  const sem=semNum();
+  const annee=new Date().getFullYear();
+  const fname=`Resources/Questionnaires/semaine_${sem}_${annee}.md`;
+  try{
+    await fetch(`${LAPI}/vault/${fname}`,{method:'PUT',headers:lhdr(),body:md});
+    // Mettre à jour dernier.json (legacy)
+    const legacy=JSON.stringify({semaine:sem,date:dateLabel(),fichier:fname});
+    await fetch(`${LAPI}/vault/Resources/Questionnaires/dernier.json`,{method:'PUT',
+      headers:{...lhdr(),'Content-Type':'application/json'},body:legacy});
+    // Marquer notification_hebdo.json comme rempli → le hub affichera badge vert
+    const notif=JSON.stringify({semaine:sem,annee:annee,statut:'rempli',date_rempli:new Date().toISOString().split('T')[0],fichier:fname});
+    await fetch(`${LAPI}/vault/Resources/Questionnaires/notification_hebdo.json`,{method:'PUT',
+      headers:{...lhdr(),'Content-Type':'application/json'},body:notif});
+    toast('✅ Enregistré → '+fname,'ok');
+  }catch(e){toast('❌ '+e.message,'err')}
+}
+
+function effac<script src="libs/clis-arcade.js"></script>

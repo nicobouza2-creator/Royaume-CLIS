@@ -1,0 +1,1010 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Résolution de problèmes — CLIS Pouembout</title>
+<style>
+  :root {
+    --bleu: #1d4e89;
+    --bleu-clair: #d6e4f0;
+    --jaune: #f4c430;
+    --vert: #4caf50;
+    --gris: #555;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    font-family: 'Verdana', 'Arial', sans-serif;
+    background: #eef2f7;
+    color: #222;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  /* ====== BARRE PARAMETRES ====== */
+  .params {
+    position: sticky; top: 0;
+    background: var(--bleu); color: white;
+    padding: 14px 24px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+    z-index: 100;
+    display: flex; flex-wrap: wrap; gap: 14px; align-items: flex-end;
+  }
+  .params h1 { margin: 0; font-size: 17px; flex-basis: 100%; }
+  .params label { font-size: 13px; display: flex; flex-direction: column; gap: 3px; }
+  .params select, .params input[type=number], .params input[type=text] {
+    padding: 6px 8px; border-radius: 4px; border: none; font-size: 14px;
+  }
+  .params button {
+    background: var(--jaune); color: #222; border: none;
+    padding: 9px 16px; border-radius: 4px; font-weight: bold;
+    cursor: pointer; font-size: 13px;
+  }
+  .btn-print { background: var(--vert) !important; color: white !important; }
+  .btn-corr  { background: #fff !important; color: var(--bleu) !important; border: 2px solid white !important; }
+  .toggle { display:flex; align-items:center; gap:6px; font-size:13px; }
+  .info-typo {
+    flex-basis: 100%;
+    background: rgba(255,255,255,0.12);
+    border-left: 3px solid var(--jaune);
+    padding: 6px 12px;
+    font-size: 12px;
+    line-height: 1.4;
+  }
+
+  /* ====== PAGES ====== */
+  .pages-container { padding: 20px; }
+  .page {
+    background: white;
+    width: 210mm; height: 297mm;
+    margin: 0 auto 20px auto;
+    padding: 14mm;
+    box-shadow: 0 2px 12px rgba(0,0,0,0.15);
+    page-break-after: always;
+    display: flex; flex-direction: column;
+    position: relative;
+    overflow: hidden;
+  }
+
+  /* ====== EN-TETE FICHE INTERIEURE ====== */
+  .header-fiche {
+    display: flex; justify-content: space-between; align-items: center;
+    border-bottom: 2px solid var(--bleu);
+    padding-bottom: 6px; margin-bottom: 10px;
+  }
+  .header-fiche .titre { font-size: 17px; font-weight: bold; color: var(--bleu); }
+  .header-fiche .meta  { font-size: 11px; color: var(--gris); }
+  .nom-prenom-date {
+    display: flex; gap: 18px; margin-bottom: 10px; font-size: 13px;
+  }
+  .nom-prenom-date span {
+    border-bottom: 1px solid #999;
+    padding: 2px 80px 2px 4px;
+  }
+
+  /* ====== BLOC PROBLEME ====== */
+  .probleme {
+    border: 2.5px solid var(--bleu);
+    border-radius: 10px;
+    padding: 14px 18px 14px 18px;
+    margin-bottom: 22px;
+    flex: 1;
+    display: flex; flex-direction: column;
+    position: relative;
+  }
+  .probleme:last-child { margin-bottom: 0; }
+  .probleme-titre {
+    background: var(--bleu); color: white;
+    display: inline-block;
+    padding: 4px 12px; border-radius: 4px;
+    font-weight: bold; font-size: 14px;
+    margin: -24px 0 10px 0;
+    align-self: flex-start;
+  }
+  .enonce { font-size: 18px; line-height: 1.75; margin-bottom: 12px; }
+
+  .ops {
+    display: flex; gap: 22px;
+    margin: 4px 0 8px 0;
+    font-size: 16px; align-items: center;
+  }
+  .ops .label-ops { font-weight: bold; color: var(--gris); margin-right: 4px; font-size: 13px; }
+  .ops .signe {
+    font-size: 22px; font-weight: bold;
+    padding: 2px 14px;
+    font-family: 'Arial', sans-serif;
+  }
+
+  .zone-recherche {
+    border: 1.5px dashed #999; border-radius: 6px;
+    padding: 22px 10px 10px 10px;
+    background: #fafafa;
+    flex: 1; min-height: 130px;
+    margin-bottom: 10px;
+    position: relative;
+  }
+  .zone-recherche::before {
+    content: "Mes recherches / mon calcul :";
+    font-size: 12px; color: var(--gris); font-style: italic;
+    position: absolute; top: 6px; left: 10px;
+  }
+  .reponse {
+    border-top: 1px solid #ccc; padding-top: 8px;
+    display: flex; align-items: center; flex-wrap: wrap; gap: 8px;
+  }
+  .reponse-label { font-weight: bold; font-size: 14px; color: var(--bleu); }
+  .ligne-reponse {
+    flex: 1;
+    border-bottom: 1.8px solid #333;
+    height: 22px; min-width: 200px;
+  }
+
+  /* ====== PAGE DE GARDE ====== */
+  .page-garde {
+    padding: 16mm 14mm;
+    justify-content: flex-start;
+  }
+  .garde-prenom-bloc {
+    font-size: 14px;
+    margin-bottom: 8mm;
+  }
+  .garde-prenom-bloc .label { color: var(--gris); font-size: 12px; display:block; margin-bottom:3px; }
+  .garde-prenom-bloc .ligne {
+    display: inline-block;
+    border-bottom: 1.5px solid #333;
+    width: 70mm; height: 22px;
+  }
+  .garde-cadre {
+    border: 4px solid var(--bleu);
+    border-radius: 14px;
+    padding: 16mm 12mm 14mm 12mm;
+    text-align: center;
+    background: var(--bleu-clair);
+    margin-bottom: 12mm;
+  }
+  .garde-cadre h1 {
+    font-size: 36px;
+    color: var(--bleu);
+    margin: 0 0 8px 0;
+    letter-spacing: 1px;
+  }
+  .garde-cadre .sous-titre {
+    font-size: 18px;
+    color: var(--gris);
+    margin-bottom: 4mm;
+    font-style: italic;
+  }
+  .garde-deco {
+    width: 60%; height: 4px;
+    background: var(--jaune);
+    margin: 5mm auto 0 auto;
+    border-radius: 2px;
+  }
+
+  .reussites-bloc {
+    text-align: center;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    min-height: 0;
+  }
+  .reussites-bloc h2 {
+    font-size: 18px; color: var(--bleu);
+    margin: 0 0 3mm 0;
+  }
+  .reussites-bloc .consigne {
+    font-size: 13px; color: var(--gris);
+    margin-bottom: 5mm;
+    font-style: italic;
+  }
+  .grille-reussites {
+    display: grid;
+    gap: 5px;
+    margin: 0 auto;
+    /* cols, taille et police injectés en inline style depuis le JS */
+  }
+  .case-reussite {
+    border: 2px solid var(--bleu);
+    border-radius: 6px;
+    display: flex; align-items: center; justify-content: center;
+    font-weight: bold;
+    color: var(--bleu);
+    background: white;
+    aspect-ratio: 1 / 1;
+  }
+  .garde-pied {
+    margin-top: auto;
+    text-align: center;
+    font-size: 11px; color: var(--gris);
+    padding-top: 8mm;
+  }
+
+  /* ====== CORRIGES ====== */
+  .page-corrige {
+    background: #fffbe6;
+    border-left: 6px solid var(--jaune);
+  }
+  .corrige-titre { color: #b07900; }
+  .corrige-bloc { padding: 8px 10px; border-bottom: 1px dashed #d4b300; font-size: 13px; }
+  .corrige-bloc strong { color: var(--bleu); }
+  .corrige-bloc em { color: var(--gris); font-style: italic; }
+
+  /* ====== MODE LIVRET ====== */
+  body.livret .pages-container { padding: 10px; }
+  body.livret .feuille-livret {
+    background: white;
+    width: 297mm; height: 210mm;
+    margin: 0 auto 14px auto;
+    padding: 0;
+    box-shadow: 0 2px 12px rgba(0,0,0,0.15);
+    page-break-after: always;
+    display: flex;
+    overflow: hidden;
+  }
+  body.livret .demi-page {
+    width: 148.5mm; height: 210mm;
+    padding: 8mm 9mm;
+    border-right: 1px dashed #ccc;
+    display: flex; flex-direction: column;
+    overflow: hidden;
+    background: white;
+    position: relative;
+    font-size: 12px;
+  }
+  body.livret .demi-page:last-child { border-right: none; }
+
+  /* Adaptation des éléments à la taille A5 */
+  body.livret .demi-page .header-fiche { padding-bottom: 4px; margin-bottom: 6px; }
+  body.livret .demi-page .header-fiche .titre { font-size: 14px; }
+  body.livret .demi-page .header-fiche .meta { font-size: 9px; }
+  body.livret .demi-page .nom-prenom-date { font-size: 11px; gap: 10px; margin-bottom: 6px; }
+  body.livret .demi-page .nom-prenom-date span { padding: 2px 30px 2px 4px; }
+  body.livret .demi-page .probleme { padding: 6px 8px 8px 8px; margin-bottom: 6px; }
+  body.livret .demi-page .probleme-titre { font-size: 11px; padding: 2px 8px; margin: -16px 0 4px 0; }
+  body.livret .demi-page .enonce { font-size: 12px; line-height: 1.45; margin-bottom: 5px; }
+  body.livret .demi-page .ops { font-size: 12px; gap: 12px; margin: 2px 0 5px 0; }
+  body.livret .demi-page .ops .label-ops { font-size: 10px; }
+  body.livret .demi-page .ops .signe { font-size: 17px; padding: 1px 8px; }
+  body.livret .demi-page .zone-recherche { min-height: 45px; padding: 14px 6px 6px 6px; }
+  body.livret .demi-page .zone-recherche::before { font-size: 9px; }
+  body.livret .demi-page .reponse-label { font-size: 10px; }
+  body.livret .demi-page .ligne-reponse { min-width: 80px; }
+
+  /* Page de garde version A5 */
+  body.livret .demi-page .garde-prenom-bloc { font-size: 11px; margin-bottom: 5mm; }
+  body.livret .demi-page .garde-prenom-bloc .label { font-size: 10px; }
+  body.livret .demi-page .garde-prenom-bloc .ligne { width: 50mm; height: 18px; }
+  body.livret .demi-page .garde-cadre { padding: 10mm 8mm 9mm 8mm; margin-bottom: 6mm; border-width: 3px; }
+  body.livret .demi-page .garde-cadre h1 { font-size: 22px; letter-spacing: 0; }
+  body.livret .demi-page .garde-cadre .sous-titre { font-size: 12px; margin-bottom: 2mm; }
+  body.livret .demi-page .garde-deco { width: 50%; height: 3px; margin: 3mm auto 0 auto; }
+  body.livret .demi-page .reussites-bloc h2 { font-size: 13px; margin-bottom: 2mm; }
+  body.livret .demi-page .reussites-bloc .consigne { font-size: 10px; margin-bottom: 3mm; }
+  body.livret .demi-page .garde-pied { font-size: 9px; padding-top: 4mm; }
+
+  /* ====== IMPRESSION ====== */
+  @page { size: A4 portrait; margin: 0; }
+  @media print {
+    .params { display: none !important; }
+    .pages-container { padding: 0; }
+    body { background: white; }
+    .page {
+      box-shadow: none; margin: 0;
+      width: 210mm; height: 297mm;
+      page-break-after: always;
+      page-break-inside: avoid;
+    }
+    .page:last-child { page-break-after: auto; }
+    body.livret .feuille-livret {
+      width: 297mm; height: 210mm;
+      box-shadow: none; margin: 0;
+      page-break-after: always;
+    }
+    body.livret .feuille-livret:last-child { page-break-after: auto; }
+    /* Forcer impression des couleurs/fonds */
+    * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+  }
+</style>
+<style id="livret-page-css"></style>
+</head>
+<body>
+
+<div class="params">
+  <h1>Générateur — Résolution de problèmes — CLIS Pouembout</h1>
+  <label>Niveau
+    <select id="niveau" onchange="majOptions()">
+      <option value="CP">CP</option>
+      <option value="CE1" selected>CE1</option>
+      <option value="CE2">CE2</option>
+      <option value="CM1">CM1</option>
+    </select>
+  </label>
+  <label>Type d'opération
+    <select id="operation" onchange="majTypologies()"></select>
+  </label>
+  <label>Typologie
+    <select id="typologie"></select>
+  </label>
+  <label>Nombre de problèmes
+    <input type="number" id="nbProb" value="20" min="2" max="60" step="2" style="width:70px;">
+  </label>
+  <label class="toggle">
+    <input type="checkbox" id="modeLivret"> Mode livret
+  </label>
+  <button onclick="generer()">Générer</button>
+  <button class="btn-corr" onclick="toggleCorriges()">Corrigés</button>
+  <button class="btn-print" onclick="lancerImpression()">Imprimer</button>
+  <div class="info-typo" id="infoTypo"></div>
+</div>
+
+<div class="pages-container" id="pages"></div>
+
+<script>
+/* ============ DONNEES ============ */
+const PRENOMS = [
+  {n:"Téa", g:"f"}, {n:"Manua", g:"m"}, {n:"Hugo", g:"m"},
+  {n:"Léa", g:"f"}, {n:"Tehei", g:"m"}, {n:"Maeva", g:"f"},
+  {n:"Wilson", g:"m"}, {n:"Maïna", g:"f"}, {n:"Émilie", g:"f"},
+  {n:"Kévin", g:"m"}, {n:"Aroha", g:"f"}, {n:"Margot", g:"f"},
+  {n:"Soane", g:"m"}, {n:"Nawaï", g:"f"}, {n:"Tikaani", g:"m"},
+  {n:"Vaihere", g:"f"}, {n:"Lucas", g:"m"}, {n:"Sarah", g:"f"},
+  {n:"Antoine", g:"m"}, {n:"Lola", g:"f"}, {n:"Heimana", g:"m"},
+  {n:"Poema", g:"f"}, {n:"Tama", g:"m"}, {n:"Noé", g:"m"},
+  {n:"Anaïs", g:"f"}, {n:"Théo", g:"m"}, {n:"Tehina", g:"f"},
+  {n:"Atea", g:"m"}
+];
+
+/* Objets classés par CATÉGORIE — un template pioche toujours dans la
+   bonne catégorie pour éviter les énoncés absurdes (ex: "mulets rouges"). */
+const CAT = {
+  fruits: [
+    {p:"mangues", s:"mangue"}, {p:"papayes", s:"papaye"},
+    {p:"bananes", s:"banane"}, {p:"bananes-poingo", s:"banane-poingo"},
+    {p:"noix de coco", s:"noix de coco"}, {p:"ananas", s:"ananas"},
+    {p:"letchis", s:"letchi"}, {p:"goyaves", s:"goyave"},
+    {p:"fruits de la passion", s:"fruit de la passion"},
+    {p:"pommes", s:"pomme"}, {p:"poires", s:"poire"},
+    {p:"oranges", s:"orange"}, {p:"fraises", s:"fraise"}
+  ],
+  tubercules: [
+    {p:"ignames", s:"igname"}, {p:"taros", s:"taro"},
+    {p:"patates douces", s:"patate douce"}, {p:"manioc", s:"manioc"}
+  ],
+  // Poissons + crustacés (catégorie unique "pêche/mer")
+  peche: [
+    {p:"rougets", s:"rouget"}, {p:"jaunets", s:"jaunet"},
+    {p:"picots", s:"picot"}, {p:"perroquets", s:"perroquet"},
+    {p:"dawas", s:"dawa"}, {p:"mulets", s:"mulet"},
+    {p:"becs-de-cane", s:"bec-de-cane"},
+    {p:"crabes", s:"crabe"}, {p:"crevettes", s:"crevette"},
+    {p:"langoustes", s:"langouste"}
+  ],
+  snack_sale: [
+    {p:"nems", s:"nem"}, {p:"samoussas", s:"samoussa"},
+    {p:"bun-bao", s:"bun-bao"}
+  ],
+  snack_sucre: [
+    {p:"beignets de banane", s:"beignet de banane"},
+    {p:"pains au chocolat", s:"pain au chocolat"},
+    {p:"croissants", s:"croissant"}
+  ],
+  ecole: [
+    {p:"cahiers", s:"cahier"}, {p:"crayons", s:"crayon"},
+    {p:"feutres", s:"feutre"}, {p:"livres", s:"livre"},
+    {p:"billes", s:"bille"}, {p:"gommes", s:"gomme"}
+  ],
+  coquillages: [
+    {p:"coquillages", s:"coquillage"},
+    {p:"porcelaines", s:"porcelaine"}
+  ]
+};
+
+// Pioche un objet dans une ou plusieurs catégories
+function pickObj(cats) {
+  const all = (Array.isArray(cats) ? cats : [cats]).flatMap(c => CAT[c]);
+  return pick(all);
+}
+// Pioche 2 objets DIFFERENTS de la MEME catégorie (utilisé pour "X de o1 et Y de o2")
+function pick2Same(cat) {
+  const list = CAT[cat];
+  if (list.length < 2) return [list[0], list[0]];
+  const o1 = pick(list);
+  let o2 = pick(list), tries = 0;
+  while (o2.s === o1.s && tries < 10) { o2 = pick(list); tries++; }
+  return [o1, o2];
+}
+
+const LIEUX = [
+  "au marché de Pouembout", "au marché de Bourail", "au marché de Koné",
+  "à la tribu", "à la plage de Poé", "au snack du village",
+  "à la boulangerie", "à la cantine", "à la fête de l'igname",
+  "à la fête de l'avocat de Maré"
+];
+
+/* Routes calédoniennes avec distances réelles (en km) — pour les problèmes
+   additifs/soustractifs de distances. */
+const DISTANCES_NC = [
+  { de:"Pouembout", a:"Koné",     km:12  },
+  { de:"Pouembout", a:"Voh",      km:32  },
+  { de:"Pouembout", a:"Poya",     km:50  },
+  { de:"Pouembout", a:"Bourail",  km:73  },
+  { de:"Pouembout", a:"Koumac",   km:110 },
+  { de:"Koné",      a:"Voh",      km:20  },
+  { de:"Koné",      a:"Hienghène",km:80  },
+  { de:"Bourail",   a:"La Foa",   km:55  },
+  { de:"Bourail",   a:"Nouméa",   km:165 },
+  { de:"Nouméa",    a:"Mont-Dore",km:20  },
+  { de:"Nouméa",    a:"Yaté",     km:90  },
+  { de:"La Foa",    a:"Nouméa",   km:110 }
+];
+
+/* ============ UTILS ============ */
+function pick(arr) { return arr[Math.floor(Math.random()*arr.length)]; }
+function rand(min, max) {
+  min = Math.ceil(min); max = Math.floor(max);
+  if (max < min) max = min;
+  return Math.floor(Math.random()*(max-min+1))+min;
+}
+function montantCFP(min, max) {
+  const valeurs = [];
+  for (let v = Math.ceil(min/50)*50; v <= max; v += 50) valeurs.push(v);
+  if (valeurs.length === 0) valeurs.push(Math.ceil(min/50)*50);
+  return pick(valeurs);
+}
+function lerp(a, b, t) { return a + (b - a) * t; }
+function maj(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
+function accord(p) {
+  return p.g === "f" ? {il:"elle", lui:"elle", ami:"amie"} : {il:"il", lui:"lui", ami:"ami"};
+}
+function plage(min, max, t) {
+  const centre = lerp(min, max, t);
+  const largeur = (max - min) * 0.25;
+  const lo = Math.max(min, centre - largeur/2);
+  const hi = Math.min(max, centre + largeur/2);
+  return [Math.round(lo), Math.round(hi)];
+}
+
+/* ============ PLAGES ============ */
+const PLAGES = {
+  add:  { CP:{aMin:1,aMax:9,bMin:1,bMax:9}, CE1:{aMin:10,aMax:50,bMin:5,bMax:40}, CE2:{aMin:30,aMax:200,bMin:20,bMax:150}, CM1:{aMin:100,aMax:1500,bMin:80,bMax:1000} },
+  sous: { CP:{tMin:5,tMax:15,eMin:1,eMax:8}, CE1:{tMin:20,tMax:80,eMin:5,eMax:60}, CE2:{tMin:60,tMax:300,eMin:20,eMax:200}, CM1:{tMin:300,tMax:2000,eMin:80,eMax:1500} },
+  mult: { CE1:{nMin:2,nMax:5,prixMin:50,prixMax:500}, CE2:{nMin:3,nMax:10,prixMin:50,prixMax:1500}, CM1:{nMin:5,nMax:25,prixMin:100,prixMax:5000} },
+  div:  { CE1:{partsMin:2,partsMax:4,parPartMin:2,parPartMax:6}, CE2:{partsMin:2,partsMax:6,parPartMin:3,parPartMax:9}, CM1:{partsMin:3,partsMax:8,parPartMin:4,parPartMax:12} }
+};
+
+/* ============ TYPOLOGIES (Vergnaud) ============
+   Pour chaque type d'opération, on définit les typologies disponibles
+   et leurs templates. Un template est une fonction qui reçoit (n1, n2, p, o, ac)
+   et renvoie {enonce, reponse, op}.
+*/
+
+const TYPOS = {
+  add: {
+    composition: {
+      label: 'Composition (réunion de 2 parties)',
+      explication: 'On cherche le tout à partir de deux parties.',
+      tpls: [
+        (a,b,p,_,ac) => { const [o1,o2] = pick2Same('fruits'); return `${p.n} a ${a} ${o1.p} et ${b} ${o2.p}. Combien de fruits a-t-${ac.il} en tout ?`; },
+        (a,b,p,_,ac) => `Dans la classe il y a ${a} filles et ${b} garçons. Combien d'élèves y a-t-il en tout ?`,
+        (a,b,p,_,ac) => { const o = pick(CAT.fruits); return `Dans le verger, il y a ${a} ${o.p} mûrs et ${b} ${o.p} encore verts. Combien y a-t-il de ${o.p} au total ?`; },
+        (a,b,p,_,ac) => { const [o1,o2] = pick2Same('tubercules'); return `Pour préparer le bougna, papa met ${a} ${o1.p} et ${b} ${o2.p} dans le panier. Combien de tubercules y a-t-il en tout ?`; },
+        (a,b,p,_,ac) => { const [o1,o2] = pick2Same('peche'); return `${p.n} a pêché ${a} ${o1.p} et ${b} ${o2.p}. Combien de prises a-t-${ac.il} en tout ?`; },
+        (a,b,p,_,ac) => { const [o1,o2] = pick2Same('snack_sucre'); return `À la boulangerie, ${p.n} achète ${a} ${o1.p} et ${b} ${o2.p}. Combien de viennoiseries a-t-${ac.il} en tout ?`; },
+        (a,b,p,_,ac) => { const [o1,o2] = pick2Same('snack_sale'); return `Au snack, on prépare ${a} ${o1.p} et ${b} ${o2.p} pour la fête. Combien y en a-t-il en tout ?`; },
+        (a,b,p,_,ac) => { const [o1,o2] = pick2Same('ecole'); return `Dans la trousse, ${p.n} a ${a} ${o1.p} et ${b} ${o2.p}. Combien d'objets a-t-${ac.il} ?`; }
+      ]
+    },
+    transformation: {
+      label: 'Transformation positive (gain, ajout)',
+      explication: 'État initial puis on ajoute, on cherche l\'état final.',
+      tpls: [
+        (a,b,p,_,ac) => { const o = pickObj(['fruits','ecole','coquillages']); return `${p.n} avait ${a} ${o.p}. ${maj(ac.il)} en gagne ${b} de plus. Combien en a-t-${ac.il} maintenant ?`; },
+        (a,b,p,_,ac) => { const o = pickObj(['fruits','ecole']); return `${p.n} avait ${a} ${o.p}. Sa maman lui en donne ${b} de plus. Combien de ${o.p} a-t-${ac.il} maintenant ?`; },
+        (a,b,p,_,ac) => { const o = pickObj(['peche']); return `Lundi, ${p.n} pêche ${a} ${o.p}. Mardi, ${ac.il} en pêche ${b} de plus. Combien en a-t-${ac.il} en tout ?`; },
+        (a,b,p,_,ac) => `${p.n} a déjà ${a} cartes Pokémon. À l'anniversaire de son ${ac.ami}, ${ac.il} en gagne ${b} de plus. Combien de cartes a-t-${ac.il} maintenant ?`,
+        (a,b,p,_,ac) => `Dans la mare, il y avait ${a} canards. ${b} autres canards arrivent. Combien y a-t-il de canards maintenant ?`,
+        (a,b,p,_,ac) => `${p.n} avait ${a} F dans sa tirelire. Sa tata lui donne ${b} F pour son anniversaire. Combien a-t-${ac.il} maintenant ?`
+      ]
+    },
+    comparaison: {
+      label: 'Comparaison (de plus, de moins)',
+      explication: 'On cherche la grande quantité à partir de la petite et de l\'écart.',
+      tpls: [
+        (a,b,p,_,ac) => { const o = pickObj(['fruits','peche','ecole','coquillages']); const p2 = pick(PRENOMS); return `${p.n} a ${a} ${o.p}. ${p2.n} en a ${b} de plus que ${p.n}. Combien ${p2.n} a-t-${accord(p2).il} de ${o.p} ?`; },
+        (a,b,p,_,ac) => { const o = pickObj(['peche','coquillages']); const p2 = pick(PRENOMS); return `${p.n} a ramassé ${a} ${o.p}. ${p2.n} en a ramassé ${b} de plus. Combien ${p2.n} a-t-${accord(p2).il} ramassé de ${o.p} ?`; }
+      ]
+    }
+  },
+
+  sous: {
+    composition: {
+      label: 'Composition (recherche d\'une partie)',
+      explication: 'Le tout est connu, une partie est connue, on cherche l\'autre partie.',
+      tpls: [
+        (t,e,p,_,ac) => { const [o1,o2] = pick2Same('fruits'); return `Dans le panier il y a ${t} fruits. ${e} sont des ${o1.p}, le reste sont des ${o2.p}. Combien y a-t-il de ${o2.p} ?`; },
+        (t,e,p,_,ac) => `La classe compte ${t} élèves. Il y a ${e} filles. Combien y a-t-il de garçons ?`,
+        (t,e,p,_,ac) => { const [o1,o2] = pick2Same('peche'); return `${p.n} a pêché ${t} prises. ${e} sont des ${o1.p}, le reste sont des ${o2.p}. Combien a-t-${ac.il} pêché de ${o2.p} ?`; },
+        (t,e,p,_,ac) => { const [o1,o2] = pick2Same('snack_sale'); return `Au snack, on a préparé ${t} pièces. ${e} sont des ${o1.p}, le reste sont des ${o2.p}. Combien y a-t-il de ${o2.p} ?`; }
+      ]
+    },
+    transformation: {
+      label: 'Transformation négative (perte, retrait)',
+      explication: 'État initial puis on retire, on cherche l\'état final.',
+      tpls: [
+        (t,e,p,_,ac) => { const o = pickObj(['fruits','snack_sale','snack_sucre']); return `${p.n} avait ${t} ${o.p}. ${maj(ac.il)} en mange ${e}. Combien lui en reste-t-il ?`; },
+        (t,e,p,_,ac) => { const o = pickObj(['fruits','ecole','coquillages']); return `${p.n} avait ${t} ${o.p}. ${maj(ac.il)} en donne ${e} à son ${ac.ami}. Combien lui en reste-t-il ?`; },
+        (t,e,p,_,ac) => { const o = pickObj(['ecole','coquillages']); return `${p.n} a ${t} ${o.p}. ${maj(ac.il)} en perd ${e}. Combien lui en reste-t-il ?`; },
+        (t,e,p,_,ac) => `${p.n} avait ${t} F dans sa tirelire. ${maj(ac.il)} achète un cadeau qui coûte ${e} F. Combien lui reste-t-${ac.il} ?`,
+        (t,e,p,_,ac) => { const o = pickObj(['ecole','fruits']); return `Dans le carton, il y avait ${t} ${o.p}. La maîtresse en distribue ${e} aux élèves. Combien en reste-t-il dans le carton ?`; },
+        (t,e,p,_,ac) => { const o = pickObj(['peche']); return `Le pêcheur revient avec ${t} ${o.p}. Il en vend ${e} au marché. Combien lui en reste-t-il ?`; }
+      ]
+    },
+    comparaison: {
+      label: 'Comparaison (différence, écart)',
+      explication: 'Deux quantités connues, on cherche l\'écart entre elles.',
+      tpls: [
+        (t,e,p,_,ac) => { const o = pickObj(['fruits','peche','ecole']); const p2 = pick(PRENOMS); return `${p.n} a ${t} ${o.p}. ${p2.n} en a ${t-e}. Combien ${p2.n} a-t-${accord(p2).il} de ${o.p} en moins que ${p.n} ?`; },
+        (t,e,p,_,ac) => { const o = pickObj(['peche']); const p2 = pick(PRENOMS); return `${p.n} a pêché ${t} ${o.p}. ${p2.n} en a pêché ${t-e}. Combien ${p.n} a-t-${ac.il} pêché de ${o.p} de plus que ${p2.n} ?`; }
+      ]
+    }
+  },
+
+  mult: {
+    proportionnalite: {
+      label: 'Proportionnalité simple (achat)',
+      explication: 'Prix unitaire × quantité = prix total.',
+      tpls: [
+        (n,prix,p,_,ac) => { const o = pickObj(['fruits','tubercules']); return `${p.n} achète ${n} ${o.p} ${pick(LIEUX)}. Une ${o.s} coûte ${prix} F. Combien dépense-t-${ac.il} en tout ?`; },
+        (n,prix,p,_,ac) => { const o = pickObj(['fruits','tubercules','peche']); return `Au marché, une ${o.s} coûte ${prix} F. Combien faut-il payer pour ${n} ${o.p} ?`; },
+        (n,prix,p,_,ac) => { const o = pickObj(['snack_sale','snack_sucre']); return `${p.n} veut acheter ${n} ${o.p}. Une ${o.s} coûte ${prix} F. Quel est le prix total ?`; },
+        (n,prix,p,_,ac) => `À la boulangerie, une baguette coûte ${prix} F. Combien faut-il payer pour ${n} baguettes ?`,
+        (n,prix,p,_,ac) => { const o = pickObj(['ecole']); return `${p.n} achète ${n} ${o.p} à ${prix} F l'un pour la rentrée. Combien dépense-t-${ac.il} ?`; }
+      ]
+    },
+    comparaison_mult: {
+      label: 'Comparaison multiplicative (n fois plus)',
+      explication: 'Une quantité est n fois plus grande que l\'autre.',
+      tpls: [
+        (n,fois,p,_,ac) => { const o = pickObj(['fruits','peche','ecole','coquillages']); const p2 = pick(PRENOMS); return `${p.n} a ${n} ${o.p}. ${p2.n} en a ${fois} fois plus. Combien ${p2.n} a-t-${accord(p2).il} de ${o.p} ?`; },
+        (n,fois,p,_,ac) => { const o = pickObj(['peche','coquillages']); const p2 = pick(PRENOMS); return `${p.n} a ramassé ${n} ${o.p}. ${p2.n} en a ramassé ${fois} fois plus. Combien ${p2.n} en a-t-${accord(p2).il} ramassé ?`; }
+      ]
+    },
+    config_rect: {
+      label: 'Configuration rectangulaire (lignes × colonnes)',
+      explication: 'Disposition en rangées et colonnes.',
+      tpls: [
+        (l,c,p,_,ac) => `Dans la salle, il y a ${l} rangées de ${c} tables. Combien y a-t-il de tables en tout ?`,
+        (l,c,p,_,ac) => `Dans le verger, il y a ${l} rangées de ${c} arbres. Combien y a-t-il d'arbres en tout ?`,
+        (l,c,p,_,ac) => { const o = pickObj(['ecole','fruits']); return `${p.n} range ses ${o.p} en ${l} lignes de ${c}. Combien de ${o.p} range-t-${ac.il} ?`; }
+      ]
+    }
+  },
+
+  div: {
+    partage: {
+      label: 'Partage équitable (diviseur connu = nb de parts)',
+      explication: 'On partage un tout entre n personnes, on cherche la part de chacun.',
+      tpls: [
+        (tot,parts,parPart,p,_,ac) => { const o = pickObj(['fruits','snack_sucre']); return `${p.n} a ${tot} ${o.p}. ${maj(ac.il)} les partage équitablement entre ${parts} ${ac.ami}s. Combien chaque ${ac.ami} recevra-t-il de ${o.p} ?`; },
+        (tot,parts,parPart,p,_,ac) => { const o = pickObj(['ecole','fruits']); return `La maîtresse a ${tot} ${o.p}. Elle les partage entre ${parts} élèves. Combien chaque élève recevra-t-il de ${o.p} ?`; }
+      ]
+    },
+    groupement: {
+      label: 'Groupement (taille du groupe connue)',
+      explication: 'On cherche combien de groupes de n on peut faire dans le tout.',
+      tpls: [
+        (tot,parts,parPart,p,_,ac) => { const o = pickObj(['snack_sale','snack_sucre']); return `${p.n} a ${tot} ${o.p}. ${maj(ac.il)} fait des paquets de ${parPart}. Combien de paquets peut-${ac.il} faire ?`; },
+        (tot,parts,parPart,p,_,ac) => { const o = pickObj(['fruits','peche']); return `Avec ${tot} ${o.p}, combien de boîtes de ${parPart} ${o.p} peut-on remplir ?`; }
+      ]
+    }
+  }
+};
+
+/* Quelles typologies dispo selon l'opération choisie */
+function typoDispo(op) {
+  if (op === 'add')     return ['composition','transformation','comparaison'];
+  if (op === 'sous')    return ['composition','transformation','comparaison'];
+  if (op === 'addsous') return ['composition','transformation','comparaison'];
+  if (op === 'mult')    return ['proportionnalite','comparaison_mult','config_rect'];
+  if (op === 'div')     return ['partage','groupement'];
+  if (op === 'mixte')   return ['toutes'];
+  return ['toutes'];
+}
+
+function labelTypo(op, typo) {
+  if (typo === 'toutes') return 'Toutes typologies';
+  // chercher dans add ou mult selon op
+  if (op === 'sous' && TYPOS.sous[typo]) return TYPOS.sous[typo].label;
+  if (op === 'addsous') return TYPOS.add[typo] ? TYPOS.add[typo].label : (TYPOS.sous[typo] ? TYPOS.sous[typo].label : typo);
+  if (TYPOS.add[typo]) return TYPOS.add[typo].label;
+  if (TYPOS.mult[typo]) return TYPOS.mult[typo].label;
+  if (TYPOS.div[typo]) return TYPOS.div[typo].label;
+  return typo;
+}
+function explicTypo(op, typo) {
+  if (typo === 'toutes') return 'Mélange de toutes les typologies disponibles pour cette opération.';
+  const src = (op === 'sous') ? TYPOS.sous : (op === 'mult') ? TYPOS.mult : (op === 'div') ? TYPOS.div : TYPOS.add;
+  return src[typo] ? src[typo].explication : '';
+}
+
+/* ============ GENERATEURS ============ */
+
+/* Problème de distance (additif) — pioche dans DISTANCES_NC */
+function probDistance(t, niveau) {
+  const maxKm = niveau === 'CE1' ? 60 : niveau === 'CE2' ? 200 : 9999;
+  const dispo = DISTANCES_NC.filter(r => r.km <= maxKm);
+  const r1 = pick(dispo);
+  let r2 = pick(dispo);
+  // Évite que r1 et r2 soient identiques
+  let tries = 0;
+  while (r2.de === r1.de && r2.a === r1.a && tries < 5) { r2 = pick(dispo); tries++; }
+  const p = pick(PRENOMS), ac = accord(p);
+  return {
+    enonce: `${p.n} part de ${r1.de}. ${maj(ac.il)} roule jusqu'à ${r1.a} (${r1.km} km), puis continue jusqu'à ${r2.a} (${r2.km} km de plus). Combien de kilomètres a-t-${ac.il} parcourus en tout ?`,
+    reponse: `${p.n} a parcouru ${r1.km + r2.km} km.`,
+    op: '+',
+    typo: 'composition'
+  };
+}
+
+function probAdd(t, niveau, typo) {
+  // 18% de chance de basculer sur un problème de distance (CE1+, composition/toutes)
+  if (niveau !== 'CP' && (typo === 'composition' || typo === 'toutes') && Math.random() < 0.18) {
+    return probDistance(t, niveau);
+  }
+  const c = PLAGES.add[niveau];
+  const [aMin,aMax] = plage(c.aMin, c.aMax, t);
+  const [bMin,bMax] = plage(c.bMin, c.bMax, t);
+  const n1 = rand(aMin, aMax), n2 = rand(bMin, bMax);
+  const p = pick(PRENOMS), ac = accord(p);
+
+  const choix = (typo === 'toutes' || !TYPOS.add[typo])
+    ? pick(['composition','transformation','comparaison'])
+    : typo;
+  const tpl = pick(TYPOS.add[choix].tpls);
+  return {
+    enonce: tpl(n1, n2, p, null, ac),
+    reponse: `Le résultat est ${n1+n2}.`,
+    op: '+',
+    typo: choix
+  };
+}
+
+function probSous(t, niveau, typo) {
+  const c = PLAGES.sous[niveau];
+  const [tMin,tMax] = plage(c.tMin, c.tMax, t);
+  const [eMin,eMax] = plage(c.eMin, c.eMax, t);
+  let total = rand(tMin, tMax);
+  let enleve = rand(eMin, Math.min(eMax, total - 1));
+  if (enleve < 1) enleve = 1;
+  const p = pick(PRENOMS), ac = accord(p);
+
+  const choix = (typo === 'toutes' || !TYPOS.sous[typo])
+    ? pick(['composition','transformation','comparaison'])
+    : typo;
+  const tpl = pick(TYPOS.sous[choix].tpls);
+  return {
+    enonce: tpl(total, enleve, p, null, ac),
+    reponse: `Le résultat est ${total-enleve}.`,
+    op: '–',
+    typo: choix
+  };
+}
+
+function probMult(t, niveau, typo) {
+  const c = PLAGES.mult[niveau];
+  if (!c) return probAdd(t, niveau, 'toutes');
+  const p = pick(PRENOMS), ac = accord(p);
+
+  const choix = (typo === 'toutes' || !TYPOS.mult[typo])
+    ? pick(['proportionnalite','comparaison_mult','config_rect'])
+    : typo;
+
+  if (choix === 'proportionnalite') {
+    const [nMin,nMax] = plage(c.nMin, c.nMax, t);
+    const [pMin,pMax] = plage(c.prixMin, c.prixMax, t);
+    const n = rand(nMin, nMax);
+    const prix = montantCFP(pMin, pMax);
+    const tpl = pick(TYPOS.mult.proportionnalite.tpls);
+    return { enonce: tpl(n, prix, p, null, ac), reponse: `${p.n} dépense ${n*prix} F.`, op: '×', typo: choix };
+  }
+  if (choix === 'comparaison_mult') {
+    const [nMin,nMax] = plage(c.nMin, c.nMax, t);
+    const n = rand(nMin, nMax);
+    const fois = rand(2, niveau === 'CE1' ? 4 : niveau === 'CE2' ? 6 : 10);
+    const tpl = pick(TYPOS.mult.comparaison_mult.tpls);
+    return { enonce: tpl(n, fois, p, null, ac), reponse: `Le résultat est ${n*fois}.`, op: '×', typo: choix };
+  }
+  if (choix === 'config_rect') {
+    const [nMin,nMax] = plage(c.nMin, c.nMax, t);
+    const l = rand(2, Math.max(3,nMax));
+    const colMax = niveau === 'CE1' ? 5 : niveau === 'CE2' ? 8 : 12;
+    const col = rand(2, colMax);
+    const tpl = pick(TYPOS.mult.config_rect.tpls);
+    return { enonce: tpl(l, col, p, null, ac), reponse: `Il y a ${l*col} en tout.`, op: '×', typo: choix };
+  }
+}
+
+function probDiv(t, niveau, typo) {
+  const c = PLAGES.div[niveau];
+  if (!c) return probSous(t, niveau, 'toutes');
+  const [pMin,pMax] = plage(c.partsMin, c.partsMax, t);
+  const [vMin,vMax] = plage(c.parPartMin, c.parPartMax, t);
+  const parts = rand(pMin, pMax);
+  const parPart = rand(vMin, vMax);
+  const total = parts * parPart;
+  const p = pick(PRENOMS), ac = accord(p);
+
+  const choix = (typo === 'toutes' || !TYPOS.div[typo])
+    ? pick(['partage','groupement'])
+    : typo;
+  const tpl = pick(TYPOS.div[choix].tpls);
+  const reponse = choix === 'partage'
+    ? `Chacun reçoit ${parPart}.`
+    : `On peut faire ${parts} paquets.`;
+  return { enonce: tpl(total, parts, parPart, p, null, ac), reponse, op: '÷', typo: choix };
+}
+
+function genererProbleme(operation, typo, t, niveau) {
+  if (operation === 'add')     return probAdd(t, niveau, typo);
+  if (operation === 'sous')    return probSous(t, niveau, typo);
+  if (operation === 'addsous') return Math.random() < 0.5 ? probAdd(t,niveau,typo) : probSous(t,niveau,typo);
+  if (operation === 'mult')    return probMult(t, niveau, typo);
+  if (operation === 'div')     return probDiv(t, niveau, typo);
+  if (operation === 'mixte') {
+    if (niveau === 'CP') return Math.random()<0.5 ? probAdd(t,niveau,'toutes') : probSous(t,niveau,'toutes');
+    return genererProbleme(pick(['add','sous','mult','div']), 'toutes', t, niveau);
+  }
+}
+
+/* ============ RENDU ============ */
+function signesPourOperation(op) {
+  if (op === 'add')     return ['+'];
+  if (op === 'sous')    return ['–'];
+  if (op === 'addsous') return ['+','–'];
+  if (op === 'mult')    return ['×'];
+  if (op === 'div')     return ['÷'];
+  if (op === 'mixte')   return ['+','–','×','÷'];
+  return ['+','–','×','÷'];
+}
+
+function blocOps(opChoisie) {
+  const signes = signesPourOperation(opChoisie);
+  if (signes.length < 2) return '';
+  return `
+    <div class="ops">
+      <span class="label-ops">J'entoure l'opération :</span>
+      ${signes.map(s => `<span class="signe">${s}</span>`).join('')}
+    </div>`;
+}
+
+function blocProbleme(num, prob, opChoisie) {
+  return `
+    <div class="probleme">
+      <div class="probleme-titre">Problème ${num}</div>
+      <div class="enonce">${prob.enonce}</div>
+      ${blocOps(opChoisie)}
+      <div class="zone-recherche"></div>
+      <div class="reponse">
+        <span class="reponse-label">Phrase réponse :</span>
+        <span class="ligne-reponse"></span>
+      </div>
+    </div>`;
+}
+
+function pageInterieure(numFiche, p1, p2, num1, num2, opChoisie) {
+  return `
+    <div class="page">
+      <div class="header-fiche">
+        <div class="titre">Résolution de problèmes</div>
+        <div class="meta">Fiche ${numFiche} • CLIS Pouembout</div>
+      </div>
+      <div class="nom-prenom-date">
+        <span>Prénom : </span>
+        <span>Date : </span>
+      </div>
+      ${blocProbleme(num1, p1, opChoisie)}
+      ${blocProbleme(num2, p2, opChoisie)}
+    </div>`;
+}
+
+function nomOperation(op) {
+  return ({
+    add: 'Additions', sous: 'Soustractions', addsous: 'Additions et soustractions',
+    mult: 'Multiplications', div: 'Partages (divisions)', mixte: 'Toutes les opérations'
+  })[op] || '';
+}
+
+/* Calcule la disposition optimale de la grille selon le nb de problèmes
+   et selon le mode (A4 normal vs demi-page A5 en livret). */
+function calcGrille(nbProb, livret) {
+  let cols;
+  if (nbProb <= 6)       cols = 3;
+  else if (nbProb <= 12) cols = 4;
+  else if (nbProb <= 20) cols = 5;
+  else if (nbProb <= 30) cols = 6;
+  else if (nbProb <= 40) cols = 8;
+  else                   cols = 10;
+  const lignes = Math.ceil(nbProb / cols);
+  // Largeur/hauteur dispo en mm pour la grille
+  const largeurDispo = livret ? 120 : 180;
+  const hauteurDispo = livret ? 88  : 130;
+  const tailleCase = Math.min(largeurDispo / cols, hauteurDispo / lignes) - 1.5;
+  const fontSize = Math.max(8, Math.round(tailleCase * (livret ? 1.4 : 1.6)));
+  return { cols, lignes, tailleCase, fontSize };
+}
+
+function pageGarde(operation, typo, nbProb, livret) {
+  const g = calcGrille(nbProb, livret);
+  let cases = '';
+  for (let i = 1; i <= nbProb; i++) {
+    cases += `<div class="case-reussite" style="font-size:${g.fontSize}pt;">${i}</div>`;
+  }
+  const styleGrille = `grid-template-columns: repeat(${g.cols}, ${g.tailleCase}mm); width: ${g.cols * g.tailleCase + (g.cols-1) * 1.5}mm;`;
+  const sousTitre = (typo && typo !== 'toutes')
+    ? `${nomOperation(operation)} — ${labelTypo(operation, typo)}`
+    : nomOperation(operation);
+  return `
+    <div class="page page-garde">
+      <div class="garde-prenom-bloc">
+        <span class="label">Prénom :</span>
+        <span class="ligne"></span>
+      </div>
+      <div class="garde-cadre">
+        <h1>Résolution de problèmes</h1>
+        <div class="sous-titre">${sousTitre}</div>
+        <div class="garde-deco"></div>
+      </div>
+      <div class="reussites-bloc">
+        <h2>Mes réussites</h2>
+        <div class="consigne">Je colorie la case du problème quand je l'ai réussi.</div>
+        <div class="grille-reussites" style="${styleGrille}">${cases}</div>
+      </div>
+      <div class="garde-pied">CLIS Pouembout — Nouvelle-Calédonie</div>
+    </div>`;
+}
+
+function pageCorriges() {
+  let html = `<div class="page page-corrige">
+    <div class="header-fiche">
+      <div class="titre corrige-titre">Corrigés — pour l'enseignant</div>
+      <div class="meta">CLIS Pouembout</div>
+    </div>`;
+  CORRIGES.forEach(c => {
+    html += `<div class="corrige-bloc"><strong>Problème ${c.num} (${c.op}) :</strong> ${c.reponse} <em>— ${c.typoLabel}</em></div>`;
+  });
+  html += `</div>`;
+  return html;
+}
+
+/* ============ ETAT ============ */
+let CORRIGES = [];
+let SHOW_CORRIGES = false;
+
+/* ============ GENERATION ============ */
+function generer() {
+  CORRIGES = [];
+  const niveau = document.getElementById('niveau').value;
+  const operation = document.getElementById('operation').value;
+  const typo = document.getElementById('typologie').value;
+  let nbProb = parseInt(document.getElementById('nbProb').value);
+  if (nbProb % 2 !== 0) nbProb++;
+  const livret = document.getElementById('modeLivret').checked;
+
+  const problemes = [];
+  for (let i = 0; i < nbProb; i++) {
+    const t = nbProb > 1 ? i / (nbProb - 1) : 0;
+    const pb = genererProbleme(operation, typo, t, niveau);
+    problemes.push(pb);
+    CORRIGES.push({
+      num: i+1, op: pb.op, reponse: pb.reponse,
+      typoLabel: labelTypo(operation, pb.typo)
+    });
+  }
+
+  const pages = [];
+  pages.push({ type:'garde', html: pageGarde(operation, typo, nbProb, livret) });
+  for (let i = 0; i < nbProb; i += 2) {
+    const fiche = (i/2) + 1;
+    pages.push({ type:'fiche', html: pageInterieure(fiche, problemes[i], problemes[i+1], i+1, i+2, operation) });
+  }
+  if (SHOW_CORRIGES) pages.push({ type:'corrige', html: pageCorriges() });
+
+  document.body.classList.toggle('livret', livret);
+
+  if (!livret) {
+    document.getElementById('pages').innerHTML = pages.map(p => p.html).join('');
+    document.getElementById('livret-page-css').innerHTML = '';
+  } else {
+    // Extraire le contenu intérieur d'une .page (strip du wrapper)
+    const stripPage = (html) => {
+      const tmp = document.createElement('div');
+      tmp.innerHTML = html;
+      const pageEl = tmp.firstElementChild;
+      return { type: pageEl.className.replace('page','').trim(), inner: pageEl.innerHTML };
+    };
+    const pagesEnfant = pages.filter(p => p.type !== 'corrige');
+    const pagesCorr  = pages.filter(p => p.type === 'corrige');
+    const N = pagesEnfant.length;
+    const totalLivret = Math.ceil(N / 4) * 4;
+    for (let k = 0; k < (totalLivret - N); k++) {
+      pagesEnfant.push({ type:'blanche', html:'<div class="page page-blanche"></div>' });
+    }
+    const T = totalLivret;
+    const feuilles = [];
+    for (let f = 0; f < T/4; f++) {
+      const gR = T - 2*f, dR = 1 + 2*f;
+      const gV = 2 + 2*f, dV = T - 1 - 2*f;
+      feuilles.push({ gauche: pagesEnfant[gR-1], droite: pagesEnfant[dR-1] });
+      feuilles.push({ gauche: pagesEnfant[gV-1], droite: pagesEnfant[dV-1] });
+    }
+    const renderDemi = (p) => {
+      const s = stripPage(p.html);
+      return `<div class="demi-page demi-${p.type} ${s.type}">${s.inner}</div>`;
+    };
+    const html = feuilles.map(fe => `
+      <div class="feuille-livret">
+        ${renderDemi(fe.gauche)}
+        ${renderDemi(fe.droite)}
+      </div>`).join('') + pagesCorr.map(p => p.html).join('');
+    document.getElementById('pages').innerHTML = html;
+    document.getElementById('livret-page-css').innerHTML =
+      '@media print { @page { size: A4 landscape; margin: 0; } }';
+  }
+}
+
+function toggleCorriges() { SHOW_CORRIGES = !SHOW_CORRIGES; generer(); }
+
+function lancerImpression() {
+  // Léger délai pour laisser le DOM se stabiliser
+  setTimeout(() => window.print(), 100);
+}
+
+function majOptions() {
+  const niveau = document.getElementById('niveau').value;
+  const sel = document.getElementById('operation');
+  const opts = [
+    {v:'add',l:'Addition'}, {v:'sous',l:'Soustraction'},
+    {v:'addsous',l:'Addition + Soustraction'}, {v:'mult',l:'Multiplication'},
+    {v:'div',l:'Division / Partage'}, {v:'mixte',l:'Mixte (les 4)'}
+  ];
+  const allowed = niveau === 'CP' ? ['add','sous','addsous'] : opts.map(o=>o.v);
+  const prev = sel.value;
+  sel.innerHTML = opts.filter(o=>allowed.includes(o.v)).map(o=>`<option value="${o.v}">${o.l}</option>`).join('');
+  sel.value = allowed.includes(prev) ? prev : 'addsous';
+  majTypologies();
+}
+
+function majTypologies() {
+  const op = document.getElementById('operation').value;
+  const sel = document.getElementById('typologie');
+  const dispos = typoDispo(op);
+  // Toujours proposer "Toutes"
+  let html = `<option value="toutes">Toutes typologies</option>`;
+  if (op !== 'mixte' && op !== 'addsous') {
+    dispos.forEach(t => { html += `<option value="${t}">${labelTypo(op,t)}</option>`; });
+  } else if (op === 'addsous') {
+    ['composition','transformation','comparaison'].forEach(t => { html += `<option value="${t}">${labelTypo('add',t)}</option>`; });
+  }
+  sel.innerHTML = html;
+  sel.value = 'toutes';
+  majInfoTypo();
+  sel.onchange = majInfoTypo;
+}
+
+function majInfoTypo() {
+  const op = document.getElementById('operation').value;
+  const typo = document.getElementById('typologie').value;
+  document.getElementById('infoTypo').textContent = `${labelTypo(op,typo)} — ${explicTypo(op,typo)}`;
+}
+
+majOptions();
+generer();
+</script>
+
+<script src="libs/clis-arcade.js"></script>
+</body>
+</html>

@@ -1,0 +1,568 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Mesures, tracés & quadrillage — CLIS Pouembout</title>
+<style>
+:root {
+  --bleu:       #1565c0;
+  --bleu-clair: #e3f2fd;
+  --vert:       #2e7d32;
+  --orange:     #e65100;
+  --gris:       #555;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; }
+body {
+  font-family: Arial, sans-serif;
+  background: #eef2f7; color: #222;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+
+/* ===== BARRE PARAMS ===== */
+.params {
+  background: var(--bleu); color: white;
+  padding: 11px 18px;
+  display: flex; flex-wrap: wrap; gap: 9px; align-items: flex-end;
+  position: sticky; top: 0; z-index: 20;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.25);
+}
+.params h1 { margin: 0; font-size: 14px; flex-basis: 100%; }
+.params label { font-size: 11px; display: flex; flex-direction: column; gap: 3px; }
+.params select {
+  padding: 4px 7px; border-radius: 4px; border: none;
+  font-size: 12px; background: white; color: #222;
+}
+.btn {
+  padding: 7px 13px; border-radius: 5px; border: none;
+  cursor: pointer; font-size: 12px; font-weight: bold; transition: filter 0.15s;
+}
+.btn:hover { filter: brightness(0.9); }
+.btn-gen   { background: #f4c430; color: #222; }
+.btn-print { background: #43a047; color: white; }
+
+.types-row { display: flex; flex-wrap: wrap; gap: 5px; }
+.types-row label {
+  display: flex; align-items: center; gap: 4px;
+  font-size: 11px; color: #222; cursor: pointer;
+  background: white; padding: 3px 8px; border-radius: 12px;
+  border: 1.5px solid transparent; transition: all 0.15s;
+}
+.types-row label:has(input:checked) { background: #fff9c4; border-color: #f4c430; font-weight: bold; }
+.types-row input[type="checkbox"] { width: 13px; height: 13px; cursor: pointer; }
+
+.livret-zone {
+  display: none; flex-basis: 100%; flex-wrap: wrap; gap: 9px; align-items: flex-end;
+  background: rgba(255,255,255,0.13); border-left: 3px solid #f4c430;
+  padding: 7px 12px; border-radius: 4px;
+}
+.livret-zone.visible { display: flex; }
+.livret-zone label { font-size: 11px; display: flex; flex-direction: column; gap: 3px; }
+.livret-zone select, .livret-zone input[type=number] {
+  padding: 4px 7px; border-radius: 4px; border: none;
+  font-size: 12px; background: white; color: #222;
+}
+.livret-zone input[type=number] { width: 50px; }
+
+/* ===== CONTENEUR ===== */
+.pages-container { padding: 20px; }
+
+/* ===== PAGE A4 ===== */
+.page {
+  background: white;
+  width: 210mm; height: 297mm;
+  margin: 0 auto 24px;
+  padding: 12mm 11mm 9mm 11mm;
+  box-shadow: 0 2px 12px rgba(0,0,0,0.13);
+  page-break-after: always;
+  overflow: hidden;
+  display: flex; flex-direction: column;
+}
+
+/* ===== EN-TÊTE FICHE ===== */
+.header-fiche {
+  display: flex; justify-content: space-between; align-items: flex-start;
+  border-bottom: 2px solid var(--bleu);
+  padding-bottom: 4px; margin-bottom: 5px; flex-shrink: 0;
+}
+.header-fiche .titre { font-size: 14px; font-weight: bold; color: var(--bleu); }
+.header-fiche .meta  { font-size: 9px; color: var(--gris); text-align: right; line-height: 1.6; }
+.nom-ligne {
+  display: flex; gap: 14px; margin-bottom: 5px;
+  font-size: 11px; color: var(--gris); flex-shrink: 0;
+}
+.nom-ligne span { flex: 1; border-bottom: 1.5px solid #aaa; padding-left: 4px; }
+.note-calib {
+  font-size: 8px; color: #bbb; text-align: right; font-style: italic;
+  flex-shrink: 0; margin-top: 2px;
+}
+
+/* ===== WRAP EXERCICES ===== */
+.exos-wrap {
+  flex: 1; min-height: 0;
+  display: flex; flex-direction: column;
+  gap: 6px; overflow: hidden;
+}
+
+/* ===== BLOC EXERCICE ===== */
+.exo-bloc {
+  flex: 1; min-height: 0;
+  display: flex; flex-direction: column;
+  border: 1.5px solid #ddd; border-radius: 6px;
+  padding: 5px 8px; overflow: hidden;
+}
+.exo-bloc.mesurer    { border-left: 4px solid var(--bleu); }
+.exo-bloc.tracer     { border-left: 4px solid var(--vert); }
+.exo-bloc.reproduire { border-left: 4px solid var(--orange); }
+
+.exo-head { flex-shrink: 0; margin-bottom: 3px; }
+.exo-num      { font-size: 9px; font-weight: bold; color: var(--bleu); }
+.exo-consigne { font-size: 10px; font-weight: bold; color: #333; }
+
+.exo-items {
+  flex: 1; min-height: 0; overflow: hidden;
+  display: flex; flex-direction: column;
+  justify-content: space-evenly; gap: 3px;
+}
+
+/* ===== ITEM MESURER ===== */
+.item-mesurer {
+  flex-shrink: 0;
+  display: flex; flex-direction: column; gap: 2px;
+}
+.rep-ligne {
+  display: flex; align-items: center; gap: 5px; font-size: 10px;
+}
+.rep-box {
+  display: inline-block; min-width: 40px; height: 14px;
+  border-bottom: 2px solid #333;
+}
+
+/* ===== ITEM TRACER ===== */
+.item-tracer {
+  flex-shrink: 0;
+  display: flex; flex-direction: column; gap: 3px;
+}
+.tracer-label { font-size: 10px; font-weight: bold; color: #333; }
+.tracer-guide { display: flex; align-items: center; gap: 5px; }
+.point-dep    { width: 7px; height: 7px; border-radius: 50%; background: #222; flex-shrink: 0; }
+.ligne-tiret  { flex: 1; border-bottom: 1.5px dashed #bbb; }
+
+/* ===== ITEM REPRODUIRE ===== */
+.item-reproduire {
+  flex: 1; min-height: 0;
+  display: flex; gap: 8px; align-items: stretch;
+  overflow: hidden;
+}
+.grille-wrap {
+  flex: 1; min-height: 0; min-width: 0;
+  display: flex; flex-direction: column; align-items: center;
+  gap: 2px; overflow: hidden;
+}
+.grille-label { font-size: 9px; color: var(--gris); font-style: italic; font-weight: bold; flex-shrink: 0; }
+.grille-svg   {
+  flex: 1; min-height: 0; min-width: 0;
+  overflow: hidden;
+  display: flex; align-items: center; justify-content: center;
+}
+.grille-svg svg { width: 100%; height: 100%; }
+.sep-grilles  { width: 1px; border-right: 1.5px dashed #ccc; align-self: stretch; flex-shrink: 0; }
+
+/* ===== PAGE DE GARDE LIVRET ===== */
+.garde-page {
+  flex: 1;
+  display: flex; flex-direction: column; align-items: center; justify-content: flex-start;
+  text-align: center; gap: 10px; padding-top: 4px;
+}
+.garde-page h2 { color: var(--bleu); font-size: 22px; margin: 0; }
+.garde-sous    { font-size: 12px; color: var(--gris); margin: 0; }
+.garde-nom-bloc {
+  border: 2px solid var(--bleu); border-radius: 10px;
+  padding: 9px 26px; width: 88%;
+  display: flex; flex-direction: column; gap: 8px; align-items: flex-start;
+}
+.garde-champ {
+  border-bottom: 2px solid #aaa; padding: 2px 4px;
+  font-size: 12px; width: 100%; text-align: left;
+}
+.suivi-bloc {
+  width: 88%; border: 2px solid var(--bleu); border-radius: 10px;
+  padding: 9px 13px; text-align: left;
+  display: flex; flex-direction: column; gap: 5px;
+  flex: 1; min-height: 0;
+}
+.suivi-titre    { font-weight: bold; color: var(--bleu); font-size: 12px; flex-shrink: 0; }
+.suivi-consigne { font-size: 10px; color: var(--gris); flex-shrink: 0; }
+.grille-suivi   { display: grid; gap: 4px; overflow: hidden; justify-content: center; }
+.case-suivi {
+  border: 2px solid var(--bleu); border-radius: 4px;
+  display: flex; align-items: center; justify-content: center;
+  font-weight: bold; color: var(--bleu); background: white;
+  aspect-ratio: 1;
+}
+
+/* ===== PRINT ===== */
+@media print {
+  .params { display: none !important; }
+  .pages-container { padding: 0; }
+  .page { box-shadow: none; margin: 0; }
+  .page:last-child { page-break-after: auto; }
+  @page { size: A4; margin: 0; }
+  body { background: white; }
+}
+</style>
+</head>
+<body>
+
+<div class="params">
+  <h1>📐 Mesures, tracés &amp; reproduction sur quadrillage — CLIS Pouembout</h1>
+
+  <label>Mode
+    <select id="sel-mode" onchange="toggleMode()">
+      <option value="fiche">Fiche unique</option>
+      <option value="livret">Livret</option>
+    </select>
+  </label>
+
+  <label>Niveau
+    <select id="sel-niveau">
+      <option value="cp" selected>CP — cm entiers</option>
+      <option value="ce1">CE1 — ½ cm</option>
+      <option value="ce2">CE2/CM1 — mm</option>
+    </select>
+  </label>
+
+  <label>Cases quadrillage
+    <select id="sel-case">
+      <option value="5" selected>5 mm</option>
+      <option value="7">7 mm</option>
+      <option value="10">10 mm</option>
+    </select>
+  </label>
+
+  <div>
+    <div style="font-size:11px;font-weight:bold;margin-bottom:4px">Types</div>
+    <div class="types-row">
+      <label><input type="checkbox" id="t-mesurer" checked> 📏 Mesurer</label>
+      <label><input type="checkbox" id="t-tracer"  checked> ✏️ Tracer</label>
+      <label><input type="checkbox" id="t-repro"   checked> 🔁 Reproduire</label>
+    </div>
+  </div>
+
+  <label>Exercices / page
+    <select id="sel-nbexo">
+      <option value="2">2</option>
+      <option value="3" selected>3</option>
+      <option value="4">4</option>
+    </select>
+  </label>
+
+  <label>Occurrences / exo
+    <select id="sel-occur">
+      <option value="1">1</option>
+      <option value="2" selected>2</option>
+      <option value="3">3</option>
+      <option value="4">4</option>
+    </select>
+  </label>
+
+  <label>Police
+    <select id="sel-police">
+      <option value="Arial">Arial</option>
+      <option value="Verdana">Verdana</option>
+      <option value="'Comic Sans MS'">Comic Sans</option>
+    </select>
+  </label>
+
+  <div class="livret-zone" id="livret-zone">
+    <label>Cycles (pages d'exo)
+      <input type="number" id="lv-cycles" value="3" min="1" max="10">
+    </label>
+  </div>
+
+  <button class="btn btn-gen"   onclick="generer()">🎲 Générer</button>
+  <button class="btn btn-print" onclick="window.print()">🖨️ Imprimer</button>
+</div>
+
+<div class="pages-container" id="sortie"></div>
+
+<script>
+const rnd    = (a, b) => Math.floor(Math.random() * (b - a + 1)) + a;
+const rndArr = arr => arr[Math.floor(Math.random() * arr.length)];
+const shuffle = arr => {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+};
+
+function genLongueur(niveau) {
+  if (niveau === 'cp')  return rnd(2, 8);
+  if (niveau === 'ce1') return (rnd(4, 24)) / 2;
+  return (rnd(6, 28)) / 2;
+}
+function fmtLen(v) {
+  return v % 1 === 0 ? v + ' cm' : String(v).replace('.', ',') + ' cm';
+}
+
+function svgSegment(lenCm) {
+  const segMm = Math.round(lenCm * 10);
+  const pad = 4, H = 8, cy = H / 2, W = segMm + pad * 2;
+  return `<svg viewBox="0 0 ${W} ${H}" width="${W}mm" height="${H}mm"
+      style="max-width:100%;display:block;overflow:visible">
+    <line x1="${pad}" y1="${cy}" x2="${pad+segMm}" y2="${cy}" stroke="#1a237e" stroke-width="1"/>
+    <line x1="${pad}" y1="${cy-3}" x2="${pad}" y2="${cy+3}" stroke="#1a237e" stroke-width="0.9"/>
+    <line x1="${pad+segMm}" y1="${cy-3}" x2="${pad+segMm}" y2="${cy+3}" stroke="#1a237e" stroke-width="0.9"/>
+  </svg>`;
+}
+
+const FIGURES = [
+  { name:'carré 2×2',     segs:[[0,0,2,0],[2,0,2,2],[2,2,0,2],[0,2,0,0]],            diff:'cp',  w:2, h:2 },
+  { name:'rectangle 4×2', segs:[[0,0,4,0],[4,0,4,2],[4,2,0,2],[0,2,0,0]],            diff:'cp',  w:4, h:2 },
+  { name:'rectangle 3×2', segs:[[0,0,3,0],[3,0,3,2],[3,2,0,2],[0,2,0,0]],            diff:'cp',  w:3, h:2 },
+  { name:'L',              segs:[[0,0,0,4],[0,4,2,4]],                                diff:'cp',  w:2, h:4 },
+  { name:'T',              segs:[[0,0,4,0],[2,0,2,3]],                                diff:'cp',  w:4, h:3 },
+  { name:'escalier 2',     segs:[[0,2,1,2],[1,2,1,1],[1,1,2,1],[2,1,2,0]],           diff:'cp',  w:2, h:2 },
+  { name:'croix',          segs:[[1,0,1,3],[0,1,3,1]],                                diff:'cp',  w:3, h:3 },
+  { name:'U',              segs:[[0,0,0,3],[0,3,2,3],[2,3,2,0]],                      diff:'cp',  w:2, h:3 },
+  { name:'C',              segs:[[2,0,0,0],[0,0,0,3],[0,3,2,3]],                      diff:'cp',  w:2, h:3 },
+  { name:'L inversé',      segs:[[0,0,3,0],[3,0,3,4]],                                diff:'cp',  w:3, h:4 },
+  { name:'escalier 3',     segs:[[0,3,1,3],[1,3,1,2],[1,2,2,2],[2,2,2,1],[2,1,3,1],[3,1,3,0]], diff:'ce1', w:3, h:3 },
+  { name:'maison',         segs:[[0,2,2,0],[2,0,4,2],[4,2,4,5],[4,5,0,5],[0,5,0,2],[1,5,1,3.5],[1,3.5,3,3.5],[3,3.5,3,5]], diff:'ce1', w:4, h:5 },
+  { name:'flèche',         segs:[[0,1,4,1],[4,1,3,0],[4,1,3,2]],                      diff:'ce1', w:4, h:2 },
+  { name:'F',              segs:[[0,0,0,4],[0,0,3,0],[0,2,2,2]],                      diff:'ce1', w:3, h:4 },
+  { name:'E',              segs:[[0,0,0,4],[0,0,3,0],[0,2,2,2],[0,4,3,4]],           diff:'ce1', w:3, h:4 },
+  { name:'triangle rect',  segs:[[0,0,3,0],[3,0,3,3],[3,3,0,0]],                      diff:'ce1', w:3, h:3 },
+  { name:'Z',              segs:[[0,0,3,0],[3,0,0,3],[0,3,3,3]],                      diff:'ce1', w:3, h:3 },
+  { name:'gradin 4',       segs:[[0,4,1,4],[1,4,1,3],[1,3,2,3],[2,3,2,2],[2,2,3,2],[3,2,3,1],[3,1,4,1],[4,1,4,0]], diff:'ce1', w:4, h:4 },
+  { name:'pont',           segs:[[0,3,0,0],[0,0,1,0],[1,0,1,1],[1,1,3,1],[3,1,3,0],[3,0,4,0],[4,0,4,3]], diff:'ce1', w:4, h:3 },
+  { name:'losange',        segs:[[2,0,4,2],[4,2,2,4],[2,4,0,2],[0,2,2,0]],           diff:'ce2', w:4, h:4 },
+  { name:'zigzag',         segs:[[0,0,1,2],[1,2,2,0],[2,0,3,2],[3,2,4,0]],           diff:'ce2', w:4, h:2 },
+  { name:'rect+diag',      segs:[[0,0,4,0],[4,0,4,3],[4,3,0,3],[0,3,0,0],[0,0,4,3]],diff:'ce2', w:4, h:3 },
+  { name:'trapèze',        segs:[[1,0,3,0],[3,0,4,2],[4,2,0,2],[0,2,1,0]],           diff:'ce2', w:4, h:2 },
+  { name:'N',              segs:[[0,0,0,4],[0,0,3,4],[3,4,3,0]],                      diff:'ce2', w:3, h:4 },
+];
+
+let _usedFigs = [];
+function pickFigure(niveau) {
+  const pool  = FIGURES.filter(f => niveau==='cp' ? f.diff==='cp' : niveau==='ce1' ? f.diff!=='ce2' : true);
+  const avail = pool.filter(f => !_usedFigs.includes(f.name));
+  const fig   = rndArr(avail.length > 0 ? avail : pool);
+  _usedFigs.push(fig.name);
+  if (_usedFigs.length > 6) _usedFigs.shift();
+  return fig;
+}
+
+function svgGrille(fig, vide, cellMm) {
+  const m = 1, cols = fig.w + m*2, rows = fig.h + m*2;
+  const W = cols * cellMm, H = rows * cellMm;
+  let s = `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet"
+      style="width:100%;height:100%;display:block">`;
+  s += `<rect width="${W}" height="${H}" fill="white"/>`;
+  for (let c = 0; c <= cols; c++) {
+    const x = c*cellMm, e = c===0||c===cols;
+    s += `<line x1="${x}" y1="0" x2="${x}" y2="${H}" stroke="${e?'#999':'#ccc'}" stroke-width="${e?0.5:0.3}"/>`;
+  }
+  for (let r = 0; r <= rows; r++) {
+    const y = r*cellMm, e = r===0||r===rows;
+    s += `<line x1="0" y1="${y}" x2="${W}" y2="${y}" stroke="${e?'#999':'#ccc'}" stroke-width="${e?0.5:0.3}"/>`;
+  }
+  if (!vide) {
+    const ox = m*cellMm, oy = m*cellMm;
+    fig.segs.forEach(([x1,y1,x2,y2]) => {
+      s += `<line x1="${ox+x1*cellMm}" y1="${oy+y1*cellMm}" x2="${ox+x2*cellMm}" y2="${oy+y2*cellMm}"
+        stroke="#1a237e" stroke-width="1.1" stroke-linecap="round"/>`;
+    });
+    const pts = new Set();
+    fig.segs.forEach(([x1,y1,x2,y2]) => { pts.add(`${x1},${y1}`); pts.add(`${x2},${y2}`); });
+    pts.forEach(p => {
+      const [x,y] = p.split(',').map(Number);
+      s += `<circle cx="${ox+x*cellMm}" cy="${oy+y*cellMm}" r="0.9" fill="#1a237e"/>`;
+    });
+  }
+  s += '</svg>';
+  return s;
+}
+
+function itemMesurer(lenCm) {
+  return `<div class="item-mesurer">
+    ${svgSegment(lenCm)}
+    <div class="rep-ligne">Mesure : <span class="rep-box"></span> cm</div>
+  </div>`;
+}
+
+function itemTracer(lenCm) {
+  return `<div class="item-tracer">
+    <div class="tracer-label">Trace <strong>${fmtLen(lenCm)}</strong> depuis le point.</div>
+    <div class="tracer-guide">
+      <div class="point-dep"></div>
+      <div class="ligne-tiret"></div>
+    </div>
+  </div>`;
+}
+
+function itemReproduire(niveau, cellMm) {
+  const fig = pickFigure(niveau);
+  return `<div class="item-reproduire">
+    <div class="grille-wrap">
+      <div class="grille-label">Modèle</div>
+      <div class="grille-svg">${svgGrille(fig, false, cellMm)}</div>
+    </div>
+    <div class="sep-grilles"></div>
+    <div class="grille-wrap">
+      <div class="grille-label">À reproduire →</div>
+      <div class="grille-svg">${svgGrille(fig, true, cellMm)}</div>
+    </div>
+  </div>`;
+}
+
+const CONSIGNES = {
+  mesurer:    '📏 Mesure ces segments avec ta règle.',
+  tracer:     '✏️ Trace les segments à partir du point.',
+  reproduire: '🔁 Reproduis les figures sur les quadrillages vides.',
+};
+
+function buildBloc(type, niveau, cellMm, occur, num) {
+  let items = '';
+  for (let i = 0; i < occur; i++) {
+    const len = genLongueur(niveau);
+    if (type === 'mesurer')    items += itemMesurer(len);
+    if (type === 'tracer')     items += itemTracer(len);
+    if (type === 'reproduire') items += itemReproduire(niveau, cellMm);
+  }
+  return `<div class="exo-bloc ${type}">
+    <div class="exo-head">
+      <div class="exo-num">Exercice ${num}</div>
+      <div class="exo-consigne">${CONSIGNES[type]}</div>
+    </div>
+    <div class="exo-items">${items}</div>
+  </div>`;
+}
+
+function buildHeader(niveauLabel) {
+  return `<div class="header-fiche">
+    <div class="titre">📐 Mesures, tracés et quadrillage</div>
+    <div class="meta">Niveau ${niveauLabel} · CLIS Pouembout · ${new Date().toLocaleDateString('fr-FR')}</div>
+  </div>
+  <div class="nom-ligne">
+    <span>Prénom : </span>
+    <span>Date : </span>
+  </div>`;
+}
+
+function buildSuivi(totalExos) {
+  const cols = totalExos <= 6 ? 3
+             : totalExos <= 12 ? 4
+             : totalExos <= 20 ? 5
+             : totalExos <= 30 ? 6 : 8;
+  const lignes = Math.ceil(totalExos / cols);
+  const tc = Math.min(Math.floor(130 / cols) - 1, Math.floor(90 / lignes) - 1);
+  const fs = Math.max(8, Math.round(tc * 1.3));
+  let cases = '';
+  for (let i = 1; i <= totalExos; i++)
+    cases += `<div class="case-suivi" style="font-size:${fs}pt;width:${tc}mm;height:${tc}mm">${i}</div>`;
+  return `<div class="suivi-bloc">
+    <div class="suivi-titre">⭐ Mes réussites</div>
+    <div class="suivi-consigne">Je colorie la case quand j'ai réussi l'exercice.</div>
+    <div class="grille-suivi" style="grid-template-columns:repeat(${cols},${tc}mm)">${cases}</div>
+  </div>`;
+}
+
+function toggleMode() {
+  const m = document.getElementById('sel-mode').value;
+  document.getElementById('livret-zone').classList.toggle('visible', m === 'livret');
+}
+
+function generer() {
+  _usedFigs = [];
+  const niveau  = document.getElementById('sel-niveau').value;
+  const cellMm  = parseInt(document.getElementById('sel-case').value);
+  const nbExo   = parseInt(document.getElementById('sel-nbexo').value);
+  const occur   = parseInt(document.getElementById('sel-occur').value);
+  const police  = document.getElementById('sel-police').value;
+  const mode    = document.getElementById('sel-mode').value;
+
+  const types = [];
+  if (document.getElementById('t-mesurer').checked)  types.push('mesurer');
+  if (document.getElementById('t-tracer').checked)   types.push('tracer');
+  if (document.getElementById('t-repro').checked)    types.push('reproduire');
+  if (!types.length) types.push('mesurer');
+
+  const niveauLabel = { cp:'CP', ce1:'CE1', ce2:'CE2/CM1' }[niveau];
+  let html = '';
+
+  if (mode === 'livret') {
+    const cycles    = Math.max(1, parseInt(document.getElementById('lv-cycles').value) || 3);
+    const totalExos = nbExo * cycles;
+
+    html += `<div class="page" style="font-family:${police}">
+      <div class="garde-page">
+        <h2>📐 Mesures &amp; Quadrillage</h2>
+        <div class="garde-sous">Livret d'exercices · Niveau ${niveauLabel} · CLIS Pouembout</div>
+        <div class="garde-sous">${new Date().toLocaleDateString('fr-FR')}</div>
+        <div class="garde-nom-bloc">
+          <div class="garde-champ">Prénom :</div>
+          <div class="garde-champ">Date de début :</div>
+        </div>
+        ${buildSuivi(totalExos)}
+      </div>
+    </div>`;
+
+    let numExo = 1;
+    for (let c = 0; c < cycles; c++) {
+      const seq  = shuffle([...Array(nbExo)].map((_, i) => types[i % types.length]));
+      const exos = seq.map(t => buildBloc(t, niveau, cellMm, occur, numExo++)).join('');
+      html += `<div class="page" style="font-family:${police}">
+        ${buildHeader(niveauLabel)}
+        <div class="exos-wrap">${exos}</div>
+        <div class="note-calib">⚠ Imprimer à 100 % sans mise à l'échelle</div>
+      </div>`;
+    }
+
+  } else {
+    const seq  = shuffle([...Array(nbExo)].map((_, i) => types[i % types.length]));
+    const exos = seq.map((t, i) => buildBloc(t, niveau, cellMm, occur, i + 1)).join('');
+    html = `<div class="page" style="font-family:${police}">
+      ${buildHeader(niveauLabel)}
+      <div class="exos-wrap">${exos}</div>
+      <div class="note-calib">⚠ Imprimer à 100 % sans mise à l'échelle pour que les mesures soient exactes.</div>
+    </div>`;
+  }
+
+  document.getElementById('sortie').innerHTML = html;
+  requestAnimationFrame(() => requestAnimationFrame(ajusterLayout));
+}
+
+function ajusterLayout() {
+  document.querySelectorAll('.page').forEach(page => {
+    const wrap = page.querySelector('.exos-wrap');
+    if (!wrap) return;
+    let iter = 0;
+    while (wrap.scrollHeight > wrap.offsetHeight + 2 && iter < 50) {
+      const curGap = parseFloat(getComputedStyle(wrap).gap) || 6;
+      if (curGap > 2) {
+        wrap.style.gap = Math.max(2, curGap - 0.5) + 'px';
+      } else {
+        wrap.querySelectorAll('.exo-bloc').forEach(b => {
+          const cp = parseFloat(getComputedStyle(b).paddingTop) || 5;
+          if (cp > 1) b.style.padding = Math.max(1, cp - 0.5) + 'px 6px';
+        });
+        wrap.querySelectorAll('.exo-items').forEach(ei => {
+          const cg = parseFloat(getComputedStyle(ei).gap) || 3;
+          if (cg > 1) ei.style.gap = Math.max(1, cg - 0.3) + 'px';
+        });
+      }
+      iter++;
+    }
+  });
+}
+
+generer();
+</script>
+<script src="libs/clis-arcade.js"></script>
+</body>
+</html>

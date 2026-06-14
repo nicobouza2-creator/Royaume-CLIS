@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang='fr'>
+<head>
+  <meta charset='UTF-8'/>
+  <meta name='viewport' content='width=device-width,initial-scale=1.0'/>
+  <title>Fluence NC</title>
+  <script src='https://unpkg.com/react@18/umd/react.production.min.js'></script>
+  <script src='https://unpkg.com/react-dom@18/umd/react-dom.production.min.js'></script>
+  <style>
+    *{box-sizing:border-box;margin:0;padding:0}
+    body{font-family:sans-serif}
+    button,input,select{font-family:inherit;padding:5px 10px;border-radius:8px;border:1px solid #ccc;background:#fff;cursor:pointer}
+  </style>
+</head>
+<body>
+  <div id='root'></div>
+  <div id='__err' style='display:none;background:#fee;border:2px solid #c00;padding:14px;margin:14px;font-family:monospace;font-size:12px;white-space:pre-wrap;color:#900'></div>
+  <script>
+    window.addEventListener('error',function(e){var d=document.getElementById('__err');d.style.display='block';d.textContent='ERREUR JS :\n'+(e.message||'?')+'\nFichier : '+(e.filename||'?')+'\nLigne : '+(e.lineno||'?')+' Colonne : '+(e.colno||'?')+'\n\n'+(e.error&&e.error.stack?e.error.stack:'');});
+    window.addEventListener('unhandledrejection',function(e){var d=document.getElementById('__err');d.style.display='block';d.textContent='PROMISE REJET :\n'+(e.reason&&e.reason.message?e.reason.message:e.reason)+'\n\n'+(e.reason&&e.reason.stack?e.reason.stack:'');});
+  </script>
+  <script>window.__FLUENCE_APIKEY__=localStorage.getItem('fluence_apikey')||'';</script>
+  <script>const NIVEAUX=[
+{id:'GS',label:'GS',sous:[{id:'GS-D',label:'Debut',mots:'10-15',desc:'Phrases 3-4 mots, syllabes simples CV'},{id:'GS-M',label:'Milieu',mots:'15-20',desc:'Phrases 4-5 mots, quelques syllabes CVC'},{id:'GS-F',label:'Fin',mots:'20-30',desc:'Phrases 5-6 mots, syllabes CVC/CCV'}]},
+{id:'CP',label:'CP',sous:[{id:'CP-D',label:'Debut',mots:'20-30',desc:'Phrases 4-6 mots, syllabes CV/CVC'},{id:'CP-M',label:'Milieu',mots:'35-50',desc:'Phrases 6-8 mots, syllabes CVC/CCV'},{id:'CP-F',label:'Fin',mots:'50-70',desc:'Phrases 8-10 mots, groupes consonantiques'}]},
+{id:'CE1',label:'CE1',sous:[{id:'CE1-D',label:'Debut',mots:'50-65',desc:'Phrases 8-10 mots, syllabes complexes'},{id:'CE1-M',label:'Milieu',mots:'65-80',desc:'Phrases 10-12 mots, polysyllabes'},{id:'CE1-F',label:'Fin',mots:'80-100',desc:'Phrases 12-15 mots, vocabulaire enrichi'}]},
+{id:'CE2',label:'CE2',sous:[{id:'CE2-D',label:'Debut',mots:'90-110',desc:'Phrases 10-13 mots, connecteurs logiques'},{id:'CE2-M',label:'Milieu',mots:'110-130',desc:'Phrases 12-15 mots, subordonnees simples'},{id:'CE2-F',label:'Fin',mots:'130-150',desc:'Phrases 14-18 mots, vocabulaire precis'}]},
+{id:'CM1',label:'CM1',sous:[{id:'CM1-D',label:'Debut',mots:'140-160',desc:'Phrases 15-18 mots, texte structure'},{id:'CM1-M',label:'Milieu',mots:'160-185',desc:'Phrases 16-20 mots, registre soutenu'},{id:'CM1-F',label:'Fin',mots:'185-210',desc:'Phrases 18-22 mots, syntaxe elaboree'}]},
+{id:'CM2',label:'CM2',sous:[{id:'CM2-D',label:'Debut',mots:'200-225',desc:'Phrases 18-22 mots, vocabulaire riche'},{id:'CM2-M',label:'Milieu',mots:'225-250',desc:'Phrases 20-25 mots, syntaxe complexe'},{id:'CM2-F',label:'Fin',mots:'250-280',desc:'Phrases 22-28 mots, style elabore'}]}
+];
+const THEMES=[
+{label:'Animaux de NC (cagou, roussette, nautile...)',q:'new caledonia wildlife animal'},
+{label:'Mer et lagon (coraux, poissons, peche...)',q:'new caledonia lagoon coral reef'},
+{label:'Flore (banian, niaouli, pins colonnaires...)',q:'new caledonia tropical forest'},
+{label:'Vie quotidienne en Nouvelle-Caledonie',q:'new caledonia village children'},
+{label:'Traditions et culture kanak',q:'kanak culture new caledonia'},
+{label:'Geographie (Grande Terre, iles Loyaute...)',q:'new caledonia landscape island'},
+{label:'Saisons et meteo (pluies, cyclones...)',q:'tropical rain storm island'},
+{label:'Histoire de la Nouvelle-Caledonie',q:'new caledonia history'},
+{label:'Technologie et inventions',q:'technology children learning'},
+{label:'Aventure et exploration',q:'adventure jungle tropical'},
+{label:'Ecole et amitie',q:'children school friends pacific'},
+{label:'Cuisine locale (bougna, fruits tropicaux...)',q:'tropical food pacific island'},
+{label:'Sports et jeux',q:'children sports outdoor tropical'},
+{label:'Libre - melange caledonien',q:'new caledonia nature'}
+];
+const SONS=[
+{label:'Aucun ciblage particulier',val:null},
+{label:'[ou]',val:'ou'},{label:'[an/en]',val:'an, en, am, em'},{label:'[on]',val:'on, om'},
+{label:'[in/ain]',val:'in, ain, ein, im'},{label:'[e accent aigu]',val:'e accent aigu, er, ez'},
+{label:'[e accent grave/ai]',val:'e accent grave, ai, ei'},{label:'[oi]',val:'oi'},
+{label:'[gn]',val:'gn'},{label:'[ch]',val:'ch'},{label:'[ge/gi]',val:'ge, gi'},
+{label:'[ce/ci]',val:'ce, ci, cy'},{label:'[ille]',val:'ille, ill'},
+{label:'[tion]',val:'tion'},{label:'Doubles consonnes',val:'ll, mm, nn, ss, tt'}
+];
+const UNSPLASH_KEY='prs3YCeZVEPjPdpGJFHFk3Ry0vmJpBQJKEqCYpn1q_o';
+const ROUGE='#c0392b',BLEU='#1a5fa8',GRIS='#b8b8b8';
+const VOY='aeiouyaaeeeeiioouuuyao';
+const isV=c=>VOY.includes(c.toLowerCase());
+function syllabify(w){if(w.length<=2)return[w];const low=w.toLowerCase();const cuts=[];for(let i=0;i<low.length-1;i++){if(isV(low[i])){if(i+2<low.length&&!isV(low[i+1])&&!isV(low[i+2]))cuts.push(i+2);else if(!isV(low[i+1]))cuts.push(i+1);}}const sylls=[];let prev=0;for(const c of cuts){if(c>prev){sylls.push(w.slice(prev,c));prev=c;}}if(prev<w.length)sylls.push(w.slice(prev));return sylls.length?sylls:[w];}
+function muetLen(w){const low=w.toLowerCase();const n=low.length;if(n<2)return 0;if(low.endsWith('ent')&&n>3&&!isV(low[n-4]))return 3;if(low.endsWith('es')&&n>2&&!isV(low[n-3]))return 2;if(low.endsWith('e')&&n>1&&!isV(low[n-2]))return 1;if('stdxpz'.includes(low[n-1])&&n>1)return 1;return 0;}
+function renderWordHTML(word,baseIdx){
+  const mm=word.match(/^([a-zA-Z\u00C0-\u024F]*)([^a-zA-Z\u00C0-\u024F]*)$/);
+  const letters=mm?mm[1]:word;const punct=mm?mm[2]:'';
+  if(!letters||letters.length<=1)return '<span style="color:'+BLEU+';font-weight:600">'+word+'</span>';
+  const sylls=syllabify(letters);const ml=muetLen(letters);const muetStart=letters.length-ml;
+  const hasH=letters[0].toLowerCase()==='h';let pos=0,si=baseIdx,html='';
+  sylls.forEach((s,i)=>{const start=pos;pos+=s.length;const isMuet=ml>0&&start>=muetStart;
+    if(hasH&&i===0){const col=(ml>0&&1>=muetStart)?GRIS:[ROUGE,BLEU][si%2];si++;
+      html+='<span style="color:'+GRIS+';font-weight:600">'+s[0]+'</span>';
+      if(s.length>1)html+='<span style="color:'+col+';font-weight:600">'+s.slice(1)+'</span>';return;}
+    const col=isMuet?GRIS:[ROUGE,BLEU][si%2];si++;
+    html+='<span style="color:'+col+';font-weight:600">'+s+'</span>';
+  });
+  return html+'<span style="color:#333">'+punct+'</span>';
+}
+function tokenToHTML(tok,sb){
+  const apos=tok.includes('\u2019')?'\u2019':(tok.includes("'")?"'":null);
+  if(apos){const i=tok.indexOf(apos);return '<span style="color:'+BLEU+';font-weight:600">'+tok.slice(0,i+1)+'</span>'+tokenToHTML(tok.slice(i+1),sb);}
+  if(tok.includes('-')){const parts=tok.split('-');let si=sb;return parts.map((p,i)=>{
+    const mm=p.match(/^([a-zA-Z\u00C0-\u024F]*)([^a-zA-Z\u00C0-\u024F]*)$/);
+    const letters=mm?mm[1]:p;const startSi=si;si+=letters.length>0?syllabify(letters).length:1;
+    return renderWordHTML(p,startSi)+(i<parts.length-1?'<span style="color:#333;font-weight:600">-</span>':'');}).join('');}
+  return renderWordHTML(tok,sb);
+}
+function buildLignes(phrases){const MPL=9;let wc=0,sc=0;const lignes=[];
+  phrases.forEach(phrase=>{const tokens=phrase.trim().split(/\s+/);let buf=[];
+    tokens.forEach((tok,i)=>{const letters=tok.replace(/[^a-zA-Z\u00C0-\u024F]/g,'');
+      buf.push({tok,sb:sc});sc+=letters.length<=2?1:syllabify(letters).length;wc++;
+      if(buf.length===MPL||i===tokens.length-1){lignes.push({items:[...buf],num:wc});buf=[];}});});
+  return{lignes,totalMots:wc};}
+function buildPrompt(sous,themeLabel,sonVal,consigne){
+  const sonTxt=sonVal?'\nCIBLAGE PHONEMIQUE : inclure au minimum 8 occurrences du son ('+sonVal+').':'';
+  const consTxt=consigne?'\nConsigne enseignant : '+consigne:'';
+  return 'Tu es un enseignant expert en lecture fluence pour des eleves en Nouvelle-Caledonie.\n\n'
+    +'Genere un texte de lecture fluence :\nNIVEAU : '+sous.id+' '+sous.label+' annee\n'
+    +'LONGUEUR : '+sous.mots+' mots\nCOMPLEXITE : '+sous.desc+'\nTHEME : '+themeLabel+'\n'
+    +'ANCRAGE : Situe en Nouvelle-Caledonie dans son ensemble. Lieux, animaux et plantes reels. Destine a des enfants caledoniens.'
+    +sonTxt+consTxt+'\n\nREGLES STRICTES :\n- Texte narratif ou descriptif, sans dialogue ni tirets\n'
+    +'- Aucun mot lexical repete\n- Paragraphes fluides\n- COHERENCE THEMATIQUE ABSOLUE\n- SPECIFICITE : details concrets et vrais\n\n'
+    +'REPONSE : JSON strict uniquement, zero texte autour, zero markdown.\n{"titre":"Titre 3 a 5 mots","phrases":["Phrase 1.","Phrase 2."],"imageQuery":"2-3 mots anglais pour Unsplash"}';
+}
+async function fetchImg(q){try{const r=await fetch('https://api.unsplash.com/search/photos?query='+encodeURIComponent((q||'new caledonia')+' new caledonia')+'&per_page=5&orientation=landscape&client_id='+UNSPLASH_KEY);const d=await r.json();if(!d.results||!d.results.length)return null;const idx=Math.floor(Math.random()*Math.min(5,d.results.length));return d.results[idx].urls.regular||null;}catch(e){return null;}}
+function printCSS(){return 'body{font-family:Georgia,serif;padding:36px;max-width:720px;margin:auto;color:#333}'+'img{width:100%;max-height:200px;object-fit:cover;border-radius:8px;margin-bottom:16px;display:block}'+'table{width:100%;border-collapse:collapse;margin-top:12px}'+'th{border:1px solid #ccc;padding:6px 8px;font-size:10px;font-weight:700;background:#f5f5f5;color:#555;text-align:center}'+'td{border:1px solid #ccc;padding:6px 8px;font-size:11px;text-align:center;color:#333}'+'@media print{body{padding:20px}*{-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}}';}
+function buildPrintHTML(titre,phrases,niveau,periode,imgUrl){
+  const{lignes,totalMots}=buildLignes(phrases);
+  const lignesHtml=lignes.map(l=>
+    '<div style="display:flex;align-items:baseline;gap:12px;margin-bottom:6px">'
+    +'<div style="flex:1;font-size:17px;line-height:2.0;font-family:Georgia,serif">'
+    +l.items.map(it=>tokenToHTML(it.tok,it.sb)+' ').join('')+'</div>'
+    +'<div style="min-width:26px;text-align:right;font-size:10px;color:#bbb;font-family:monospace">'+l.num+'</div></div>').join('');
+  const rows='<tr><td style="text-align:left">Duree (secondes)</td><td></td><td></td><td></td><td></td><td></td></tr>'
+    +'<tr><td style="text-align:left">Mots du texte</td>'+'<td>'+totalMots+'</td>'.repeat(5)+'</tr>'
+    +'<tr><td style="text-align:left">Nombre d erreurs</td><td></td><td></td><td></td><td></td><td></td></tr>'
+    +'<tr><td style="text-align:left">Mots lus correctement</td><td></td><td></td><td></td><td></td><td></td></tr>'
+    +'<tr><td style="text-align:left">Mots / minute</td><td></td><td></td><td></td><td></td><td></td></tr>';
+  const tableau='<div style="margin-top:18px"><div style="font-size:9px;font-weight:700;color:#888;text-transform:uppercase;letter-spacing:1px;margin-bottom:6px">Suivi des lectures</div>'
+    +'<table><thead><tr><th style="text-align:left;width:32%">Critere</th><th>Lecture 1</th><th>Lecture 2</th><th>Lecture 3</th><th>Lecture 4</th><th>Lecture 5</th></tr></thead>'
+    +'<tbody>'+rows+'</tbody></table></div>';
+  return '<!DOCTYPE html><html lang="fr"><head><meta charset="UTF-8"/><title>'+titre+'</title><style>'+printCSS()+'</style></head><body>'
+    +(imgUrl?'<img src="'+imgUrl+'" alt=""/>':'')+'<div style="text-align:center;margin-bottom:16px">'
+    +'<div style="font-size:9px;color:#bbb;text-transform:uppercase;letter-spacing:1px">Fluence - NC - '+niveau+' - '+periode+'</div>'
+    +'<div style="font-size:20px;font-weight:700">'+titre+'</div></div>'
+    +'<div style="border-top:0.5px solid #ddd;padding-top:12px">'+lignesHtml+'</div>'
+    +'<div style="display:flex;justify-content:space-between;font-size:10px;color:#bbb;margin-top:10px;padding-top:8px;border-top:0.5px solid #ddd">'
+    +'<span>Total : <strong>'+totalMots+' mots</strong></span><span>Nom : ___________________ Date : __________</span></div>'
+    +tableau+'<script src="libs/clis-arcade.js"></script>
+</body></html>';
+}
+function imprimer(titre,phrases,niveau,periode,imgUrl){
+  const html=buildPrintHTML(titre,phrases,niveau,periode,imgUrl);
+  const w=window.open('','_blank');w.document.write(html);w.document.close();
+  setTimeout(()=>{w.focus();w.print();},500);
+}
+function Tableau({totalMots}){
+  const[rows,setRows]=React.useState(Array(5).fill(null).map(()=>({sec:'',err:''})));
+  const upd=(i,f,v)=>setRows(r=>r.map((x,j)=>j===i?{...x,[f]:v}:x));
+  const calc=r=>{const s=parseFloat(r.sec),e=parseFloat(r.err)||0;if(!s||s<=0)return{lus:'',mpm:''};const lus=Math.max(0,totalMots-e);return{lus,mpm:Math.round((lus/s)*60)};};
+  const th={border:'1px solid #ccc',padding:'6px 8px',textAlign:'center',fontSize:11,fontWeight:700,background:'#f0ebe3',color:'#555'};
+  const td={border:'1px solid #ccc',padding:'6px 8px',textAlign:'center',fontSize:12,color:'#333'};
+  const tdl={...td,textAlign:'left',fontSize:11,color:'#666'};
+  const inp={width:'100%',border:'none',background:'transparent',textAlign:'center',fontSize:12,color:'#333',outline:'none',padding:0};
+  return React.createElement('div',{style:{marginTop:'1.4rem'}},
+    React.createElement('div',{style:{fontSize:11,fontWeight:700,color:'#888',marginBottom:6,textTransform:'uppercase',letterSpacing:1}},'Suivi des lectures'),
+    React.createElement('table',{style:{width:'100%',borderCollapse:'collapse',tableLayout:'fixed'}},
+      React.createElement('thead',null,React.createElement('tr',null,
+        React.createElement('th',{style:{...th,textAlign:'left',width:'32%'}},'Critere'),
+        ...[1,2,3,4,5].map(n=>React.createElement('th',{key:n,style:th},'Lecture ',n)))),
+      React.createElement('tbody',null,
+        React.createElement('tr',null,React.createElement('td',{style:tdl},'Duree (secondes)'),...rows.map((r,i)=>React.createElement('td',{key:i,style:td},React.createElement('input',{style:inp,type:'number',min:'0',value:r.sec,onChange:e=>upd(i,'sec',e.target.value)})))),
+        React.createElement('tr',null,React.createElement('td',{style:tdl},'Mots du texte'),...rows.map((_,i)=>React.createElement('td',{key:i,style:{...td,color:'#aaa'}},totalMots))),
+        React.createElement('tr',null,React.createElement('td',{style:tdl},'Nombre d erreurs'),...rows.map((r,i)=>React.createElement('td',{key:i,style:td},React.createElement('input',{style:inp,type:'number',min:'0',value:r.err,onChange:e=>upd(i,'err',e.target.value)})))),
+        React.createElement('tr',null,React.createElement('td',{style:tdl},'Mots lus correctement'),...rows.map((r,i)=>{const c=calc(r);return React.createElement('td',{key:i,style:td},c.lus);})),
+        React.createElement('tr',null,React.createElement('td',{style:tdl},'Mots / minute'),...rows.map((r,i)=>{const c=calc(r);return React.createElement('td',{key:i,style:td},c.mpm);})))));
+}
+function TexteAffiche({titre,phrases,niveau,periode,imgUrl,onRegenImg,imgRegen}){
+  const{lignes,totalMots}=buildLignes(phrases);
+  return React.createElement('div',{style:{fontFamily:'Georgia,serif',padding:'1.5rem 2rem',background:'rgba(255,252,247,0.98)',border:'0.5px solid #ddd',borderRadius:12}},
+    imgUrl&&React.createElement('div',{style:{position:'relative',marginBottom:'1rem'}},
+      React.createElement('img',{src:imgUrl,alt:'',style:{width:'100%',height:180,objectFit:'cover',borderRadius:8,display:'block'}}),
+      onRegenImg&&React.createElement('button',{onClick:onRegenImg,disabled:imgRegen,style:{position:'absolute',bottom:8,right:8,fontSize:11,padding:'4px 10px',background:'rgba(255,252,247,0.92)',border:'1px solid #ccc',borderRadius:8,cursor:'pointer',fontWeight:600}},imgRegen?'...':'Autre image')),
+    React.createElement('div',{style:{textAlign:'center',marginBottom:'1rem'}},
+      React.createElement('div',{style:{fontSize:10,letterSpacing:1,color:'#bbb',textTransform:'uppercase',marginBottom:3}},'Fluence - NC - ',niveau,' - ',periode),
+      React.createElement('div',{style:{fontSize:20,fontWeight:700,color:'#222'}},titre)),
+    React.createElement('div',{style:{borderTop:'0.5px solid #ddd',paddingTop:'0.9rem'}},
+      ...lignes.map((l,i)=>React.createElement('div',{key:i,style:{display:'flex',alignItems:'baseline',gap:10,marginBottom:4}},
+        React.createElement('div',{style:{flex:1,fontSize:18,lineHeight:2.1},dangerouslySetInnerHTML:{__html:l.items.map(it=>tokenToHTML(it.tok,it.sb)+' ').join('')}}),
+        React.createElement('div',{style:{minWidth:24,textAlign:'right',fontSize:10,color:'#ccc',fontFamily:'monospace'}},l.num)))),
+    React.createElement('div',{style:{borderTop:'0.5px solid #ddd',marginTop:'0.8rem',paddingTop:'0.5rem',display:'flex',justifyContent:'space-between',fontSize:10,color:'#bbb'}},
+      React.createElement('span',null,'Total : ',React.createElement('strong',{style:{color:'#333'}},totalMots,' mots')),
+      React.createElement('span',null,'Nom : _____________________ Date : __________')),
+    React.createElement(Tableau,{totalMots}));
+}
+function App(){
+  const API_KEY=window.__FLUENCE_APIKEY__||'';
+  const[niveauId,setNiveauId]=React.useState('CE1');
+  const[sousId,setSousId]=React.useState('CE1-M');
+  const[themeIdx,setThemeIdx]=React.useState(0);
+  const[themeLibre,setThemeLibre]=React.useState('');
+  const[sonIdx,setSonIdx]=React.useState(0);
+  const[consigne,setConsigne]=React.useState('');
+  const[loading,setLoading]=React.useState(false);
+  const[imgLoad,setImgLoad]=React.useState(false);
+  const[imgRegen,setImgRegen]=React.useState(false);
+  const[erreur,setErreur]=React.useState(null);
+  const[resultat,setResultat]=React.useState(null);
+  const[imgUrl,setImgUrl]=React.useState(null);
+  const[vue,setVue]=React.useState('form');
+  const niveauObj=NIVEAUX.find(n=>n.id===niveauId);
+  const sousObj=niveauObj.sous.find(s=>s.id===sousId);
+  const themeObj=themeIdx===-1?{label:themeLibre||'Libre',q:themeLibre||'new caledonia'}:THEMES[themeIdx];
+  const sonObj=SONS[sonIdx];
+  const pickNiveau=id=>{setNiveauId(id);setSousId(NIVEAUX.find(n=>n.id===id).sous[0].id);setResultat(null);setImgUrl(null);};
+  const callAPI=async prompt=>{const headers={'Content-Type':'application/json','anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'};if(API_KEY)headers['x-api-key']=API_KEY;
+    const res=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers,body:JSON.stringify({model:'claude-sonnet-4-20250514',max_tokens:1000,messages:[{role:'user',content:prompt}]})});
+    if(!res.ok)throw new Error('HTTP '+res.status);const data=await res.json();if(data.error)throw new Error(data.error.message||'Erreur API');
+    const raw=data.content.find(b=>b.type==='text').text;return JSON.parse(raw.replace(/```json|```/g,'').trim());};
+  const generer=async()=>{if(themeIdx===-1&&!themeLibre.trim()){setErreur('Saisis un theme personnalise.');return;}
+    setLoading(true);setErreur(null);setResultat(null);setImgUrl(null);
+    try{const parsed=await callAPI(buildPrompt(sousObj,themeObj.label,sonObj.val,consigne));
+      setResultat(parsed);setVue('texte');setImgLoad(true);
+      const url=await fetchImg(parsed.imageQuery||themeObj.q);setImgUrl(url);setImgLoad(false);
+    }catch(e){setErreur('Erreur : '+e.message);}setLoading(false);};
+  const regenImg=async()=>{if(!resultat)return;setImgRegen(true);
+    const url=await fetchImg(resultat.imageQuery||themeObj.q||'new caledonia');setImgUrl(url);setImgRegen(false);};
+  const pCol={'Debut':{bg:'#E1F5EE',col:'#085041',br:'#0F6E56'},'Milieu':{bg:'#E6F1FB',col:'#0C447C',br:'#185FA5'},'Fin':{bg:'#FAEEDA',col:'#633806',br:'#854F0B'}};
+  const btnB={background:'#1a5fa8',color:'#fff',border:'none',borderRadius:10,fontWeight:700,cursor:'pointer'};
+  return React.createElement('div',{style:{minHeight:'100vh',background:'#f5efe6',padding:'1.5rem 1rem'}},
+    React.createElement('div',{style:{maxWidth:580,margin:'0 auto',background:'rgba(255,252,247,0.97)',borderRadius:16,padding:'1.4rem 1.6rem',boxShadow:'0 2px 20px rgba(80,50,20,0.1)'}},
+      React.createElement('div',{style:{fontSize:16,fontWeight:700,color:'#2d2d2d',marginBottom:2}},'Fluence NC'),
+      React.createElement('div',{style:{fontSize:11,color:'#bbb',marginBottom:'1.2rem'}},'Generateur - Nouvelle-Caledonie'),
+      !API_KEY&&React.createElement('div',{style:{background:'#fef3cd',border:'1px solid #f0c040',borderRadius:8,padding:'0.6rem 0.9rem',fontSize:12,color:'#856404',marginBottom:'1rem'}},
+        React.createElement('div',{style:{marginBottom:6,fontWeight:700}},'🔑 Clé API Anthropic manquante'),
+        React.createElement('div',{style:{display:'flex',gap:6,alignItems:'center'}},
+          React.createElement('input',{type:'password',placeholder:'sk-ant-...',id:'fluence-key-inp',style:{flex:1,padding:'5px 8px',borderRadius:6,border:'1px solid #e0c040',fontSize:12,background:'#fffbe8'}}),
+          React.createElement('button',{onClick:()=>{const k=document.getElementById('fluence-key-inp').value.trim();if(k){localStorage.setItem('fluence_apikey',k);location.reload();}},style:{padding:'5px 12px',borderRadius:6,background:'#1a5fa8',color:'#fff',border:'none',fontSize:12,cursor:'pointer',fontWeight:700}},'Sauvegarder'))),
+      vue==='form'&&React.createElement('div',null,
+        React.createElement('div',{style:{marginBottom:'1rem'}},
+          React.createElement('div',{style:{fontSize:12,fontWeight:700,color:'#666',marginBottom:6}},'Niveau scolaire'),
+          React.createElement('div',{style:{display:'flex',gap:6,flexWrap:'wrap'}},
+            ...NIVEAUX.map(n=>React.createElement('button',{key:n.id,onClick:()=>pickNiveau(n.id),style:{padding:'6px 16px',borderRadius:20,fontSize:13,fontWeight:700,cursor:'pointer',background:niveauId===n.id?'#1a5fa8':'#ede8e0',color:niveauId===n.id?'#fff':'#444',border:niveauId===n.id?'2px solid #1a5fa8':'1px solid #ccc',marginBottom:4}},n.label)))),
+        React.createElement('div',{style:{marginBottom:'1rem'}},
+          React.createElement('div',{style:{fontSize:12,fontWeight:700,color:'#666',marginBottom:6}},'Periode'),
+          React.createElement('div',{style:{display:'flex',gap:6}},
+            ...niveauObj.sous.map(s=>{const p=pCol[s.label]||pCol['Milieu'];const sel=sousId===s.id;return React.createElement('button',{key:s.id,onClick:()=>{setSousId(s.id);setResultat(null);setImgUrl(null);},style:{padding:'5px 16px',borderRadius:20,fontSize:12,fontWeight:700,cursor:'pointer',background:sel?p.bg:'#ede8e0',color:sel?p.col:'#666',border:sel?'2px solid '+p.br:'1px solid #ccc'}},s.label);})),
+          sousObj&&React.createElement('div',{style:{fontSize:11,color:'#aaa',marginTop:5}},sousObj.mots,' mots - ',sousObj.desc)),
+        React.createElement('div',{style:{marginBottom:'1rem'}},
+          React.createElement('label',{style:{fontSize:12,fontWeight:700,color:'#666',display:'block',marginBottom:5}},'Theme'),
+          React.createElement('select',{value:themeIdx,onChange:e=>{setThemeIdx(Number(e.target.value));setResultat(null);setImgUrl(null);if(Number(e.target.value)!==-1)setThemeLibre('');},style:{width:'100%',fontSize:13,marginBottom:themeIdx===-1?8:0}},
+            ...THEMES.map((t,i)=>React.createElement('option',{key:i,value:i},t.label)),
+            React.createElement('option',{value:-1},'Theme personnalise...')),
+          themeIdx===-1&&React.createElement('input',{type:'text',value:themeLibre,onChange:e=>setThemeLibre(e.target.value),placeholder:'Ex : la cuisine asiatique en Caledonie...',style:{width:'100%',fontSize:13,boxSizing:'border-box'},autoFocus:true})),
+        React.createElement('div',{style:{marginBottom:'1rem'}},
+          React.createElement('label',{style:{fontSize:12,fontWeight:700,color:'#666',display:'block',marginBottom:5}},'Ciblage phonemique'),
+          React.createElement('select',{value:sonIdx,onChange:e=>setSonIdx(Number(e.target.value)),style:{width:'100%',fontSize:13}},
+            ...SONS.map((s,i)=>React.createElement('option',{key:i,value:i},s.label)))),
+        React.createElement('div',{style:{marginBottom:'1.2rem'}},
+          React.createElement('label',{style:{fontSize:12,fontWeight:700,color:'#666',display:'block',marginBottom:5}},'Consigne libre'),
+          React.createElement('input',{type:'text',value:consigne,onChange:e=>setConsigne(e.target.value),placeholder:'Ex : un enfant qui peche dans le lagon...',style:{width:'100%',fontSize:13,boxSizing:'border-box'}})),
+        erreur&&React.createElement('div',{style:{color:'#c0392b',fontSize:12,marginBottom:'0.8rem'}},erreur),
+        React.createElement('button',{onClick:generer,disabled:loading||!API_KEY,style:{width:'100%',padding:'10px 0',fontSize:14,...btnB,opacity:(loading||!API_KEY)?0.6:1}},loading?'Generation en cours...':'Generer le texte')),
+      vue==='texte'&&resultat&&React.createElement('div',null,
+        imgLoad&&React.createElement('div',{style:{height:150,background:'#f0ebe3',borderRadius:8,display:'flex',alignItems:'center',justifyContent:'center',marginBottom:'1rem'}},React.createElement('span',{style:{fontSize:12,color:'#bbb'}},'Chargement de l image...')),
+        React.createElement(TexteAffiche,{titre:resultat.titre,phrases:resultat.phrases,niveau:niveauId,periode:sousObj.label,imgUrl:imgLoad?null:imgUrl,onRegenImg:regenImg,imgRegen}),
+        React.createElement('div',{style:{display:'flex',gap:8,marginTop:'0.8rem'}},
+          React.createElement('button',{onClick:generer,disabled:loading,style:{flex:1,padding:'8px 0',fontSize:13,...btnB,opacity:loading?0.6:1}},loading?'...':'Nouveau texte'),
+          React.createElement('button',{onClick:()=>setVue('form'),style:{flex:1,padding:'8px 0',fontSize:13,fontWeight:700,cursor:'pointer',borderRadius:10}},'Parametres'),
+          React.createElement('button',{onClick:()=>imprimer(resultat.titre,resultat.phrases,niveauId,sousObj.label,imgUrl),style:{flex:1,padding:'8px 0',fontSize:13,fontWeight:700,cursor:'pointer',borderRadius:10}},'Imprimer')))));
+}
+ReactDOM.createRoot(document.getElementById('root')).render(React.createElement(App));</script>
+</body>
+</html>

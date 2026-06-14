@@ -1,0 +1,517 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<title>Le chemin des accords — CLIS Pouembout</title>
+<style>
+:root{--C:#e65100;--CL:#ffccbc;--CB:#fff3e0;--vert:#2e7d32;--rouge:#c62828;--gris:#555;}
+*{box-sizing:border-box;}html,body{margin:0;padding:0;}
+body{font-family:'Verdana','Arial',sans-serif;background:#fff8f5;color:#222;-webkit-print-color-adjust:exact;print-color-adjust:exact;}
+/* BARRE PARAMS */
+.params{position:sticky;top:0;background:var(--C);color:white;padding:10px 20px;box-shadow:0 2px 8px rgba(0,0,0,.25);z-index:100;display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;}
+.params h1{margin:0;font-size:15px;flex-basis:100%;}
+.params label{font-size:12px;display:flex;flex-direction:column;gap:2px;}
+.params select,.params input[type=number]{padding:5px 7px;border-radius:4px;border:none;font-size:12px;}
+.params button{background:#f4c430;color:#222;border:none;padding:7px 13px;border-radius:4px;font-weight:bold;cursor:pointer;font-size:12px;align-self:flex-end;}
+.btn-corr{background:white!important;color:var(--C)!important;border:2px solid white!important;}
+.btn-print{background:#2e7d32!important;color:white!important;}
+/* PAGES */
+.pages-container{padding:20px;}
+.page{background:white;width:210mm;min-height:297mm;margin:0 auto 20px auto;padding:12mm 14mm;box-shadow:0 2px 12px rgba(0,0,0,.15);page-break-after:always;}
+.page:last-child{page-break-after:auto;break-after:auto;}
+body.mode-livret .page{height:297mm;overflow:hidden;display:flex;flex-direction:column;}
+/* Livret UI */
+.livret-controls{display:none;flex-wrap:wrap;gap:8px;align-items:center;flex-basis:100%;background:rgba(255,255,255,0.12);border-left:3px solid #f4c430;padding:8px 10px;border-radius:4px;margin-top:4px;}
+.livret-controls.visible{display:flex;}
+.livret-bloc{display:flex;gap:5px;align-items:center;background:rgba(255,255,255,0.15);padding:5px 8px;border-radius:5px;font-size:11px;color:white;}
+.livret-bloc select,.livret-bloc input{padding:3px 5px;border-radius:3px;border:none;font-size:11px;}
+.sep-livret{color:#f4c430;font-weight:bold;font-size:16px;padding:0 2px;}
+/* Page de garde */
+.garde-livret{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;text-align:center;height:100%;gap:14px;padding-top:10px;}
+.garde-livret h2{color:var(--C);font-size:26px;margin:0;}
+.garde-sous{font-size:14px;color:var(--gris);margin:0;}
+.nom-bloc{border:2px solid var(--C);border-radius:12px;padding:14px 40px;width:90%;display:flex;flex-direction:column;gap:12px;align-items:flex-start;}
+.nom-bloc .champ{border-bottom:2px solid #aaa;padding:4px;font-size:15px;width:100%;text-align:left;}
+.suivi-bloc{width:90%;border:2px solid var(--C);border-radius:12px;padding:12px 16px;text-align:left;flex:1;display:flex;flex-direction:column;gap:8px;}
+.suivi-titre{font-weight:bold;color:var(--C);font-size:14px;}
+.suivi-consigne{font-size:12px;color:var(--gris);}
+.grille-reussites{display:grid;gap:5px;margin:0 auto;}
+.case-reussite{border:2px solid var(--C);border-radius:4px;width:100%;aspect-ratio:1;display:flex;align-items:center;justify-content:center;font-weight:bold;color:var(--C);}
+/* EN-TÊTE */
+.mhf-header{border-bottom:3px solid var(--C);padding-bottom:8px;margin-bottom:8px;}
+.mhf-row{display:flex;align-items:center;gap:10px;}
+.mhf-title{font-size:20px;font-weight:900;color:var(--C);letter-spacing:1px;flex:1;}
+.mhf-meta{font-size:10px;color:var(--gris);text-align:right;}
+.mhf-subtitle{font-size:10px;color:var(--gris);font-style:italic;margin-top:2px;}
+.grille-cases{display:flex;flex-wrap:wrap;gap:4px;margin:6px 0 10px 0;}
+.case-num{width:22px;height:22px;border:2px solid var(--C);border-radius:4px;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:bold;color:var(--C);}
+.nom-ligne{display:flex;gap:20px;margin-bottom:10px;font-size:12px;}
+.nom-ligne span{border-bottom:1px solid #aaa;padding:2px 70px 2px 4px;}
+/* EXERCICE */
+.exo-bloc{border:2px solid var(--C);border-radius:0;margin-bottom:0;border-bottom:none;page-break-inside:avoid;}
+.exo-bloc:last-child{border-bottom:2px solid var(--C);}
+.exo-header{display:flex;align-items:stretch;}
+.exo-num-box{background:var(--C);color:white;font-size:12px;font-weight:bold;min-width:26px;display:flex;align-items:center;justify-content:center;padding:4px 6px;flex-shrink:0;}
+.exo-consigne{background:var(--CB);padding:7px 12px;font-size:12px;font-weight:bold;border-bottom:1px solid var(--CL);flex:1;}
+.exo-consigne em{font-style:normal;text-decoration:underline;}
+.exo-body{padding:10px 14px 14px 14px;}
+/* TABLE colorier */
+.chemin-table{width:100%;border-collapse:collapse;margin:4px 0;}
+.chemin-table td{border:1.5px solid var(--C);padding:9px 8px;text-align:center;font-size:14px;min-width:40px;}
+.chemin-table td.v{font-weight:bold;}
+.chemin-table tr.ph-correct td{background:#e8f5e9;}
+.chemin-table tr.ph-incorrect td{background:#ffebee;color:#999;}
+.legende-coul{display:flex;gap:12px;font-size:11px;color:var(--gris);margin-bottom:6px;}
+.leg-dot{width:14px;height:14px;border-radius:3px;display:inline-block;}
+/* TABLE tracer */
+.tracer-table{width:100%;border-collapse:collapse;margin:4px 0;}
+.tracer-table td{border:1.5px solid var(--C);padding:10px 12px;text-align:center;font-size:14px;}
+.tracer-table td.t-sujet{font-size:14px;font-weight:bold;text-align:right;background:#fff9f5;}
+.tracer-table td.t-verbe{font-weight:bold;}
+.tracer-table td.t-det{background:#fff9f5;}
+.tracer-table td.correct{background:#e8f5e9;color:var(--vert);font-weight:bold;}
+.tracer-table td.incorrect{color:#ccc;font-style:italic;}
+.phrase-corr{font-size:12px;color:var(--vert);font-weight:bold;margin-top:6px;font-style:italic;}
+/* ENTOURER */
+.entourer-phrase{font-size:15px;line-height:2.2;padding:4px 0;}
+.choix-inline{display:inline-flex;flex-direction:column;align-items:center;gap:1px;vertical-align:middle;margin:0 3px;border:1.5px solid var(--C);border-radius:4px;overflow:hidden;}
+.choix-opt{padding:2px 10px;font-size:13px;font-weight:bold;cursor:default;background:white;}
+.choix-opt+.choix-opt{border-top:1px solid var(--CL);}
+.choix-opt.correct{background:var(--C);color:white;}
+.choix-opt.incorrect{color:#bbb;}
+/* RELIER */
+.relier-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin:8px 0;}
+.relier-col{display:flex;flex-direction:column;gap:8px;}
+.relier-item{border:2px solid var(--C);border-radius:6px;padding:8px 12px;font-size:13px;font-weight:bold;text-align:center;background:var(--CB);}
+.relier-item.correct{background:var(--C);color:white;}
+.relier-label{font-size:10px;text-align:center;color:var(--gris);font-weight:bold;text-transform:uppercase;letter-spacing:1px;margin-bottom:2px;}
+/* VRAI FAUX */
+.vf-phrase{font-size:14px;padding:8px 4px;border-bottom:1px solid var(--CL);}
+.vf-phrase:last-child{border-bottom:none;}
+.vf-choices{display:inline-flex;gap:8px;margin-left:10px;}
+.vf-btn{border:2px solid var(--C);border-radius:50%;width:28px;height:28px;display:inline-flex;align-items:center;justify-content:center;font-size:13px;font-weight:bold;cursor:default;}
+.vf-btn.correct{background:var(--vert);border-color:var(--vert);color:white;}
+.vf-btn.incorrect-show{background:var(--rouge);border-color:var(--rouge);color:white;}
+@media print{
+  .params{display:none!important;}
+  .pages-container{padding:0;}
+  .page{box-shadow:none;margin:0;page-break-after:always;width:100%;}
+  .page:last-child{page-break-after:auto;break-after:auto;}
+  .exo-bloc{page-break-inside:avoid;break-inside:avoid;}
+  body{background:white;}
+  body.mode-livret .page{height:auto;overflow:visible;}
+}
+</style>
+</head>
+<body>
+<div class="params">
+  <h1>&#x1F500; LE CHEMIN DES ACCORDS — Accords sujet/verbe et groupe nominal</h1>
+  <label id="lbl-type">Type d'exercice<select id="sel-type">
+    <option value="mixte">Mélange aléatoire</option>
+    <option value="colorier">Colorier les phrases</option>
+    <option value="tracer">Tracer le bon chemin</option>
+    <option value="entourer">Entourer la bonne forme</option>
+    <option value="relier">Relier sujet / verbe / complément</option>
+    <option value="vf">Vrai ou Faux ?</option>
+  </select></label>
+  <label id="lbl-nb">Nb exercices<input type="number" id="sel-nb" value="8" min="1" max="20"></label>
+  <label>Mode<select id="sel-mode" onchange="toggleMode()"><option value="normal">Normal</option><option value="livret">Livret A4</option></select></label>
+  <div class="livret-controls" id="livret-ctrl">
+    <div class="livret-bloc"><span>Bloc 1</span>
+      <select id="lv-type1">
+        <option value="entourer">Entourer la bonne forme</option>
+        <option value="colorier">Colorier les phrases</option>
+        <option value="tracer">Tracer le bon chemin</option>
+        <option value="relier">Relier sujet/verbe/compl.</option>
+        <option value="vf">Vrai ou Faux</option>
+      </select>
+      <input type="number" id="lv-nb1" value="4" min="1" max="8" style="width:42px">
+      <span>exo</span>
+    </div>
+    <span class="sep-livret">&#x2192;</span>
+    <div class="livret-bloc"><span>Bloc 2</span>
+      <select id="lv-type2">
+        <option value="tracer">Tracer le bon chemin</option>
+        <option value="entourer">Entourer la bonne forme</option>
+        <option value="colorier">Colorier les phrases</option>
+        <option value="relier">Relier sujet/verbe/compl.</option>
+        <option value="vf">Vrai ou Faux</option>
+      </select>
+      <input type="number" id="lv-nb2" value="4" min="1" max="8" style="width:42px">
+      <span>exo</span>
+    </div>
+    <span class="sep-livret">&#x2192;</span>
+    <div class="livret-bloc"><span>Bloc 3</span>
+      <select id="lv-type3">
+        <option value="aucun">— Aucun —</option>
+        <option value="vf">Vrai ou Faux</option>
+        <option value="relier">Relier sujet/verbe/compl.</option>
+        <option value="colorier">Colorier les phrases</option>
+        <option value="tracer">Tracer le bon chemin</option>
+        <option value="entourer">Entourer la bonne forme</option>
+      </select>
+      <input type="number" id="lv-nb3" value="3" min="1" max="8" style="width:42px">
+      <span>exo</span>
+    </div>
+    <span class="sep-livret">&#x00D7;</span>
+    <div class="livret-bloc"><span>Cycles</span>
+      <input type="number" id="lv-cycles" value="3" min="1" max="10" style="width:42px">
+    </div>
+  </div>
+  <label>Police<select id="sel-police"><option value="Verdana">Verdana</option><option value="Arial">Arial</option><option value="Georgia">Georgia</option></select></label>
+  <button onclick="generer()">&#x1F504; Générer</button>
+  <button class="btn-corr" onclick="toggleCorr()">&#x2714; Correction</button>
+  <button class="btn-print" onclick="window.print()">&#x1F5A8; Imprimer</button>
+</div>
+<div class="pages-container" id="sortie"></div>
+<script>
+var EXO_COLORIER=[
+  {phrases:[["Les","musiciens","jouent","des","mélodies."],["La","musicienne","joue","une","mélodie."]],correct:0,verbeIdx:2},
+  {phrases:[["Les","enfants","cherchent","leurs","stylos."],["La","fillette","cherche","son","stylo."]],correct:0,verbeIdx:2},
+  {phrases:[["Les","dames","portent","des","bagues."],["La","dame","porte","une","bague."]],correct:0,verbeIdx:2},
+  {phrases:[["Les","ouistitis","mangent","des","cacahuètes."],["Le","singe","mange","une","banane."]],correct:0,verbeIdx:2},
+  {phrases:[["Les","fauves","pénètrent","dans","leurs","cages."],["Le","lion","pénètre","dans","sa","cage."]],correct:0,verbeIdx:2},
+  {phrases:[["Les","élèves","effacent","leurs","ardoises."],["L'","élève","efface","son","ardoise."]],correct:0,verbeIdx:2},
+  {phrases:[["Des","camions","rouges","accélèrent","dans","les","virages."],["Un","camion","rouge","accélère","dans","le","virage."]],correct:0,verbeIdx:3},
+  {phrases:[["Les","équilibristes","se","tiennent","sur","leurs","mains."],["L'","équilibriste","se","tient","sur","ses","mains."]],correct:0,verbeIdx:3},
+  {phrases:[["Des","sorcières","vivent","dans","de","belles","maisons."],["Une","sorcière","vit","dans","une","belle","maison."]],correct:0,verbeIdx:2},
+  {phrases:[["Les","chiens","noirs","courent","dans","le","parc."],["Le","chien","noir","court","dans","le","parc."]],correct:0,verbeIdx:3},
+  {phrases:[["Mes","amies","adorent","jouer","au","parc."],["Mon","ami","adore","jouer","au","parc."]],correct:0,verbeIdx:2},
+  {phrases:[["Les","oiseaux","chantent","dans","les","arbres."],["L'","oiseau","chante","dans","l'","arbre."]],correct:0,verbeIdx:2},
+  {phrases:[["Les","maçons","construisent","de","belles","maisons."],["Le","maçon","construit","une","belle","maison."]],correct:0,verbeIdx:2},
+  {phrases:[["Des","chanteuses","talentueuses","donnent","des","concerts."],["Une","chanteuse","talentueuse","donne","un","concert."]],correct:0,verbeIdx:3},
+  {phrases:[["Les","petites","fleurs","sentent","très","bon."],["La","petite","fleur","sent","très","bon."]],correct:0,verbeIdx:3}
+];
+var EXO_TRACER=[
+  {sujet_sg:"Le chat",sujet_pl:"Les chats",vs:"adore",vp:"adorent",det:"les",cs:"croquette.",cp:"croquettes.",correct:"pl"},
+  {sujet_sg:"Mon ami",sujet_pl:"Mes amis",vs:"part",vp:"partent",det:"chez leurs",cs:"cousin.",cp:"cousins.",correct:"pl"},
+  {sujet_sg:"L'étoile",sujet_pl:"Les étoiles",vs:"brille",vp:"brillent",det:"dans le",cs:"ciel.",cp:"ciels.",correct:"pl"},
+  {sujet_sg:"L'élève",sujet_pl:"Les élèves",vs:"efface",vp:"effacent",det:"son",cs:"ardoise.",cp:"ardoises.",correct:"sg"},
+  {sujet_sg:"Le pâtissier",sujet_pl:"Les pâtissiers",vs:"prépare",vp:"préparent",det:"un",cs:"éclair.",cp:"éclairs.",correct:"sg"},
+  {sujet_sg:"Le dompteur",sujet_pl:"Les dompteurs",vs:"crie",vp:"crient",det:"le nom de l'",cs:"animal.",cp:"animaux.",correct:"sg"},
+  {sujet_sg:"Le bricoleur",sujet_pl:"Les bricoleurs",vs:"tape",vp:"tapent",det:"sur des",cs:"planche.",cp:"planches.",correct:"pl"},
+  {sujet_sg:"La chanteuse",sujet_pl:"Les chanteuses",vs:"donne",vp:"donnent",det:"un",cs:"concert.",cp:"concerts.",correct:"sg"},
+  {sujet_sg:"L'équilibriste",sujet_pl:"Les équilibristes",vs:"se tient",vp:"se tiennent",det:"sur ses",cs:"mains.",cp:"mains.",correct:"sg"},
+  {sujet_sg:"Le voisin",sujet_pl:"Les voisins",vs:"possède",vp:"possèdent",det:"un",cs:"chien.",cp:"chiens.",correct:"sg"},
+  {sujet_sg:"Le maçon",sujet_pl:"Les maçons",vs:"construit",vp:"construisent",det:"une belle",cs:"maison.",cp:"maisons.",correct:"sg"},
+  {sujet_sg:"L'enfant",sujet_pl:"Les enfants",vs:"cueille",vp:"cueillent",det:"des",cs:"framboise.",cp:"framboises.",correct:"pl"},
+  {sujet_sg:"La fillette",sujet_pl:"Les fillettes",vs:"cherche",vp:"cherchent",det:"son",cs:"stylo.",cp:"stylos.",correct:"sg"},
+  {sujet_sg:"Le chat",sujet_pl:"Les chats",vs:"mange",vp:"mangent",det:"sa",cs:"pâtée.",cp:"pâtées.",correct:"sg"},
+  {sujet_sg:"L'oiseau",sujet_pl:"Les oiseaux",vs:"chante",vp:"chantent",det:"dans l'",cs:"arbre.",cp:"arbres.",correct:"pl"}
+];
+var EXO_ENTOURER=[
+  {sujet:"Les chats",vs:"adore",vp:"adorent",det:"les",cs:"croquette",cp:"croquettes",correct:"pl"},
+  {sujet:"La fillette",vs:"cherche",vp:"cherchent",det:"son",cs:"stylo",cp:"stylos",correct:"sg"},
+  {sujet:"Les maçons",vs:"construit",vp:"construisent",det:"une belle",cs:"maison",cp:"maisons",correct:"pl"},
+  {sujet:"Le pâtissier",vs:"prépare",vp:"préparent",det:"un",cs:"éclair",cp:"éclairs",correct:"sg"},
+  {sujet:"Les équilibristes",vs:"se tient",vp:"se tiennent",det:"sur leurs",cs:"main",cp:"mains",correct:"pl"},
+  {sujet:"L'oiseau",vs:"chante",vp:"chantent",det:"dans l'",cs:"arbre",cp:"arbres",correct:"sg"},
+  {sujet:"Les élèves",vs:"efface",vp:"effacent",det:"leurs",cs:"ardoise",cp:"ardoises",correct:"pl"},
+  {sujet:"La chanteuse",vs:"donne",vp:"donnent",det:"un",cs:"concert",cp:"concerts",correct:"sg"},
+  {sujet:"Les oiseaux",vs:"chante",vp:"chantent",det:"dans les",cs:"arbre",cp:"arbres",correct:"pl"},
+  {sujet:"Le dompteur",vs:"crie",vp:"crient",det:"le nom de l'",cs:"animal",cp:"animaux",correct:"sg"},
+  {sujet:"Mes amis",vs:"part",vp:"partent",det:"chez leurs",cs:"cousin",cp:"cousins",correct:"pl"},
+  {sujet:"L'étoile",vs:"brille",vp:"brillent",det:"dans le",cs:"ciel",cp:"ciels",correct:"sg"}
+];
+var EXO_RELIER=[
+  {sg:{sujet:"Le chat",verbe:"adore",compl:"la croquette."},pl:{sujet:"Les chats",verbe:"adorent",compl:"les croquettes."}},
+  {sg:{sujet:"L'élève",verbe:"efface",compl:"son ardoise."},pl:{sujet:"Les élèves",verbe:"effacent",compl:"leurs ardoises."}},
+  {sg:{sujet:"Le maçon",verbe:"construit",compl:"une belle maison."},pl:{sujet:"Les maçons",verbe:"construisent",compl:"de belles maisons."}},
+  {sg:{sujet:"La fillette",verbe:"cherche",compl:"son stylo."},pl:{sujet:"Les fillettes",verbe:"cherchent",compl:"leurs stylos."}},
+  {sg:{sujet:"L'oiseau",verbe:"chante",compl:"dans l'arbre."},pl:{sujet:"Les oiseaux",verbe:"chantent",compl:"dans les arbres."}},
+  {sg:{sujet:"Le pâtissier",verbe:"prépare",compl:"un éclair."},pl:{sujet:"Les pâtissiers",verbe:"préparent",compl:"des éclairs."}},
+  {sg:{sujet:"La chanteuse",verbe:"donne",compl:"un concert."},pl:{sujet:"Les chanteuses",verbe:"donnent",compl:"des concerts."}},
+  {sg:{sujet:"L'équilibriste",verbe:"se tient",compl:"sur ses mains."},pl:{sujet:"Les équilibristes",verbe:"se tiennent",compl:"sur leurs mains."}},
+  {sg:{sujet:"Le voisin",verbe:"possède",compl:"un chien."},pl:{sujet:"Les voisins",verbe:"possèdent",compl:"des chiens."}},
+  {sg:{sujet:"Le bricoleur",verbe:"tape",compl:"sur une planche."},pl:{sujet:"Les bricoleurs",verbe:"tapent",compl:"sur des planches."}}
+];
+var EXO_VF=[
+  {phrase:"Les chats adorent les croquettes.",correct:true},
+  {phrase:"Le chat adorent les croquettes.",correct:false},
+  {phrase:"La fillette cherche son stylo.",correct:true},
+  {phrase:"Les fillette cherchent leurs stylos.",correct:false},
+  {phrase:"Les élèves efface leurs ardoises.",correct:false},
+  {phrase:"L'élève efface son ardoise.",correct:true},
+  {phrase:"Les maçons construisent de belles maisons.",correct:true},
+  {phrase:"Le maçon construisent une belle maison.",correct:false},
+  {phrase:"Les oiseaux chantent dans les arbres.",correct:true},
+  {phrase:"L'oiseau chantent dans l'arbre.",correct:false},
+  {phrase:"Les équilibristes se tient sur leurs mains.",correct:false},
+  {phrase:"L'équilibriste se tient sur ses mains.",correct:true},
+  {phrase:"Les chanteuses donnent des concerts.",correct:true},
+  {phrase:"La chanteuse donnent un concert.",correct:false},
+  {phrase:"Les pâtissiers prépare des éclairs.",correct:false},
+  {phrase:"Le pâtissier prépare un éclair.",correct:true},
+  {phrase:"Mon ami part chez son cousin.",correct:true},
+  {phrase:"Mes amis partent chez leur cousins.",correct:false},
+  {phrase:"Les étoiles brillent dans le ciel.",correct:true},
+  {phrase:"L'étoile brillent dans les ciel.",correct:false}
+];
+
+function shuffle(arr){var a=arr.slice();for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t;}return a;}
+function pick(arr,n){return shuffle(arr).slice(0,n);}
+var modeCorr=false;var dernierParams=null;
+function toggleCorr(){modeCorr=!modeCorr;if(dernierParams)generer(true);}
+
+function renderCases(n){var h='<div class="grille-cases">';for(var i=1;i<=n;i++)h+='<div class="case-num">'+i+'</div>';return h+'</div>';}
+function renderHeader(police,corr){
+  return '<div class="mhf-header">'
+    +'<div class="mhf-row"><div class="mhf-title">LE CHEMIN DES ACCORDS</div>'
+    +'<div class="mhf-meta">CLIS Pouembout &middot; '+new Date().toLocaleDateString('fr-FR')+(corr?'<br><strong style="color:var(--vert)">CORRECTION</strong>':'')+'</div></div>'
+    +'<div class="mhf-subtitle">Accords dans le groupe nominal &middot; Accord sujet-verbe</div>'
+    +'</div>'
+    +'<div class="nom-ligne"><span>Prénom :</span><span>Date :</span></div>';
+}
+
+function renderColorier(ex,num,corr){
+  var idx=[0,1];if(Math.random()<0.5){idx=[1,0];}
+  var rows=[ex.phrases[idx[0]],ex.phrases[idx[1]]];
+  var corrIdx=idx.indexOf(ex.correct);
+  var html='<div class="exo-bloc">'
+    +'<div class="exo-header">'
+    +'<div class="exo-num-box">'+num+'</div>'
+    +'<div class="exo-consigne"><em>Colorie</em> chaque phrase d\'une couleur différente. Barre les mots en désaccord.</div>'
+    +'</div>'
+    +'<div class="exo-body">'
+    +'<div class="legende-coul"><span class="leg-dot" style="background:#1565c0"></span>couleur 1&nbsp;&nbsp;<span class="leg-dot" style="background:#c62828"></span>couleur 2</div>'
+    +'<table class="chemin-table">';
+  rows.forEach(function(r,ri){
+    var isCorrRow=(ri===corrIdx);
+    var cls=corr?(isCorrRow?'ph-correct':'ph-incorrect'):'';
+    html+='<tr class="'+cls+'">';
+    r.forEach(function(w,wi){
+      var isVerbe=(wi===ex.verbeIdx);
+      html+='<td class="'+(isVerbe?'v':'')+'">'+w+'</td>';
+    });
+    html+='</tr>';
+  });
+  html+='</table>';
+  if(corr){
+    var corrPhrase=ex.phrases[ex.correct].join(' ');
+    html+='<div class="phrase-corr">&#x2713; Phrase correcte : '+corrPhrase+'</div>';
+  }
+  html+='</div></div>';
+  return html;
+}
+
+function renderTracer(ex,num,corr){
+  var useSg=Math.random()<0.5;
+  var sujet=useSg?ex.sujet_sg:ex.sujet_pl;
+  var numShown=useSg?'sg':'pl';
+  var vOk=numShown==='sg'?ex.vs:ex.vp;
+  var vFx=numShown==='sg'?ex.vp:ex.vs;
+  var cOk=numShown==='sg'?ex.cs:ex.cp;
+  var cFx=numShown==='sg'?ex.cp:ex.cs;
+  var vFlip=Math.random()<0.5;var cFlip=Math.random()<0.5;
+  var vTop=vFlip?vOk:vFx;var vBot=vFlip?vFx:vOk;
+  var cTop=cFlip?cOk:cFx;var cBot=cFlip?cFx:cOk;
+  var vTopCl=corr?(vFlip?'correct':'incorrect'):'';
+  var vBotCl=corr?(vFlip?'incorrect':'correct'):'';
+  var cTopCl=corr?(cFlip?'correct':'incorrect'):'';
+  var cBotCl=corr?(cFlip?'incorrect':'correct'):'';
+
+  return '<div class="exo-bloc">'
+    +'<div class="exo-header">'
+    +'<div class="exo-num-box">'+num+'</div>'
+    +'<div class="exo-consigne"><em>Trace</em> le bon chemin avec un crayon.</div>'
+    +'</div>'
+    +'<div class="exo-body">'
+    +'<table class="tracer-table">'
+    +'<tr>'
+    +'<td rowspan="2" class="t-sujet">'+sujet+'</td>'
+    +'<td class="t-verbe '+vTopCl+'">'+vTop+'</td>'
+    +'<td rowspan="2" class="t-det">'+ex.det+'</td>'
+    +'<td class="t-compl '+cTopCl+'">'+cTop+'</td>'
+    +'</tr>'
+    +'<tr>'
+    +'<td class="t-verbe '+vBotCl+'">'+vBot+'</td>'
+    +'<td class="t-compl '+cBotCl+'">'+cBot+'</td>'
+    +'</tr>'
+    +'</table>'
+    +(corr?'<div class="phrase-corr">&#x2713; '+sujet+' '+vOk+' '+ex.det+' '+cOk+'</div>':'')
+    +'</div></div>';
+}
+
+function renderEntourer(ex,num,corr){
+  var vFlip=Math.random()<0.5;
+  var cFlip=Math.random()<0.5;
+  var v1=vFlip?ex.vp:ex.vs;var v2=vFlip?ex.vs:ex.vp;
+  var c1=cFlip?ex.cp:ex.cs;var c2=cFlip?ex.cs:ex.cp;
+  var vCorr=ex.correct==='pl'?ex.vp:ex.vs;
+  var cCorr=ex.correct==='pl'?ex.cp:ex.cs;
+  function optClass(val,ref){if(!corr)return'choix-opt';return val===ref?'choix-opt correct':'choix-opt incorrect';}
+  return '<div class="exo-bloc">'
+    +'<div class="exo-header">'
+    +'<div class="exo-num-box">'+num+'</div>'
+    +'<div class="exo-consigne"><em>Entoure</em> la bonne forme pour chaque case.</div>'
+    +'</div>'
+    +'<div class="exo-body">'
+    +'<div class="entourer-phrase">'+ex.sujet
+    +' <span class="choix-inline">'
+    +'<span class="'+optClass(v1,vCorr)+'">'+v1+'</span>'
+    +'<span class="'+optClass(v2,vCorr)+'">'+v2+'</span>'
+    +'</span> '+ex.det
+    +' <span class="choix-inline">'
+    +'<span class="'+optClass(c1,cCorr)+'">'+c1+'</span>'
+    +'<span class="'+optClass(c2,cCorr)+'">'+c2+'</span>'
+    +'</span>.'
+    +'</div>'
+    +(corr?'<div class="phrase-corr">&#x2713; '+ex.sujet+' '+vCorr+' '+ex.det+' '+cCorr+'.</div>':'')
+    +'</div></div>';
+}
+
+function renderRelier(ex,num,corr){
+  var vShuffle=Math.random()<0.5;
+  var cShuffle=Math.random()<0.5;
+  var v1=vShuffle?ex.sg.verbe:ex.pl.verbe;var v2=vShuffle?ex.pl.verbe:ex.sg.verbe;
+  var c1=cShuffle?ex.sg.compl:ex.pl.compl;var c2=cShuffle?ex.pl.compl:ex.sg.compl;
+  function rClass(val,ref){if(!corr)return'relier-item';return val===ref?'relier-item correct':'relier-item';}
+  var v1c=corr?(v1===ex.sg.verbe||v1===ex.pl.verbe?'relier-item correct':'relier-item'):'relier-item';
+  var v2c=corr?(v2===ex.sg.verbe||v2===ex.pl.verbe?'relier-item correct':'relier-item'):'relier-item';
+  var c1c=corr?(c1===ex.sg.compl||c1===ex.pl.compl?'relier-item correct':'relier-item'):'relier-item';
+  var c2c=corr?(c2===ex.sg.compl||c2===ex.pl.compl?'relier-item correct':'relier-item'):'relier-item';
+  return '<div class="exo-bloc">'
+    +'<div class="exo-header">'
+    +'<div class="exo-num-box">'+num+'</div>'
+    +'<div class="exo-consigne"><em>Relie</em> chaque sujet au verbe et au complément qui correspondent.</div>'
+    +'</div>'
+    +'<div class="exo-body">'
+    +'<div class="relier-grid">'
+    +'<div class="relier-col"><div class="relier-label">Sujet</div><div class="relier-item">'+ex.sg.sujet+'</div><div class="relier-item">'+ex.pl.sujet+'</div></div>'
+    +'<div class="relier-col"><div class="relier-label">Verbe</div><div class="'+v1c+'">'+v1+'</div><div class="'+v2c+'">'+v2+'</div></div>'
+    +'<div class="relier-col"><div class="relier-label">Complément</div><div class="'+c1c+'">'+c1+'</div><div class="'+c2c+'">'+c2+'</div></div>'
+    +'</div>'
+    +(corr?'<div class="phrase-corr">&#x2713; '+ex.sg.sujet+' &#x2192; '+ex.sg.verbe+' &#x2192; '+ex.sg.compl+'<br>&#x2713; '+ex.pl.sujet+' &#x2192; '+ex.pl.verbe+' &#x2192; '+ex.pl.compl+'</div>':'')
+    +'</div></div>';
+}
+
+function renderVF(phrases,num,corr){
+  var inner='';
+  phrases.forEach(function(p){
+    var vCl=corr&&p.correct?'vf-btn correct':'vf-btn';
+    var xCl=corr&&!p.correct?'vf-btn incorrect-show':'vf-btn';
+    inner+='<div class="vf-phrase">'+p.phrase+' <span class="vf-choices"><span class="'+vCl+'">&#x2713;</span><span class="'+xCl+'">&#x2717;</span></span></div>';
+  });
+  return '<div class="exo-bloc">'
+    +'<div class="exo-header">'
+    +'<div class="exo-num-box">'+num+'</div>'
+    +'<div class="exo-consigne"><em>Vrai ou Faux ?</em> Entoure &#x2713; si la phrase est correcte, &#x2717; si elle a une erreur d\'accord.</div>'
+    +'</div>'
+    +'<div class="exo-body">'+inner+'</div></div>';
+}
+
+var TYPES_LIST=['colorier','tracer','entourer','relier','vf'];
+
+function genExosAccords(type,nb,corr){
+  var pools={
+    colorier:shuffle(EXO_COLORIER),tracer:shuffle(EXO_TRACER),
+    entourer:shuffle(EXO_ENTOURER),relier:shuffle(EXO_RELIER),vf:shuffle(EXO_VF)
+  };
+  var ptrs={colorier:0,tracer:0,entourer:0,relier:0,vf:0};
+  var types=[];
+  if(type==='mixte'){for(var i=0;i<nb;i++) types.push(TYPES_LIST[i%TYPES_LIST.length]);types=shuffle(types);}
+  else for(var i=0;i<nb;i++) types.push(type);
+  var html='';var n=0;
+  types.forEach(function(t){
+    if(t==='vf'){
+      var sel=pools.vf.slice(ptrs.vf,ptrs.vf+3);ptrs.vf+=3;
+      if(sel.length<1) return;html+=renderVF(sel,++n,corr);
+    } else if(t==='colorier'){var ex=pools.colorier[ptrs.colorier%pools.colorier.length];ptrs.colorier++;html+=renderColorier(ex,++n,corr);}
+    else if(t==='tracer'){var ex=pools.tracer[ptrs.tracer%pools.tracer.length];ptrs.tracer++;html+=renderTracer(ex,++n,corr);}
+    else if(t==='entourer'){var ex=pools.entourer[ptrs.entourer%pools.entourer.length];ptrs.entourer++;html+=renderEntourer(ex,++n,corr);}
+    else if(t==='relier'){var ex=pools.relier[ptrs.relier%pools.relier.length];ptrs.relier++;html+=renderRelier(ex,++n,corr);}
+  });
+  return{html:html,n:n};
+}
+
+function calcGrille(n){
+  var cols;
+  if(n<=6)cols=3;else if(n<=12)cols=4;else if(n<=20)cols=5;else if(n<=30)cols=6;else cols=8;
+  var tailleCase=Math.min(130/cols,100/Math.ceil(n/cols))-1.5;
+  return{cols:cols,tailleCase:tailleCase,fontSize:Math.max(9,Math.round(tailleCase*1.4))};
+}
+
+function toggleMode(){
+  var m=document.getElementById('sel-mode').value;
+  document.getElementById('livret-ctrl').classList.toggle('visible',m==='livret');
+  document.getElementById('lbl-type').style.display=m==='livret'?'none':'';
+  document.getElementById('lbl-nb').style.display=m==='livret'?'none':'';
+  document.body.classList.toggle('mode-livret',m==='livret');
+}
+
+function genererLivret(police){
+  var cycles=parseInt(document.getElementById('lv-cycles').value)||3;
+  var b1t=document.getElementById('lv-type1').value,b1n=parseInt(document.getElementById('lv-nb1').value)||4;
+  var b2t=document.getElementById('lv-type2').value,b2n=parseInt(document.getElementById('lv-nb2').value)||4;
+  var b3t=document.getElementById('lv-type3').value,b3n=parseInt(document.getElementById('lv-nb3').value)||3;
+  var blocs=[{type:b1t,nb:b1n},{type:b2t,nb:b2n}];
+  if(b3t!=='aucun') blocs.push({type:b3t,nb:b3n});
+
+  var total=0;var pages=[];
+  for(var c=0;c<cycles;c++){
+    for(var bi=0;bi<blocs.length;bi++){var bl=blocs[bi];total+=bl.nb;pages.push({type:bl.type,nb:bl.nb,start:total-bl.nb+1});}
+  }
+
+  var g=calcGrille(total);
+  var cases='';
+  for(var i=1;i<=total;i++) cases+='<div class="case-reussite" style="font-size:'+g.fontSize+'pt;">'+i+'</div>';
+  var stG='grid-template-columns:repeat('+g.cols+','+g.tailleCase+'mm);';
+
+  var html='<div class="pages-container"><div class="page" style="font-family:'+police+'">'
+    +'<div class="garde-livret">'
+    +'<h2>&#x1F500; LE CHEMIN DES ACCORDS</h2>'
+    +'<div class="garde-sous">Livret &middot; Accord sujet-verbe et groupe nominal</div>'
+    +'<div class="garde-sous">CLIS Pouembout &middot; '+new Date().toLocaleDateString('fr-FR')+'</div>'
+    +'<div class="nom-bloc">'
+    +'<div class="champ">Prénom :&nbsp;</div>'
+    +'<div class="champ">Date :&nbsp;</div>'
+    +'</div>'
+    +'<div class="suivi-bloc">'
+    +'<div class="suivi-titre">&#x2B50; Mes réussites</div>'
+    +'<div class="suivi-consigne">Je colorie la case quand j\'ai réussi l\'exercice.</div>'
+    +'<div class="grille-reussites" style="'+stG+'">'+cases+'</div>'
+    +'</div>'
+    +'</div>'
+    +'</div>';
+
+  for(var pi=0;pi<pages.length;pi++){
+    var p=pages[pi];
+    var res=genExosAccords(p.type,p.nb,modeCorr);
+    var offset=p.start-1;
+    var exoHtml=res.html.replace(/(<div class="exo-num-box">)(\d+)(<\/div>)/g,function(m,a,x,b){return a+(parseInt(x)+offset)+b;});
+    html+='<div class="page" style="font-family:'+police+'">'
+      +renderHeader(police,modeCorr)
+      +exoHtml
+      +'</div>';
+  }
+  return html+'</div>';
+}
+
+function generer(fromCorr){
+  if(!fromCorr) modeCorr=false;
+  var mode=document.getElementById('sel-mode').value;
+  var police=document.getElementById('sel-police').value;
+  dernierParams={mode:mode,police:police};
+  document.body.classList.toggle('mode-livret',mode==='livret');
+
+  if(mode==='livret'){
+    document.getElementById('sortie').innerHTML=genererLivret(police);
+    return;
+  }
+
+  var type=document.getElementById('sel-type').value;
+  var nb=Math.max(1,parseInt(document.getElementById('sel-nb').value)||8);
+  dernierParams={type:type,nb:nb,mode:mode,police:police};
+  var res=genExosAccords(type,nb,modeCorr);
+
+  document.getElementById('sortie').innerHTML='<div class="pages-container"><div class="page" style="font-family:'+police+'">'
+    +renderHeader(police,modeCorr)
+    +renderCases(res.n)
+    +res.html
+    +'</div></div>';
+}
+generer();
+</script>
+<script src="libs/clis-arcade.js"></script>
+</body>
+</html>

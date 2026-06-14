@@ -1,0 +1,1002 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Guide — Comment utiliser le Second Cerveau</title>
+<style>
+  :root {
+    --bg: #0f1117;
+    --bg2: #1a1d27;
+    --bg3: #242736;
+    --border: #2e3247;
+    --text: #e8eaf0;
+    --text2: #8b90a8;
+    --text3: #5a5f78;
+    --accent: #6c63ff;
+    --accent2: #a29bfe;
+    --green: #5cb85c;
+    --orange: #fd9644;
+    --blue: #4a90d9;
+    --pink: #e57eb3;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Segoe UI', system-ui, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.6;
+  }
+
+  /* HEADER */
+  .header {
+    background: var(--bg2);
+    border-bottom: 1px solid var(--border);
+    padding: 20px 32px;
+    display: flex; align-items: center; gap: 16px;
+  }
+  .header-icon { font-size: 28px; }
+  .header-title { font-size: 22px; font-weight: 700; }
+  .header-sub { font-size: 13px; color: var(--text2); margin-top: 3px; }
+  .back-btn {
+    margin-left: auto;
+    padding: 8px 16px;
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--text2);
+    text-decoration: none;
+    font-size: 13px;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .back-btn:hover { border-color: var(--accent); color: var(--accent2); }
+
+  /* NAV */
+  .nav {
+    background: var(--bg2);
+    border-bottom: 1px solid var(--border);
+    padding: 0 32px;
+    display: flex; gap: 0;
+    overflow-x: auto;
+  }
+  .nav-tab {
+    padding: 14px 20px;
+    cursor: pointer;
+    font-size: 13px; font-weight: 500;
+    color: var(--text2);
+    border-bottom: 2px solid transparent;
+    transition: all 0.15s;
+    white-space: nowrap;
+    display: flex; align-items: center; gap: 7px;
+  }
+  .nav-tab:hover { color: var(--text); }
+  .nav-tab.active { color: var(--accent2); border-bottom-color: var(--accent); }
+
+  /* CONTENT */
+  .content {
+    max-width: 860px;
+    margin: 0 auto;
+    padding: 32px 24px;
+  }
+  .panel { display: none; }
+  .panel.active { display: block; }
+
+  /* SECTION TITLE */
+  .section-header {
+    margin-bottom: 28px;
+  }
+  .section-title {
+    font-size: 22px; font-weight: 700;
+    display: flex; align-items: center; gap: 10px;
+  }
+  .section-desc {
+    font-size: 14px; color: var(--text2);
+    margin-top: 6px; line-height: 1.6;
+  }
+
+  /* COUCHES */
+  .layers { display: flex; flex-direction: column; gap: 0; }
+  .layer {
+    display: grid;
+    grid-template-columns: 200px 1fr;
+    gap: 0;
+    position: relative;
+  }
+  .layer-connector {
+    display: flex; flex-direction: column; align-items: center;
+    padding: 0 0 0 100px;
+    height: 32px;
+    justify-content: center;
+  }
+  .layer-connector::before {
+    content: '';
+    width: 2px; height: 100%;
+    background: var(--border);
+    display: block;
+  }
+  .layer-arrow {
+    color: var(--text3); font-size: 16px;
+    position: absolute; left: 91px; top: -4px;
+  }
+  .layer-card {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 18px 20px;
+    margin-bottom: 4px;
+    display: grid;
+    grid-template-columns: 200px 1fr;
+    gap: 20px;
+    align-items: start;
+    transition: border-color 0.2s;
+    cursor: pointer;
+  }
+  .layer-card:hover { border-color: var(--accent); }
+  .layer-card.active-card { border-color: var(--accent); background: #1e2040; }
+  .layer-left { }
+  .layer-name {
+    font-size: 15px; font-weight: 700;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .layer-icon { font-size: 22px; }
+  .layer-role { font-size: 12px; color: var(--text2); margin-top: 4px; }
+  .layer-right { }
+  .layer-desc { font-size: 13px; color: var(--text2); line-height: 1.6; }
+  .layer-tools {
+    display: flex; flex-wrap: wrap; gap: 6px;
+    margin-top: 10px;
+  }
+  .tool-badge {
+    padding: 3px 10px;
+    border-radius: 12px;
+    font-size: 11px; font-weight: 600;
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    color: var(--text2);
+  }
+  .connector-row {
+    display: flex; align-items: center;
+    padding: 6px 0 6px 28px;
+    gap: 8px;
+  }
+  .connector-line {
+    width: 2px; height: 40px;
+    background: linear-gradient(var(--border), var(--border));
+    margin-left: 18px;
+    position: relative;
+  }
+  .connector-line::after {
+    content: '↓';
+    position: absolute; bottom: -12px; left: -6px;
+    color: var(--text3); font-size: 14px;
+  }
+  .connector-label {
+    font-size: 11px; color: var(--text3);
+    font-style: italic;
+    margin-left: 40px;
+  }
+
+  /* WORKFLOWS */
+  .workflow { margin-bottom: 36px; }
+  .workflow-title {
+    font-size: 16px; font-weight: 700;
+    display: flex; align-items: center; gap: 10px;
+    margin-bottom: 16px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--border);
+  }
+  .workflow-badge {
+    padding: 3px 10px; border-radius: 20px;
+    font-size: 11px; font-weight: 700;
+  }
+  .badge-matin { background: rgba(253,150,68,0.15); color: var(--orange); }
+  .badge-classe { background: rgba(74,144,217,0.15); color: var(--blue); }
+  .badge-claude { background: rgba(108,99,255,0.15); color: var(--accent2); }
+  .badge-soir { background: rgba(92,184,92,0.15); color: var(--green); }
+
+  .steps { display: flex; flex-direction: column; gap: 10px; }
+  .step {
+    display: flex; gap: 16px;
+    align-items: flex-start;
+  }
+  .step-num {
+    width: 28px; height: 28px;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 12px; font-weight: 700;
+    flex-shrink: 0;
+    margin-top: 2px;
+  }
+  .badge-matin ~ .steps .step-num,
+  .workflow.matin .step-num { background: rgba(253,150,68,0.2); color: var(--orange); }
+  .workflow.classe .step-num { background: rgba(74,144,217,0.2); color: var(--blue); }
+  .workflow.claude .step-num { background: rgba(108,99,255,0.2); color: var(--accent2); }
+  .workflow.soir .step-num { background: rgba(92,184,92,0.2); color: var(--green); }
+
+  .step-body { flex: 1; }
+  .step-action { font-size: 14px; font-weight: 600; color: var(--text); }
+  .step-detail { font-size: 12px; color: var(--text2); margin-top: 3px; line-height: 1.5; }
+  .step-tool {
+    display: inline-block;
+    padding: 2px 8px; border-radius: 8px;
+    font-size: 10px; font-weight: 700;
+    background: var(--bg3); border: 1px solid var(--border);
+    color: var(--text3); margin-top: 5px;
+  }
+  .step-connector {
+    width: 2px; height: 12px;
+    background: var(--border);
+    margin-left: 14px;
+  }
+
+  /* CHEATSHEET */
+  .cheat-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+  }
+  .cheat-card {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 16px;
+  }
+  .cheat-title {
+    font-size: 13px; font-weight: 700;
+    color: var(--accent2);
+    margin-bottom: 10px;
+    display: flex; align-items: center; gap: 7px;
+  }
+  .cheat-item {
+    display: flex; align-items: flex-start; gap: 8px;
+    margin-bottom: 8px; font-size: 12px;
+  }
+  .cheat-item:last-child { margin-bottom: 0; }
+  .cheat-q { color: var(--text2); font-style: italic; flex: 1; }
+  .cheat-arrow { color: var(--text3); flex-shrink: 0; }
+  .cheat-a { color: var(--text); font-weight: 600; }
+
+  /* STATUS */
+  .status-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+  .status-card {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 16px;
+  }
+  .status-header {
+    display: flex; align-items: center; gap: 10px;
+    margin-bottom: 12px;
+  }
+  .status-icon { font-size: 20px; }
+  .status-name { font-size: 14px; font-weight: 700; }
+  .status-badge {
+    margin-left: auto; padding: 3px 10px;
+    border-radius: 12px; font-size: 11px; font-weight: 700;
+  }
+  .ok { background: rgba(92,184,92,0.2); color: var(--green); }
+  .partial { background: rgba(253,150,68,0.2); color: var(--orange); }
+  .blocked { background: rgba(255,107,107,0.2); color: #ff6b6b; }
+  .status-items { display: flex; flex-direction: column; gap: 7px; }
+  .status-item {
+    display: flex; align-items: flex-start; gap: 8px;
+    font-size: 12px; color: var(--text2);
+  }
+  .status-dot { font-size: 10px; flex-shrink: 0; margin-top: 2px; }
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<div class="header">
+  <div class="header-icon">📖</div>
+  <div>
+    <div class="header-title">Comment utiliser le Second Cerveau</div>
+    <div class="header-sub">Guide des interactions quotidiennes — CLIS Pouembout</div>
+  </div>
+  <a class="back-btn" href="dashboard.html">← Dashboard</a>
+</div>
+
+<!-- NAV -->
+<div class="nav">
+  <div class="nav-tab active" onclick="showPanel('architecture')">🏗️ Architecture</div>
+  <div class="nav-tab" onclick="showPanel('workflows')">📅 Workflows quotidiens</div>
+  <div class="nav-tab" onclick="showPanel('cheatsheet')">⚡ Aide-mémoire</div>
+  <div class="nav-tab" onclick="showPanel('etat')">🔧 État du système</div>
+</div>
+
+<!-- PANELS -->
+<div class="content">
+
+  <!-- ARCHITECTURE -->
+  <div class="panel active" id="panel-architecture">
+    <div class="section-header">
+      <div class="section-title">🏗️ Comment les 4 couches s'articulent</div>
+      <div class="section-desc">
+        Le second cerveau, c'est 4 couches qui se parlent. Obsidian stocke, Claude agit, les générateurs impriment, la console suit.
+        Clique sur une couche pour comprendre son rôle.
+      </div>
+    </div>
+
+    <div class="layers">
+
+      <!-- Obsidian -->
+      <div class="layer-card" onclick="toggleLayer(this, 'l1')">
+        <div class="layer-left">
+          <div class="layer-name"><span class="layer-icon">📓</span> Obsidian</div>
+          <div class="layer-role">Le stockage principal</div>
+        </div>
+        <div class="layer-right">
+          <div class="layer-desc">
+            Ton vault = ta base de données personnelle. Toutes tes notes, fiches élèves, programmations, contacts, projets vivent ici.
+            Le Dashboard s'ouvre au démarrage et agrège tout via des requêtes automatiques (dataview/tasks).
+          </div>
+          <div class="layer-tools">
+            <span class="tool-badge">📊 Dashboard.md</span>
+            <span class="tool-badge">✅ Todo.md</span>
+            <span class="tool-badge">👥 Fiches élèves</span>
+            <span class="tool-badge">📁 Templates</span>
+            <span class="tool-badge">📥 Inbox</span>
+            <span class="tool-badge">📅 Dates importantes</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="connector-line" style="height:32px; margin-left: 18px;">
+        <div style="position:absolute; bottom:-14px; left:-6px; color: var(--text3);">↓ lit et modifie</div>
+      </div>
+      <div style="height: 28px;"></div>
+
+      <!-- Claude Cowork -->
+      <div class="layer-card" onclick="toggleLayer(this, 'l2')">
+        <div class="layer-left">
+          <div class="layer-name"><span class="layer-icon">🤖</span> Claude Cowork</div>
+          <div class="layer-role">Le bras armé</div>
+        </div>
+        <div class="layer-right">
+          <div class="layer-desc">
+            Claude lit le vault au démarrage (CLAUDE.md), crée et modifie les fichiers directement.
+            Il met à jour Todo.md et CLAUDE.md automatiquement en fin de session.
+            C'est lui qui génère les fiches pédagogiques, séquences, progressions, etc.
+          </div>
+          <div class="layer-tools">
+            <span class="tool-badge">✍️ Crée fiches + séquences</span>
+            <span class="tool-badge">📋 Met à jour projets</span>
+            <span class="tool-badge">🔧 Édite Todo.md</span>
+            <span class="tool-badge">🧠 Lit le contexte</span>
+            <span class="tool-badge">📄 Génère DOCX/PDF</span>
+          </div>
+        </div>
+      </div>
+
+      <div style="height: 28px; display:flex; align-items:center;">
+        <div style="width:2px; height:100%; background:var(--border); margin-left:18px; position:relative;">
+          <div style="position:absolute; bottom:-14px; left:-6px; color: var(--text3); font-size:11px;">↓ ouvre dans le navigateur</div>
+        </div>
+      </div>
+      <div style="height: 28px;"></div>
+
+      <!-- Générateurs HTML -->
+      <div class="layer-card" onclick="toggleLayer(this, 'l3')">
+        <div class="layer-left">
+          <div class="layer-name"><span class="layer-icon">🛠️</span> Générateurs HTML</div>
+          <div class="layer-role">Les outils d'impression</div>
+        </div>
+        <div class="layer-right">
+          <div class="layer-desc">
+            14 outils HTML à ouvrir dans ton navigateur. Ils génèrent des fiches imprimables adaptées aux élèves.
+            Aucune connexion internet nécessaire — tout tourne en local.
+            Accès via le portail <strong>index.html</strong>.
+          </div>
+          <div class="layer-tools">
+            <span class="tool-badge">🔢 Calcul mental ×2</span>
+            <span class="tool-badge">➕ Opérations</span>
+            <span class="tool-badge">📖 Fluence NC</span>
+            <span class="tool-badge">🔤 Ordre alpha</span>
+            <span class="tool-badge">📐 Mesures</span>
+            <span class="tool-badge">🃏 J'ai/Qui a</span>
+            <span class="tool-badge">📅 EDT CLIS</span>
+          </div>
+        </div>
+      </div>
+
+      <div style="height: 28px; display:flex; align-items:center;">
+        <div style="width:2px; height:100%; background:var(--border); margin-left:18px; position:relative;">
+          <div style="position:absolute; bottom:-14px; left:-6px; color: var(--text3); font-size:11px;">↓ requiert local-rest-api activé</div>
+        </div>
+      </div>
+      <div style="height: 28px;"></div>
+
+      <!-- Console CLIS -->
+      <div class="layer-card" onclick="toggleLayer(this, 'l4')">
+        <div class="layer-left">
+          <div class="layer-name"><span class="layer-icon">📊</span> Console CLIS</div>
+          <div class="layer-role">Le suivi en classe</div>
+        </div>
+        <div class="layer-right">
+          <div class="layer-desc">
+            Outil de suivi en temps réel pendant les cours. Observations par élève, timer de classe, capture rapide vers l'Inbox.
+            <strong>Nécessite Obsidian ouvert + plugin local-rest-api activé</strong> — sinon elle tourne en mode dégradé.
+            À ouvrir sur une tablette ou 2e écran pendant les cours.
+          </div>
+          <div class="layer-tools">
+            <span class="tool-badge">👁️ Observations par élève</span>
+            <span class="tool-badge">⏱️ Timer de classe</span>
+            <span class="tool-badge">📥 Capture → Inbox</span>
+            <span class="tool-badge">🔗 Lien avec Obsidian</span>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- WORKFLOWS -->
+  <div class="panel" id="panel-workflows">
+    <div class="section-header">
+      <div class="section-title">📅 Les 4 workflows quotidiens</div>
+      <div class="section-desc">Ce que tu fais concrètement, selon le moment de la journée.</div>
+    </div>
+
+    <!-- MATIN -->
+    <div class="workflow matin" style="margin-bottom: 32px;">
+      <div class="workflow-title">
+        <span>☀️ Le matin — Préparer la journée</span>
+        <span class="workflow-badge badge-matin">~5 min</span>
+      </div>
+      <div class="steps">
+        <div class="step">
+          <div class="step-num">1</div>
+          <div class="step-body">
+            <div class="step-action">Ouvrir Obsidian</div>
+            <div class="step-detail">Le Dashboard s'ouvre automatiquement (si Homepage configuré). Tu vois tes tâches, les deadlines, les sessions Claude récentes.</div>
+            <div class="step-tool">📓 Obsidian → Dashboard.md</div>
+          </div>
+        </div>
+        <div class="step-connector"></div>
+        <div class="step">
+          <div class="step-num">2</div>
+          <div class="step-body">
+            <div class="step-action">Vérifier le Dashboard HTML</div>
+            <div class="step-detail">Ouvrir <strong>dashboard.html</strong> dans le navigateur pour voir deadlines + projets + todos en un coup d'œil, même sans Obsidian configuré.</div>
+            <div class="step-tool">🛠️ Navigateur → dashboard.html</div>
+          </div>
+        </div>
+        <div class="step-connector"></div>
+        <div class="step">
+          <div class="step-num">3</div>
+          <div class="step-body">
+            <div class="step-action">Ouvrir l'emploi du temps</div>
+            <div class="step-detail">Voir l'EDT du jour dans EDT_CLIS_v3 pour savoir qui est là, quels créneaux, quelles activités prévues.</div>
+            <div class="step-tool">📅 EDT_CLIS_v3.html</div>
+          </div>
+        </div>
+        <div class="step-connector"></div>
+        <div class="step">
+          <div class="step-num">4</div>
+          <div class="step-body">
+            <div class="step-action">Imprimer si besoin</div>
+            <div class="step-detail">Si une fiche est nécessaire pour la journée, ouvrir l'outil générateur adapté depuis index.html, générer et imprimer.</div>
+            <div class="step-tool">🖨️ index.html → générateur</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- PENDANT LES COURS -->
+    <div class="workflow classe" style="margin-bottom: 32px;">
+      <div class="workflow-title">
+        <span>🏫 Pendant les cours — Observer et noter</span>
+        <span class="workflow-badge badge-classe">en continu</span>
+      </div>
+      <div class="steps">
+        <div class="step">
+          <div class="step-num">1</div>
+          <div class="step-body">
+            <div class="step-action">Ouvrir la console-clis</div>
+            <div class="step-detail">Si Obsidian est ouvert et local-rest-api activé : les observations s'enregistrent dans le vault en temps réel. Sinon : mode "mémo" — tu récupères le contenu manuellement.</div>
+            <div class="step-tool">📊 console-clis.html</div>
+          </div>
+        </div>
+        <div class="step-connector"></div>
+        <div class="step">
+          <div class="step-num">2</div>
+          <div class="step-body">
+            <div class="step-action">Cliquer sur un élève → écrire une observation</div>
+            <div class="step-detail">Chaque obs est horodatée et liée à l'élève. Tu peux aussi utiliser la "Capture rapide" pour noter quelque chose sur toute la classe ou un événement général.</div>
+            <div class="step-tool">📝 Console → panneau observations</div>
+          </div>
+        </div>
+        <div class="step-connector"></div>
+        <div class="step">
+          <div class="step-num">3</div>
+          <div class="step-body">
+            <div class="step-action">Timer si activité chronométrée</div>
+            <div class="step-detail">Le timer intégré permet de gérer les temps d'activité directement depuis la console, visible sur l'écran.</div>
+            <div class="step-tool">⏱️ Console → onglet Timer</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- AVEC CLAUDE -->
+    <div class="workflow claude" style="margin-bottom: 32px;">
+      <div class="workflow-title">
+        <span>🤖 Avec Claude — Créer du matériel</span>
+        <span class="workflow-badge badge-claude">quand besoin</span>
+      </div>
+      <div class="steps">
+        <div class="step">
+          <div class="step-num">1</div>
+          <div class="step-body">
+            <div class="step-action">Ouvrir Claude Cowork avec le vault sélectionné</div>
+            <div class="step-detail">Claude lit automatiquement CLAUDE.md et connaît tes élèves, tes manuels, tes projets actifs. Pas besoin de tout ré-expliquer à chaque session.</div>
+            <div class="step-tool">🤖 Claude Cowork → dossier vault sélectionné</div>
+          </div>
+        </div>
+        <div class="step-connector"></div>
+        <div class="step">
+          <div class="step-num">2</div>
+          <div class="step-body">
+            <div class="step-action">Demander ce dont tu as besoin</div>
+            <div class="step-detail">Fiche de séquence, exercice différencié, progression, correction d'un générateur, mise à jour du LSU... Claude crée les fichiers directement dans le vault.</div>
+            <div class="step-tool">💬 "Crée-moi une fiche sur les syllabes pour Aylan (CP, TSA)"</div>
+          </div>
+        </div>
+        <div class="step-connector"></div>
+        <div class="step">
+          <div class="step-num">3</div>
+          <div class="step-body">
+            <div class="step-action">Claude met à jour le vault automatiquement</div>
+            <div class="step-detail">En fin de session productive : CLAUDE.md mis à jour, Todo.md édité, note de session créée dans Notes/. Tu n'as rien à faire.</div>
+            <div class="step-tool">✅ Auto : CLAUDE.md + Todo.md + Notes/YYYY-MM-DD Session</div>
+          </div>
+        </div>
+        <div class="step-connector"></div>
+        <div class="step">
+          <div class="step-num">4</div>
+          <div class="step-body">
+            <div class="step-action">Nouvelle conversation après 4-5 échanges sur un même sujet</div>
+            <div class="step-detail">Pour économiser les tokens et garder Claude efficace. Claude te le signale. Le contexte est sauvegardé dans CLAUDE.md donc rien n'est perdu.</div>
+            <div class="step-tool">♻️ Nouvelle session → Claude relit CLAUDE.md</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- LE SOIR -->
+    <div class="workflow soir" style="margin-bottom: 0;">
+      <div class="workflow-title">
+        <span>🌙 Le soir — Capturer et trier</span>
+        <span class="workflow-badge badge-soir">~5 min</span>
+      </div>
+      <div class="steps">
+        <div class="step">
+          <div class="step-num">1</div>
+          <div class="step-body">
+            <div class="step-action">Vider l'Inbox/ dans Obsidian</div>
+            <div class="step-detail">Tout ce qui a été capturé (console-clis, notes rapides, idées) se retrouve dans Inbox/. Le trier prend 2 min : supprimer, déplacer dans Areas/, ou laisser pour Claude.</div>
+            <div class="step-tool">📥 Obsidian → Inbox/</div>
+          </div>
+        </div>
+        <div class="step-connector"></div>
+        <div class="step">
+          <div class="step-num">2</div>
+          <div class="step-body">
+            <div class="step-action">Cocher les tâches faites dans Todo.md</div>
+            <div class="step-detail">Ouvrir Todo.md et cocher les cases [ ] → [x]. Obsidian Tasks Plugin calcule automatiquement la date de complétion si configuré.</div>
+            <div class="step-tool">✅ Obsidian → Resources/Todo.md</div>
+          </div>
+        </div>
+        <div class="step-connector"></div>
+        <div class="step">
+          <div class="step-num">3</div>
+          <div class="step-body">
+            <div class="step-action">Demander à Claude de traiter le reste si trop lourd</div>
+            <div class="step-detail">Si tu as des observations à transcrire, des mails à rédiger, des fiches à préparer pour demain — Claude peut le faire en 2 min le soir pour que ce soit prêt le matin.</div>
+            <div class="step-tool">🤖 Claude Cowork → session courte</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- CHEATSHEET -->
+  <div class="panel" id="panel-cheatsheet">
+    <div class="section-header">
+      <div class="section-title">⚡ Aide-mémoire rapide</div>
+      <div class="section-desc">Quoi utiliser selon le cas.</div>
+    </div>
+
+    <div class="cheat-grid">
+
+      <div class="cheat-card">
+        <div class="cheat-title">🖨️ Imprimer une fiche</div>
+        <div class="cheat-item">
+          <span class="cheat-q">Calcul mental</span>
+          <span class="cheat-arrow">→</span>
+          <span class="cheat-a">generateur-calcul-v2.html</span>
+        </div>
+        <div class="cheat-item">
+          <span class="cheat-q">Opérations posées</span>
+          <span class="cheat-arrow">→</span>
+          <span class="cheat-a">generateur-operations.html</span>
+        </div>
+        <div class="cheat-item">
+          <span class="cheat-q">Fluence (lecture)</span>
+          <span class="cheat-arrow">→</span>
+          <span class="cheat-a">fluence-nc.html</span>
+        </div>
+        <div class="cheat-item">
+          <span class="cheat-q">Ordre alphabétique</span>
+          <span class="cheat-arrow">→</span>
+          <span class="cheat-a">generateur-ordre-alpha.html</span>
+        </div>
+        <div class="cheat-item">
+          <span class="cheat-q">Jeu J'ai/Qui a</span>
+          <span class="cheat-arrow">→</span>
+          <span class="cheat-a">i-have-who-has-numbers.html</span>
+        </div>
+        <div class="cheat-item">
+          <span class="cheat-q">Tous les outils</span>
+          <span class="cheat-arrow">→</span>
+          <span class="cheat-a">index.html (portail)</span>
+        </div>
+      </div>
+
+      <div class="cheat-card">
+        <div class="cheat-title">🤖 Demander à Claude</div>
+        <div class="cheat-item">
+          <span class="cheat-q">Fiche pédagogique</span>
+          <span class="cheat-arrow">→</span>
+          <span class="cheat-a">"Crée une fiche sur [notion] pour [élève]"</span>
+        </div>
+        <div class="cheat-item">
+          <span class="cheat-q">Progression annuelle</span>
+          <span class="cheat-arrow">→</span>
+          <span class="cheat-a">"Génère la progression de [élève] en [matière]"</span>
+        </div>
+        <div class="cheat-item">
+          <span class="cheat-q">Corriger un générateur</span>
+          <span class="cheat-arrow">→</span>
+          <span class="cheat-a">"Le générateur X a un bug : [décrire]"</span>
+        </div>
+        <div class="cheat-item">
+          <span class="cheat-q">Résumé d'une semaine</span>
+          <span class="cheat-arrow">→</span>
+          <span class="cheat-a">"Synthétise les observations de la semaine"</span>
+        </div>
+        <div class="cheat-item">
+          <span class="cheat-q">Email SESSAD/parents</span>
+          <span class="cheat-arrow">→</span>
+          <span class="cheat-a">"Rédige un email à Maria pour [sujet]"</span>
+        </div>
+      </div>
+
+      <div class="cheat-card">
+        <div class="cheat-title">📓 Obsidian — Raccourcis clés</div>
+        <div class="cheat-item">
+          <span class="cheat-q">Nouvelle note</span>
+          <span class="cheat-arrow">→</span>
+          <span class="cheat-a">Ctrl+N</span>
+        </div>
+        <div class="cheat-item">
+          <span class="cheat-q">Rechercher</span>
+          <span class="cheat-arrow">→</span>
+          <span class="cheat-a">Ctrl+Shift+F</span>
+        </div>
+        <div class="cheat-item">
+          <span class="cheat-q">Ouvrir un fichier</span>
+          <span class="cheat-arrow">→</span>
+          <span class="cheat-a">Ctrl+O</span>
+        </div>
+        <div class="cheat-item">
+          <span class="cheat-q">Insérer un template</span>
+          <span class="cheat-arrow">→</span>
+          <span class="cheat-a">Ctrl+Alt+T (Templater)</span>
+        </div>
+        <div class="cheat-item">
+          <span class="cheat-q">Dashboard</span>
+          <span class="cheat-arrow">→</span>
+          <span class="cheat-a">S'ouvre auto au démarrage</span>
+        </div>
+        <div class="cheat-item">
+          <span class="cheat-q">Cocher une tâche</span>
+          <span class="cheat-arrow">→</span>
+          <span class="cheat-a">Ctrl+L (sur la ligne de la tâche)</span>
+        </div>
+      </div>
+
+      <div class="cheat-card">
+        <div class="cheat-title">🚨 Quoi faire si ça marche pas</div>
+        <div class="cheat-item">
+          <span class="cheat-q">Dashboard Obsidian vide</span>
+          <span class="cheat-arrow">→</span>
+          <span class="cheat-a">Configurer Dataview (voir Todo.md)</span>
+        </div>
+        <div class="cheat-item">
+          <span class="cheat-q">Console-clis déconnectée</span>
+          <span class="cheat-arrow">→</span>
+          <span class="cheat-a">Activer local-rest-api dans Obsidian</span>
+        </div>
+        <div class="cheat-item">
+          <span class="cheat-q">Générateur imprime mal</span>
+          <span class="cheat-arrow">→</span>
+          <span class="cheat-a">Signaler à Claude avec "bug sur [générateur]"</span>
+        </div>
+        <div class="cheat-item">
+          <span class="cheat-q">Claude ne reconnaît pas le contexte</span>
+          <span class="cheat-arrow">→</span>
+          <span class="cheat-a">Vérifier que le vault est sélectionné dans Cowork</span>
+        </div>
+        <div class="cheat-item">
+          <span class="cheat-q">Trop de tokens utilisés</span>
+          <span class="cheat-arrow">→</span>
+          <span class="cheat-a">Nouvelle conversation + Claude relit CLAUDE.md</span>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ÉTAT DU SYSTÈME -->
+  <div class="panel" id="panel-etat">
+    <div class="section-header">
+      <div class="section-title">🔧 État actuel du système</div>
+      <div class="section-desc">Ce qui marche, ce qui est partiel, ce qui est bloqué.</div>
+    </div>
+
+    <div class="status-grid">
+
+      <div class="status-card">
+        <div class="status-header">
+          <div class="status-icon">📓</div>
+          <div class="status-name">Obsidian + Vault</div>
+          <div class="status-badge ok">✅ Opérationnel</div>
+        </div>
+        <div class="status-items">
+          <div class="status-item"><span class="status-dot">✅</span> Structure du vault créée (Inbox, Projects, Areas, Resources, Notes)</div>
+          <div class="status-item"><span class="status-dot">✅</span> CLAUDE.md peuplé avec tout le contexte</div>
+          <div class="status-item"><span class="status-dot">✅</span> Templates créés (fiche élève, note quotidienne, projet, séquence)</div>
+          <div class="status-item"><span class="status-dot">⚠️</span> Plugins à configurer manuellement (Dataview, Tasks, Homepage, Templater) — voir Todo.md</div>
+        </div>
+      </div>
+
+      <div class="status-card">
+        <div class="status-header">
+          <div class="status-icon">🤖</div>
+          <div class="status-name">Claude Cowork</div>
+          <div class="status-badge ok">✅ Opérationnel</div>
+        </div>
+        <div class="status-items">
+          <div class="status-item"><span class="status-dot">✅</span> Lit CLAUDE.md automatiquement au démarrage</div>
+          <div class="status-item"><span class="status-dot">✅</span> Crée/modifie les fichiers du vault directement</div>
+          <div class="status-item"><span class="status-dot">✅</span> Met à jour Todo.md + CLAUDE.md en fin de session</div>
+          <div class="status-item"><span class="status-dot">✅</span> Skills pédagogiques disponibles (clis-pedagogique, manuels-clis)</div>
+        </div>
+      </div>
+
+      <div class="status-card">
+        <div class="status-header">
+          <div class="status-icon">🛠️</div>
+          <div class="status-name">Générateurs HTML</div>
+          <div class="status-badge ok">✅ Opérationnel</div>
+        </div>
+        <div class="status-items">
+          <div class="status-item"><span class="status-dot">✅</span> 14 générateurs disponibles + portail index.html</div>
+          <div class="status-item"><span class="status-dot">✅</span> EDT CLIS v3 avec export/import JSON</div>
+          <div class="status-item"><span class="status-dot">✅</span> Fluence NC adaptée à la Nouvelle-Calédonie</div>
+          <div class="status-item"><span class="status-dot">⚠️</span> Soulignements décalés signalés (à corriger avec Claude)</div>
+          <div class="status-item"><span class="status-dot">⚠️</span> Corrigés génèrent une nouvelle fiche au lieu de corriger l'actuelle</div>
+        </div>
+      </div>
+
+      <div class="status-card">
+        <div class="status-header">
+          <div class="status-icon">📊</div>
+          <div class="status-name">Console CLIS</div>
+          <div class="status-badge ok">✅ Opérationnel</div>
+        </div>
+        <div class="status-items">
+          <div class="status-item"><span class="status-dot">✅</span> Interface créée avec tous les élèves</div>
+          <div class="status-item"><span class="status-dot">✅</span> Observations, timer, capture rapide fonctionnels en local</div>
+          <div class="status-item"><span class="status-dot">✅</span> Plugin local-rest-api configuré dans Obsidian</div>
+          <div class="status-item"><span class="status-dot">💡</span> Si "Déconnecté" : accepter le certificat SSL sur https://127.0.0.1:27124 puis reclicker le badge</div>
+        </div>
+      </div>
+
+    </div>
+
+    <div style="margin-top: 20px; padding: 16px; background: var(--bg2); border: 1px solid var(--border); border-radius: 10px;">
+      <div style="font-size: 13px; font-weight: 700; color: var(--accent2); margin-bottom: 10px;">🎯 Bugs connus à corriger</div>
+      <div style="font-size: 12px; color: var(--text2); line-height: 1.8;">
+        <strong>Générateurs :</strong> soulignements décalés, corrigés génèrent une nouvelle fiche au lieu de corriger l'actuelle — signaler dans une session Cowork<br>
+        <strong>Console CLIS :</strong> accepter le certificat SSL une fois pour activer la sync Obsidian (https://127.0.0.1:27124)
+      </div>
+    </div>
+
+  </div>
+
+</div><!-- /content -->
+
+<script>
+function showPanel(name) {
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('panel-' + name).classList.add('active');
+  event.target.classList.add('active');
+}
+function toggleLayer(card, id) {
+  card.classList.toggle('active-card');
+}
+</script>
+
+
+<!-- ======= NETTOYAGE + INBOX ======= -->
+<style>
+.btn-nettoyage{position:fixed;bottom:70px;left:22px;background:#c62828;color:white;border:none;padding:10px 18px;border-radius:10px;font-size:14px;font-weight:bold;cursor:pointer;box-shadow:0 2px 10px rgba(0,0,0,0.22);z-index:999;display:flex;align-items:center;gap:8px;transition:background .15s}.btn-nettoyage:hover{background:#b71c1c}
+.nc-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.45);z-index:1000;align-items:center;justify-content:center}.nc-overlay.actif{display:flex}
+.nc-modal{background:white;border-radius:14px;padding:28px;width:560px;max-width:95vw;box-shadow:0 8px 32px rgba(0,0,0,0.18);font-family:inherit}
+.nc-modal h3{margin:0 0 8px;color:#1d4e89;font-size:18px}.nc-modal p{font-size:13px;color:#555;margin:0 0 14px}
+.nc-item{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid #f0f0f0}.nc-item:last-child{border-bottom:none}
+.nc-item input[type=checkbox]{width:18px;height:18px;flex-shrink:0;cursor:pointer}.nc-item label{flex:1;font-size:13px;color:#333;margin:0;cursor:pointer;line-height:1.4}.nc-item label.fait{text-decoration:line-through;color:#aaa}
+.nc-btn-ouvrir{background:#1d4e89;color:white;border:none;padding:5px 11px;border-radius:5px;font-size:12px;cursor:pointer;white-space:nowrap;flex-shrink:0}.nc-btn-ouvrir:hover{background:#163a6b}
+.nc-note{font-size:12px;color:#888;margin-top:12px;font-style:italic;line-height:1.5}
+.nc-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:18px}.nc-actions button{padding:8px 18px;border-radius:6px;font-size:14px;cursor:pointer;font-family:inherit;border:none}.nc-btn-close{background:#eee;color:#333}.nc-btn-reset{background:#c62828;color:white;font-weight:bold}
+.btn-inbox{position:fixed;bottom:120px;left:22px;background:#1d4e89;color:white;border:none;padding:10px 18px;border-radius:10px;font-size:14px;font-weight:bold;cursor:pointer;box-shadow:0 2px 10px rgba(0,0,0,0.22);z-index:999;display:flex;align-items:center;gap:8px;transition:background .15s}.btn-inbox:hover{background:#163a6b}
+.inbox-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.45);z-index:1000;align-items:center;justify-content:center}.inbox-overlay.actif{display:flex}
+.inbox-modal{background:white;border-radius:14px;padding:28px;width:640px;max-width:95vw;max-height:85vh;overflow-y:auto;box-shadow:0 8px 32px rgba(0,0,0,0.18);font-family:inherit}
+.inbox-modal h3{margin:0 0 8px;color:#1d4e89;font-size:18px}
+.inbox-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:18px}.inbox-actions button{padding:8px 18px;border-radius:6px;font-size:14px;cursor:pointer;font-family:inherit;border:none}
+.dd-overlay{display:none;position:fixed;inset:0;background:rgba(29,78,137,0.18);z-index:2000;border:4px dashed #1d4e89;align-items:center;justify-content:center;pointer-events:none}.dd-overlay.actif{display:flex}
+.dd-msg{background:white;border-radius:14px;padding:28px 50px;font-size:22px;font-weight:bold;color:#1d4e89;box-shadow:0 8px 32px rgba(0,0,0,0.2);text-align:center}
+#ib-toast{position:fixed;bottom:175px;left:22px;background:#333;color:white;padding:10px 16px;border-radius:8px;font-size:13px;z-index:9999;max-width:320px;opacity:0;transition:opacity .3s;pointer-events:none}
+</style>
+
+<div class="dd-overlay" id="dd-overlay"><div class="dd-msg">📥 Dépose ici → Inbox du vault</div></div>
+<div id="ib-toast"></div>
+
+<button class="btn-nettoyage" onclick="ouvrirNC()" title="Fichiers à supprimer dans Obsidian">🗑️ Nettoyage</button>
+<div class="nc-overlay" id="nc-overlay">
+  <div class="nc-modal">
+    <h3>🗑️ Nettoyage du vault</h3>
+    <p>Fichiers doublons à supprimer dans Obsidian (clic droit → Supprimer). Coche au fur et à mesure.</p>
+    <div id="nc-liste"></div>
+    <div class="nc-note">⚠️ Les 371 fichiers système (<code>desktop.ini</code>, <code>._*</code>) dans <code>Ecole/</code> → Windows Explorer (Affichage → Éléments masqués).</div>
+    <div class="nc-actions">
+      <button class="nc-btn-reset" onclick="resetNC()">↺ Tout décocher</button>
+      <button class="nc-btn-close" onclick="fermerNC()">Fermer</button>
+    </div>
+  </div>
+</div>
+
+<button class="btn-inbox" onclick="ouvrirTrier()">📥 Trier l'Inbox</button>
+<div class="inbox-overlay" id="inbox-overlay">
+  <div class="inbox-modal">
+    <h3>📥 Trier l'Inbox</h3>
+    <div id="inbox-content"><p style="color:#555;font-style:italic">Chargement…</p></div>
+    <div class="inbox-actions" id="inbox-actions" style="display:none">
+      <button style="background:#1d4e89;color:white;font-weight:bold" onclick="toutDeplacer()">✓ Tout déplacer</button>
+      <button style="background:#eee;color:#333" onclick="fermerTrier()">Fermer</button>
+    </div>
+    <div class="inbox-actions"><button style="background:#eee;color:#333;font-size:13px" onclick="fermerTrier()">✕ Fermer</button></div>
+  </div>
+</div>
+
+<script>
+(function(){
+const LAPI='https://127.0.0.1:27124';
+const LKEY='ec8f7c9604581e2204de56cdd3046d9e73763172fb35391a5b684f695181da4f';
+const GROK_KEY=(()=>{try{const c=JSON.parse(localStorage.getItem('api_config')||'null');if(c&&c.grokKey)return c.grokKey;}catch(e){}return'';})();
+
+function ibToast(msg,type){const t=document.getElementById('ib-toast');t.textContent=msg;t.style.background=type==='error'?'#c62828':type==='ok'?'#2e7d32':'#333';t.style.opacity='1';clearTimeout(t._t);t._t=setTimeout(()=>t.style.opacity='0',3500);}
+
+const hdr=()=>({'Authorization':'Bearer '+LKEY});
+async function apiGet(p){const r=await fetch(`${LAPI}/vault/${p}`,{headers:hdr()});if(!r.ok)throw new Error(`API ${r.status}: ${p}`);return r;}
+async function apiPut(p,body,ct='text/markdown; charset=utf-8'){const r=await fetch(`${LAPI}/vault/${p}`,{method:'PUT',headers:{...hdr(),'Content-Type':ct},body});if(!r.ok)throw new Error(`PUT ${r.status}`);}
+async function apiDel(p){const r=await fetch(`${LAPI}/vault/${p}`,{method:'DELETE',headers:hdr()});if(!r.ok)throw new Error(`DEL ${r.status}`);}
+
+let _dc=0;
+document.addEventListener('dragenter',e=>{e.preventDefault();_dc++;document.getElementById('dd-overlay').classList.add('actif');});
+document.addEventListener('dragleave',()=>{if(--_dc<=0){_dc=0;document.getElementById('dd-overlay').classList.remove('actif');}});
+document.addEventListener('dragover',e=>e.preventDefault());
+document.addEventListener('drop',async e=>{
+  e.preventDefault();_dc=0;document.getElementById('dd-overlay').classList.remove('actif');
+  for(const f of Array.from(e.dataTransfer.files))await saveToInbox(f);
+});
+async function saveToInbox(file){
+  const ts=new Date().toISOString().slice(0,10);
+  const safe=file.name.replace(/[<>:"/\\|?*]/g,'_');
+  const isText=file.type.startsWith('text/')||/\.(md|txt|csv|json)$/i.test(file.name);
+  try{
+    if(isText){
+      let txt=await file.text();
+      const p=`Inbox/${ts} - ${safe.replace(/\.(md|txt)$/i,'')}.md`;
+      if(!/\.md$/i.test(file.name))txt=`---\nsource: drag-drop\nfichier: ${file.name}\ndate: ${ts}\n---\n\n${txt}`;
+      await apiPut(p,txt);
+    }else{
+      await apiPut(`Inbox/${ts} - ${safe}`,await file.arrayBuffer(),file.type||'application/octet-stream');
+    }
+    ibToast(`✅ ${file.name} → Inbox`,'ok');
+  }catch(err){ibToast(`❌ ${file.name}: ${err.message}`,'error');}
+}
+
+const NC_FILES=[
+  {label:'Aylan Win-Nemou.md — doublon élève',f:'Areas/CLIS Pouembout/Eleves/Aylan Win-Nemou'},
+  {label:'Esaie Goro-Atu.md — doublon élève',f:'Areas/CLIS Pouembout/Eleves/Esaie Goro-Atu'},
+  {label:'Ezeckiel Goro-Atu.md — doublon élève',f:'Areas/CLIS Pouembout/Eleves/Ezeckiel Goro-Atu'},
+  {label:'Dates importantes CLIS (1).md — copie',f:'Areas/CLIS Pouembout/Dates importantes CLIS (1)'},
+  {label:'Sans titre.md — note vide dans Inbox/',f:'Inbox/Sans titre'}
+];
+const V='Second%20cerveau';
+const ncG=()=>{try{return JSON.parse(localStorage.getItem('nc_etat')||'{}')}catch(e){return{}}};
+const ncS=(e)=>localStorage.setItem('nc_etat',JSON.stringify(e));
+function rendreNC(){
+  const e=ncG();
+  document.getElementById('nc-liste').innerHTML=NC_FILES.map((f,i)=>`<div class="nc-item"><input type="checkbox" id="nci-${i}" ${e[i]?'checked':''} onchange="cocherNC(${i},this.checked)"><label for="nci-${i}" class="${e[i]?'fait':''}">${f.label}</label><button class="nc-btn-ouvrir" onclick="window.open('obsidian://open?vault=${V}&file='+encodeURIComponent('${f.f}'),'_blank')">Ouvrir</button></div>`).join('');
+}
+window.ouvrirNC=()=>{rendreNC();document.getElementById('nc-overlay').classList.add('actif');};
+window.fermerNC=()=>document.getElementById('nc-overlay').classList.remove('actif');
+window.resetNC=()=>{ncS({});rendreNC();};
+window.cocherNC=(i,v)=>{const e=ncG();e[i]=v;ncS(e);rendreNC();};
+document.getElementById('nc-overlay').addEventListener('click',e=>{if(e.target===e.currentTarget)fermerNC();});
+
+let _sugg=[];
+async function ouvrirTrier(){
+  document.getElementById('inbox-overlay').classList.add('actif');
+  document.getElementById('inbox-content').innerHTML='<p style="color:#555;font-style:italic">⏳ Lecture de l\'Inbox…</p>';
+  document.getElementById('inbox-actions').style.display='none';
+  try{
+    const r=await apiGet('Inbox/');
+    const data=await r.json();
+    const files=(data.files||[]).filter(f=>f&&!f.endsWith('/'));
+    if(!files.length){document.getElementById('inbox-content').innerHTML='<p style="color:#2e7d32;font-weight:bold">✅ Inbox vide !</p>';return;}
+    document.getElementById('inbox-content').innerHTML=`<p style="color:#555;font-style:italic">🤖 ${files.length} fichier(s) — analyse Grok…</p>`;
+    const mdF=files.filter(f=>/\.md$/i.test(f)).slice(0,6);
+    const otherF=files.filter(f=>!/\.md$/i.test(f));
+    const excerpts=[];
+    for(const f of mdF){try{const fr=await apiGet('Inbox/'+encodeURIComponent(f));excerpts.push({name:f,excerpt:(await fr.text()).slice(0,400)});}catch(e){excerpts.push({name:f,excerpt:'(erreur lecture)'});}}
+    const prompt=`Tu es l'assistant de Nicolas, enseignant CLIS Pouembout NC. Vault Obsidian :\n- Areas/CLIS Pouembout/ : pédagogie, élèves\n- Areas/Perso/ : perso\n- Projects/ : projets actifs\n- Resources/Pédagogie/ : ressources\n- Resources/Outils/ : outils\n- Notes/ : notes permanentes\n\nFichiers Inbox à redistribuer :\n${excerpts.map(c=>'"'+c.name+'" :\n'+c.excerpt).join('\n---\n')}${otherF.length?'\nBinaires (déplacer manuellement) : '+otherF.join(', '):''}\n\nPour chaque fichier .md, propose un chemin PRÉCIS (avec .md). JSON uniquement :\n[{"fichier":"nom.md","destination":"Dossier/nom.md","raison":"phrase courte"}]`;
+    const gr=await fetch('https://api.x.ai/v1/chat/completions',{method:'POST',headers:{'Authorization':'Bearer '+GROK_KEY,'Content-Type':'application/json'},body:JSON.stringify({model:'grok-3-mini',max_tokens:1024,messages:[{role:'user',content:prompt}]})});
+    const gd=await gr.json();
+    const raw=gd.choices[0].message.content;
+    const m=raw.match(/\[[\s\S]*\]/);
+    _sugg=m?JSON.parse(m[0]):[];
+    otherF.forEach(f=>_sugg.push({fichier:f,destination:'Inbox/'+f,raison:'Binaire — déplacer via Obsidian (clic droit → Déplacer vers…)',_bin:true}));
+    renderSugg(_sugg);
+  }catch(e){document.getElementById('inbox-content').innerHTML=`<p style="color:#c62828">❌ ${e.message}</p>`;}
+}
+function renderSugg(sugg){
+  document.getElementById('inbox-content').innerHTML=sugg.map((s,i)=>`<div id="sugg-${i}" style="border:1px solid #e0e0e0;border-radius:8px;padding:12px;margin-bottom:10px;${s._bin?'opacity:.65':''}"><div style="font-weight:bold;font-size:13px;color:#333;margin-bottom:5px">📄 ${s.fichier}</div><div style="display:flex;align-items:center;gap:8px;margin-bottom:6px"><span style="font-size:12px;color:#555;flex-shrink:0">→</span><input id="dest-${i}" value="${s.destination}" ${s._bin?'disabled':''} style="flex:1;font-size:12px;padding:5px 8px;border:1.5px solid #ddd;border-radius:5px;font-family:monospace"></div><div style="font-size:11px;color:#888;margin-bottom:8px">💡 ${s.raison}</div>${!s._bin?`<button onclick="execDepl(${i},'${s.fichier.replace(/'/g,"\\'")}' )" style="background:#1d4e89;color:white;border:none;padding:6px 14px;border-radius:5px;font-size:12px;cursor:pointer;font-family:inherit">✓ Déplacer</button><button onclick="document.getElementById('sugg-${i}').remove()" style="background:#eee;border:none;padding:6px 12px;border-radius:5px;font-size:12px;cursor:pointer;margin-left:6px">✕ Ignorer</button>`:'<em style="font-size:12px;color:#999">Déplacer via Obsidian</em>'}</div>`).join('');
+  document.getElementById('inbox-actions').style.display='flex';
+}
+window.execDepl=async function(i,fichier){
+  const dest=document.getElementById(`dest-${i}`)?.value.trim();
+  if(!dest)return;
+  try{
+    const fr=await apiGet('Inbox/'+encodeURIComponent(fichier));
+    const content=await fr.text();
+    await apiPut(dest,content);
+    await apiDel('Inbox/'+encodeURIComponent(fichier));
+    document.getElementById(`sugg-${i}`).innerHTML=`<p style="color:#2e7d32;font-size:13px">✅ ${fichier} → ${dest}</p>`;
+    ibToast(`✅ ${fichier} déplacé`,'ok');
+  }catch(e){ibToast(`❌ ${e.message}`,'error');}
+};
+window.toutDeplacer=async function(){
+  for(let i=0;i<_sugg.length;i++){if(!_sugg[i]._bin)await window.execDepl(i,_sugg[i].fichier);}
+};
+window.ouvrirTrier=ouvrirTrier;
+window.fermerTrier=()=>document.getElementById('inbox-overlay').classList.remove('actif');
+document.getElementById('inbox-overlay').addEventListener('click',e=>{if(e.target===e.currentTarget)fermerTrier();});
+})();
+</script>
+<script src="libs/clis-arcade.js"></script>
+</body>
+</html>

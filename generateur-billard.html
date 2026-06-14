@@ -1,0 +1,529 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<title>Billard MHM — CLIS Pouembout</title>
+<style>
+  :root {
+    --noir:  #111;
+    --rouge: #cc0000;
+    --jaune: #f4c430;
+    --gris:  #555;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    font-family: 'Arial', 'Verdana', sans-serif;
+    background: #eef2f7;
+    color: #222;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  /* ====== BARRE PARAMS ====== */
+  .params {
+    position: sticky; top: 0;
+    background: #212121; color: white;
+    padding: 10px 18px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.35);
+    z-index: 100;
+    display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end;
+  }
+  .params h1 { margin: 0; font-size: 15px; flex-basis: 100%; }
+  .params label { font-size: 11px; display: flex; flex-direction: column; gap: 2px; white-space: nowrap; }
+  .params select,
+  .params input[type=number] {
+    padding: 5px 6px; border-radius: 4px; border: none;
+    font-size: 13px; cursor: pointer; width: 72px;
+  }
+  .params button {
+    background: var(--jaune); color: #222; border: none;
+    padding: 8px 14px; border-radius: 4px; font-weight: bold;
+    cursor: pointer; font-size: 12px;
+  }
+  .btn-print { background: #43a047 !important; color: white !important; }
+  .btn-corr  { background: white !important; color: #212121 !important; border: 2px solid white !important; }
+  .btn-corr.active { background: #ff7043 !important; color: white !important; border-color: #ff7043 !important; }
+  .sep { width: 1px; background: rgba(255,255,255,0.25); align-self: stretch; margin: 0 4px; }
+
+  /* ====== PAGES A4 ====== */
+  .pages-container { padding: 20px; }
+  .page {
+    background: white;
+    width: 210mm; min-height: 297mm;
+    margin: 0 auto 20px auto;
+    padding: 10mm 12mm;
+    box-shadow: 0 2px 12px rgba(0,0,0,0.15);
+    page-break-after: always;
+  }
+
+  /* ====== PAGE DE GARDE ====== */
+  .garde-livret {
+    display: flex; flex-direction: column;
+    align-items: center; gap: 14px; padding-top: 10px;
+  }
+  .garde-livret h2 {
+    color: var(--noir); font-size: 26px; margin: 0;
+    font-family: 'Arial Black', Arial, sans-serif;
+  }
+  .garde-livret .sous { font-size: 13px; color: var(--gris); margin: 0; }
+  .nom-bloc {
+    border: 2px solid var(--noir); border-radius: 12px;
+    padding: 12px 36px; width: 90%;
+    display: flex; flex-direction: column; gap: 10px;
+  }
+  .champ { border-bottom: 2px solid #aaa; padding: 4px; font-size: 14px; width: 100%; }
+  .suivi-bloc {
+    width: 90%; border: 2px solid var(--noir); border-radius: 12px;
+    padding: 12px 16px;
+    display: flex; flex-direction: column; gap: 8px;
+  }
+  .suivi-titre   { font-weight: bold; font-size: 14px; }
+  .suivi-consigne { font-size: 11px; color: var(--gris); }
+  .grille-reussites { display: grid; gap: 4px; width: 100%; align-content: start; }
+  .case-reussite {
+    border: 2px solid var(--noir); border-radius: 5px;
+    display: flex; align-items: center; justify-content: center;
+    font-weight: bold; width: 28px; height: 28px; font-size: 9px;
+  }
+
+  /* ====== PILE D'EXERCICES ====== */
+  .ex-stack { display: flex; flex-direction: column; }
+
+  /* Carte — fidèle format MHM */
+  .ex-card {
+    border: 3px solid var(--noir);
+    border-radius: 3px;
+    break-inside: avoid;
+    overflow: hidden;
+  }
+  /* Séparateur entre cartes (pas de double bordure) */
+  .ex-card + .ex-card { border-top: none; }
+
+  .ex-header {
+    display: grid;
+    grid-template-columns: 64px 1fr 48px;
+    border-bottom: 2px solid var(--noir);
+  }
+  .h-icon {
+    border-right: 2px solid var(--noir);
+    display: flex; align-items: center; justify-content: center;
+    padding: 3px;
+  }
+  .h-title {
+    text-align: center; font-size: 18px; font-weight: 900;
+    font-family: 'Arial Black', Arial, sans-serif;
+    padding: 4px 0;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .h-num {
+    background: var(--rouge); color: white;
+    font-size: 20px; font-weight: bold;
+    border-left: 2px solid var(--noir);
+    display: flex; align-items: center; justify-content: center;
+  }
+  .ex-body {
+    display: grid;
+    grid-template-columns: 64px 1fr;
+  }
+  .ex-meta {
+    border-right: 2px solid var(--noir);
+    padding: 6px 5px;
+    display: flex; flex-direction: column; gap: 6px; justify-content: center;
+  }
+  .meta-row { display: flex; align-items: center; gap: 4px; }
+  .meta-icon { font-size: 14px; line-height: 1; }
+  .meta-val  {
+    font-size: 22px; font-weight: 900;
+    font-family: 'Arial Black', Arial, sans-serif;
+  }
+  .ex-svg-wrap {
+    overflow: hidden;
+    display: flex; align-items: center;
+  }
+
+  /* ====== PRINT ====== */
+  @media print {
+    .params { display: none !important; }
+    .pages-container { padding: 0; }
+    .page {
+      box-shadow: none; margin: 0;
+      width: 100% !important; min-height: unset !important;
+      padding: 7mm 10mm;
+    }
+    .page:last-child { page-break-after: avoid; break-after: avoid; }
+  }
+  @media (max-width: 750px) {
+    .params { position: static; }
+    .page { width: 100% !important; min-height: unset; padding: 8px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ====== BARRE DE PARAMÈTRES ====== -->
+<div class="params">
+  <h1>🎱 Billard MHM — CLIS Pouembout</h1>
+
+  <label>Niveau
+    <select id="sel-niveau">
+      <option value="cp">CP ★</option>
+      <option value="ce1" selected>CE1 ★★</option>
+      <option value="ce2">CE2 ★★★</option>
+    </select>
+  </label>
+
+  <label>Solutions / fiche
+    <select id="sel-sol">
+      <option value="2" selected>2</option>
+      <option value="3">3</option>
+    </select>
+  </label>
+
+  <label>Boules / fiche
+    <select id="sel-nballs">
+      <option value="5">5</option>
+      <option value="6" selected>6</option>
+      <option value="7">7</option>
+      <option value="8">8</option>
+      <option value="9">9</option>
+      <option value="10">10</option>
+      <option value="12">12</option>
+    </select>
+  </label>
+
+  <div class="sep"></div>
+
+  <label>Nb exercices
+    <input type="number" id="inp-nb" value="6" min="2" max="40" step="2" style="width:64px">
+  </label>
+
+  <label>/ page
+    <select id="sel-perpage">
+      <option value="2" selected>2</option>
+      <option value="3">3</option>
+      <option value="4">4</option>
+    </select>
+  </label>
+
+  <label>Taille boules
+    <select id="sel-ballsize">
+      <option value="auto" selected>Auto</option>
+      <option value="s">Petite</option>
+      <option value="m">Moyenne</option>
+      <option value="l">Grande</option>
+    </select>
+  </label>
+
+  <div class="sep"></div>
+
+  <button onclick="generateAll()">🎲 Générer</button>
+  <button class="btn-corr" id="btn-corr" onclick="toggleCorrection()">👁 Correction</button>
+  <button class="btn-print" onclick="window.print()">🖨️ Imprimer</button>
+</div>
+
+<div class="pages-container" id="sortie"></div>
+
+<script>
+/* =============================================================
+   CONFIG PAR NIVEAU
+============================================================= */
+const CONFIG = {
+  cp:  { targetMin:4,  targetMax:10,  numMin:1, numMax:6,  stars:'★',   groupSizes:[2]    },
+  ce1: { targetMin:6,  targetMax:20,  numMin:1, numMax:12, stars:'★★',  groupSizes:[2,3]  },
+  ce2: { targetMin:12, targetMax:40,  numMin:2, numMax:25, stars:'★★★', groupSizes:[2,3]  },
+};
+
+// Taille de boule R (rayon) selon réglage auto ou manuel
+const AUTO_R   = { 2: 30, 3: 22, 4: 16 }; // auto: adapté au nb de fiches/page
+const MANUAL_R = { s: 14, m: 20, l: 28 };  // manuel
+
+const BALL_COLORS = [
+  '#e53935','#f57c00','#fdd835','#43a047',
+  '#1e88e5','#8e24aa','#e91e63','#212121',
+  '#00acc1','#795548','#607d8b','#c0ca33',
+];
+const SOL_COLORS = ['#e53935','#1565c0','#2e7d32','#e65100','#7b1fa2'];
+
+let storedData     = [];
+let correctionMode = false;
+let lastParams     = {};
+
+/* =============================================================
+   UTILITAIRES
+============================================================= */
+function randInt(a, b) { return a + Math.floor(Math.random() * (b - a + 1)); }
+function shuffle(arr) {
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
+
+/* =============================================================
+   RAYON DE BOULE EFFECTIF
+============================================================= */
+function getR(perPage, ballsize) {
+  return ballsize === 'auto' ? AUTO_R[perPage] : MANUAL_R[ballsize];
+}
+function getSvgH(R) { return Math.max(90, R * 7); }
+
+/* =============================================================
+   GÉNÉRATION D'UN GROUPE DONT LA SOMME = target
+============================================================= */
+function genGroup(target, size, numMin, numMax) {
+  for (let t = 0; t < 100; t++) {
+    const g = []; let rem = target; let ok = true;
+    for (let i = 0; i < size - 1; i++) {
+      const left = size - i - 1;
+      const lo = Math.max(numMin, rem - numMax * left);
+      const hi = Math.min(numMax, rem - numMin * left);
+      if (lo > hi) { ok = false; break; }
+      const v = randInt(lo, hi);
+      g.push(v); rem -= v;
+    }
+    if (!ok) continue;
+    if (rem >= numMin && rem <= numMax) { g.push(rem); return g; }
+  }
+  // Fallback paire
+  const a = Math.max(numMin, Math.min(numMax - numMin, Math.floor(target / 2)));
+  return [a, Math.max(numMin, target - a)];
+}
+
+/* =============================================================
+   GÉNÉRATION D'UN EXERCICE
+   nbBalls = nombre total de boules souhaité
+============================================================= */
+function genExercise(cfg, nbSol, nbBalls) {
+  const target = randInt(cfg.targetMin, cfg.targetMax);
+  const vals   = [];
+  const groups = [];
+
+  // Groupes solution
+  for (let s = 0; s < nbSol; s++) {
+    const sizes = cfg.groupSizes;
+    const size  = sizes[Math.floor(Math.random() * sizes.length)];
+    const g     = genGroup(target, size, cfg.numMin, cfg.numMax);
+    const start = vals.length;
+    vals.push(...g);
+    groups.push(g.map((_, i) => start + i));
+  }
+
+  // Boules distractrices jusqu'à atteindre nbBalls
+  const needed = Math.max(0, nbBalls - vals.length);
+  for (let i = 0; i < needed; i++) {
+    vals.push(randInt(cfg.numMin, Math.min(cfg.numMax, target - 1)));
+  }
+
+  // Mélange
+  const n    = vals.length;
+  const perm = shuffle(Array.from({length: n}, (_, i) => i));
+  const inv  = {};
+  perm.forEach((orig, ni) => { inv[orig] = ni; });
+
+  const balls = perm.map((orig, ni) => ({
+    val:   vals[orig],
+    color: BALL_COLORS[ni % BALL_COLORS.length],
+    id:    ni,
+  }));
+  const solutions = groups.map(g => g.map(orig => inv[orig]));
+
+  return { target, balls, solutions, nbSol };
+}
+
+/* =============================================================
+   PLACEMENT DES BOULES (sans chevauchement)
+============================================================= */
+function placeBalls(n, W, H, R) {
+  const pos = [], minD = R * 2.25, m = R * 1.1;
+  for (let i = 0; i < n; i++) {
+    let placed = false;
+    for (let t = 0; t < 500; t++) {
+      const x = m + Math.random() * (W - 2 * m);
+      const y = m + Math.random() * (H - 2 * m);
+      if (!pos.some(p => Math.hypot(p.x - x, p.y - y) < minD)) {
+        pos.push({x, y}); placed = true; break;
+      }
+    }
+    if (!placed) {
+      const cols = Math.max(1, Math.floor((W - 2*m) / minD) + 1);
+      pos.push({ x: m + (i % cols) * minD, y: m + Math.floor(i / cols) * minD });
+    }
+  }
+  return pos;
+}
+
+/* =============================================================
+   SVG D'UNE BOULE DE BILLARD
+============================================================= */
+function svgBall(cx, cy, R, val, color) {
+  const fs = val > 9 ? R * 0.48 : R * 0.60;
+  return `
+    <circle cx="${cx}" cy="${cy}" r="${R}" fill="${color}" stroke="#2a2a2a" stroke-width="1.5"/>
+    <circle cx="${cx-R*0.24}" cy="${cy-R*0.24}" r="${R*0.17}" fill="white" opacity="0.3"/>
+    <circle cx="${cx}" cy="${cy}" r="${R*0.44}" fill="white"/>
+    <text x="${cx}" y="${cy}" text-anchor="middle" dominant-baseline="central"
+      font-size="${fs.toFixed(1)}" font-weight="bold" fill="${color}"
+      font-family="Arial Black,Arial,sans-serif">${val}</text>`;
+}
+
+/* =============================================================
+   SVG ZONE BOULES
+============================================================= */
+function buildSVG(data, positions, R, W, H) {
+  const { balls, solutions } = data;
+  let s = `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}"
+    xmlns="http://www.w3.org/2000/svg" style="max-width:100%;height:auto;display:block">`;
+
+  // Traits solutions (correction)
+  if (correctionMode) {
+    solutions.forEach((grp, si) => {
+      const col = SOL_COLORS[si % SOL_COLORS.length];
+      const pts = grp.map(idx => positions[idx]);
+      for (let i = 0; i < pts.length - 1; i++) {
+        const p1 = pts[i], p2 = pts[i+1];
+        const cx = (p1.x + p2.x) / 2;
+        const cy = (p1.y + p2.y) / 2 + (si % 2 === 0 ? -16 : 16);
+        s += `<path d="M${p1.x},${p1.y} Q${cx},${cy} ${p2.x},${p2.y}"
+          fill="none" stroke="${col}" stroke-width="${Math.max(3, R*0.14)}"
+          stroke-linecap="round" opacity="0.88"/>`;
+      }
+      if (pts.length >= 3) {
+        const p1 = pts[pts.length-1], p2 = pts[0];
+        const cx = (p1.x + p2.x) / 2;
+        const cy = (p1.y + p2.y) / 2 + (si % 2 === 0 ? -16 : 16);
+        s += `<path d="M${p1.x},${p1.y} Q${cx},${cy} ${p2.x},${p2.y}"
+          fill="none" stroke="${col}" stroke-width="${Math.max(3, R*0.14)}"
+          stroke-linecap="round" opacity="0.88" stroke-dasharray="6,4"/>`;
+      }
+    });
+  }
+
+  // Boules
+  balls.forEach((b, i) => { s += svgBall(positions[i].x, positions[i].y, R, b.val, b.color); });
+  s += `</svg>`;
+  return s;
+}
+
+/* =============================================================
+   RENDU D'UNE CARTE EXERCICE
+============================================================= */
+function renderCard(data, idx, R, SVG_H) {
+  const { target, balls, nbSol } = data;
+  const stars = CONFIG[lastParams.niveau].stars;
+  const SVG_W = 554;
+  const positions = placeBalls(balls.length, SVG_W, SVG_H, R);
+  const svg = buildSVG(data, positions, R, SVG_W, SVG_H);
+
+  return `<div class="ex-card">
+    <div class="ex-header">
+      <div class="h-icon">
+        <svg width="52" height="32" viewBox="0 0 52 32" xmlns="http://www.w3.org/2000/svg">
+          <rect x="2" y="2" width="48" height="28" fill="#2e7d32" rx="3"
+            stroke="#4e342e" stroke-width="2.5"/>
+          <circle cx="16" cy="16" r="5" fill="#e53935" stroke="white" stroke-width="0.8"/>
+          <circle cx="26" cy="10" r="5" fill="#fdd835" stroke="white" stroke-width="0.8"/>
+          <circle cx="36" cy="16" r="5" fill="#1e88e5" stroke="white" stroke-width="0.8"/>
+          <circle cx="26" cy="22" r="5" fill="#8e24aa" stroke="white" stroke-width="0.8"/>
+          <line x1="5" y1="27" x2="20" y2="13" stroke="#f5deb3" stroke-width="1.5" stroke-linecap="round"/>
+        </svg>
+      </div>
+      <div class="h-title">Le Billard ${stars}</div>
+      <div class="h-num">${idx + 1}</div>
+    </div>
+    <div class="ex-body">
+      <div class="ex-meta">
+        <div class="meta-row"><span class="meta-icon">⊞</span><span class="meta-val">${target}</span></div>
+        <div class="meta-row"><span class="meta-icon">✏</span><span class="meta-val">${nbSol}</span></div>
+      </div>
+      <div class="ex-svg-wrap">${svg}</div>
+    </div>
+  </div>`;
+}
+
+/* =============================================================
+   CONSTRUCTION DES PAGES HTML
+============================================================= */
+function render() {
+  const { nb, nbSol, nbBalls, niveau, perPage, ballsize } = lastParams;
+  const cfg   = CONFIG[niveau];
+  const R     = getR(perPage, ballsize);
+  const SVG_H = getSvgH(R);
+
+  // ── PAGE DE GARDE ──────────────────────────────────────────
+  const nbCols = Math.min(nb, 12);
+  let cases = '';
+  for (let i = 1; i <= nb; i++) cases += `<div class="case-reussite">${i}</div>`;
+
+  let html = `<div class="page">
+    <div class="garde-livret">
+      <h2>🎱 Le Billard ${cfg.stars}</h2>
+      <div class="sous">CLIS Pouembout · Nouvelle-Calédonie · ${new Date().toLocaleDateString('fr-FR')}</div>
+      <div class="nom-bloc">
+        <div class="champ">Prénom :&nbsp;</div>
+        <div class="champ">Date :&nbsp;</div>
+      </div>
+      <div style="width:90%;border:3px solid #111;border-radius:8px;overflow:hidden;">
+        <div style="background:#111;color:white;padding:7px 14px;font-weight:bold;font-size:14px;">📖 Comment jouer ?</div>
+        <div style="padding:12px 16px;font-size:13px;line-height:1.95;">
+          <div>⊞ = le <strong>score</strong> à atteindre en reliant des boules.</div>
+          <div>✏ = le <strong>nombre de solutions</strong> différentes à trouver.</div>
+          <div>👉 Relie les boules dont les valeurs font le bon score.</div>
+          <div>🖍️ Utilise une <strong>couleur différente</strong> par solution.</div>
+          <div>⚠️ <strong>Une boule ne peut servir qu'une seule fois !</strong></div>
+        </div>
+      </div>
+      <div class="suivi-bloc">
+        <div class="suivi-titre">⭐ Mes réussites</div>
+        <div class="suivi-consigne">Je colorie la case quand j'ai trouvé toutes les solutions.</div>
+        <div class="grille-reussites" style="grid-template-columns:repeat(${nbCols},1fr)">${cases}</div>
+      </div>
+    </div>
+  </div>`;
+
+  // ── PAGES D'EXERCICES ──────────────────────────────────────
+  for (let i = 0; i < nb; i += perPage) {
+    const group = storedData.slice(i, i + perPage);
+    html += `<div class="page"><div class="ex-stack">`;
+    group.forEach((d, j) => { html += renderCard(d, i + j, R, SVG_H); });
+    html += `</div></div>`;
+  }
+
+  document.getElementById('sortie').innerHTML = html;
+}
+
+/* =============================================================
+   ACTIONS
+============================================================= */
+function generateAll() {
+  const niveau   = document.getElementById('sel-niveau').value;
+  const nbSol    = parseInt(document.getElementById('sel-sol').value);
+  const nbBalls  = parseInt(document.getElementById('sel-nballs').value);
+  const nb       = Math.min(40, Math.max(2, parseInt(document.getElementById('inp-nb').value) || 6));
+  const perPage  = parseInt(document.getElementById('sel-perpage').value);
+  const ballsize = document.getElementById('sel-ballsize').value;
+
+  correctionMode = false;
+  document.getElementById('btn-corr').classList.remove('active');
+  document.getElementById('btn-corr').textContent = '👁 Correction';
+
+  const cfg  = CONFIG[niveau];
+  storedData = Array.from({length: nb}, () => genExercise(cfg, nbSol, nbBalls));
+  lastParams = { nb, nbSol, nbBalls, niveau, perPage, ballsize };
+  render();
+}
+
+function toggleCorrection() {
+  correctionMode = !correctionMode;
+  const btn = document.getElementById('btn-corr');
+  btn.classList.toggle('active', correctionMode);
+  btn.textContent = correctionMode ? '✏ Exercice' : '👁 Correction';
+  if (storedData.length) render();
+}
+
+generateAll();
+</script>
+<script src="libs/clis-arcade.js"></script>
+</body>
+</html>

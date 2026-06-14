@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Générateur d'opérations posées — CLIS Pouembout</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Segoe UI', Tahoma, sans-serif;
+    background: #f0f4f8;
+    color: #1a2733;
+    line-height: 1.5;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  /* ========== LAYOUT ========== */
+  .app {
+    display: grid;
+    grid-template-columns: 320px 1fr;
+    min-height: 100vh;
+  }
+
+  /* ========== SIDEBAR ========== */
+  .sidebar {
+    background: #2c4a6b;
+    color: white;
+    padding: 24px 20px;
+    box-shadow: 2px 0 10px rgba(0,0,0,0.1);
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    overflow-y: auto;
+  }
+  .sidebar h1 { font-size: 1.25rem; margin-bottom: 4px; color: #ffd54f; }
+  .sidebar .subtitle { font-size: 0.8rem; opacity: 0.7; margin-bottom: 24px; }
+  .sidebar h2 {
+    font-size: 0.95rem; margin: 20px 0 10px;
+    padding-bottom: 6px; border-bottom: 1px solid rgba(255,255,255,0.2);
+    color: #ffd54f;
+  }
+  .field { margin-bottom: 14px; }
+  .field label { display: block; font-size: 0.85rem; margin-bottom: 4px; opacity: 0.9; }
+  .field input[type="number"],
+  .field select {
+    width: 100%; padding: 8px 10px; border: none; border-radius: 6px;
+    background: rgba(255,255,255,0.95); color: #1a2733; font-size: 0.9rem;
+  }
+  .checkbox-row {
+    display: flex; align-items: center; gap: 8px;
+    padding: 6px 0; font-size: 0.9rem; cursor: pointer;
+  }
+  .checkbox-row input[type="checkbox"] { width: 18px; height: 18px; cursor: pointer; }
+  .range-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .btn {
+    width: 100%; padding: 12px; border: none; border-radius: 8px;
+    font-size: 1rem; font-weight: 600; cursor: pointer;
+    margin-top: 8px; transition: transform 0.1s;
+  }
+  .btn:active { transform: scale(0.98); }
+  .btn-primary { background: #ffd54f; color: #1a2733; }
+  .btn-primary:hover { background: #ffca28; }
+  .btn-secondary { background: rgba(255,255,255,0.15); color: white; }
+  .btn-secondary:hover { background: rgba(255,255,255,0.25); }
+
+  /* ========== APERÇU ========== */
+  .preview-wrap {
+    padding: 30px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 24px;
+    overflow-y: auto;
+  }
+
+  /* ========== FEUILLE A4 ========== */
+  .sheet {
+    width: 210mm;
+    min-height: 297mm;
+    background: white;
+    padding: 14mm 13mm 12mm 13mm;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.15);
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* ========== EN-TÊTE ========== */
+  .sheet-header {
+    display: flex; justify-content: space-between; align-items: flex-end;
+    margin-bottom: 6mm; padding-bottom: 4mm;
+    border-bottom: 2px solid #1a2733;
+    flex-shrink: 0;
+  }
+  .sheet-header .student-info { font-size: 13pt; }
+  .sheet-header .student-info span {
+    display: inline-block; border-bottom: 1.5px solid #1a2733;
+    min-width: 50mm; margin-right: 8mm;
+  }
+  .sheet-title { font-size: 15pt; font-weight: bold; text-align: right; }
+  .sheet-title .subtitle { font-size: 10pt; font-weight: normal; opacity: 0.6; }
+
+  /* ========== GRILLE (dynamique via JS) ========== */
+  .operations-grid {
+    display: grid;
+    flex: 1;
+    gap: 6mm;
+    align-items: stretch;
+  }
+
+  /* ========== UNE OPÉRATION ========== */
+  .op-cell {
+    border: 2px dashed #b0bec5;
+    border-radius: 6px;
+    padding: 6mm 4mm 4mm 4mm;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 0;
+  }
+  .op-num {
+    font-size: 10pt; font-weight: bold; color: #607d8b;
+    align-self: flex-start; margin-bottom: 4mm;
+  }
+  .op-table {
+    font-family: 'Courier New', Courier, monospace;
+    font-weight: bold; line-height: 1.4;
+    border-collapse: collapse;
+    /* font-size injecté dynamiquement par JS */
+  }
+  .op-table td { text-align: center; padding: 0; }
+  .op-table td.sign { text-align: left; padding-right: 2mm; }
+  .op-table tr.bar td { border-top: 2px solid #1a2733; height: 2mm; padding: 0; }
+  .op-table .dot { color: #b0bec5; }
+
+  /* ========== IMPRESSION ========== */
+  @media print {
+    * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+    body { background: white; margin: 0; }
+    .sidebar { display: none !important; }
+    .app { display: block; }
+    .preview-wrap { padding: 0; display: block; gap: 0; }
+
+    .sheet {
+      box-shadow: none;
+      width: 100%;
+      /* hauteur = A4 - marges @page (10mm × 2 = 20mm) → 277mm */
+      height: 277mm;
+      min-height: unset;
+      padding: 10mm 12mm 8mm 12mm;
+      margin: 0;
+      page-break-after: always;
+      break-after: page;
+      overflow: hidden;
+    }
+    .sheet:last-child { page-break-after: auto; break-after: auto; }
+
+    .sheet-header { flex-shrink: 0; border-bottom-color: #000 !important; }
+
+    .operations-grid {
+      flex: 1;
+      min-height: 0;
+      page-break-inside: avoid;
+      break-inside: avoid;
+    }
+    .op-cell {
+      min-height: 0;
+      page-break-inside: avoid;
+      break-inside: avoid;
+      border: 1.5px dashed #607d8b !important;
+    }
+    .op-table tr.bar td { border-top: 2px solid #000 !important; }
+    .op-table .dot { color: #455a64 !important; }
+    @page { size: A4; margin: 10mm; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- ===================== SIDEBAR ===================== -->
+  <aside class="sidebar">
+    <h1>Générateur d'opérations posées</h1>
+    <div class="subtitle">Taille auto selon nb d'exercices / page</div>
+
+    <h2>Niveau</h2>
+    <div class="field">
+      <label for="niveau">Préréglage classe</label>
+      <select id="niveau">
+        <option value="cp">CP — nombres jusqu'à 20</option>
+        <option value="cp-fin">CP fin d'année — jusqu'à 50</option>
+        <option value="ce1" selected>CE1 — jusqu'à 100</option>
+        <option value="ce1-fin">CE1 fin d'année — jusqu'à 999</option>
+        <option value="ce2">CE2 — jusqu'à 9999</option>
+        <option value="custom">Personnalisé ▼</option>
+      </select>
+    </div>
+    <div class="field">
+      <label>Plage des nombres</label>
+      <div class="range-row">
+        <input type="number" id="min" value="10" min="0" placeholder="Min">
+        <input type="number" id="max" value="99" min="1" placeholder="Max">
+      </div>
+    </div>
+
+    <h2>Types d'opérations</h2>
+    <label class="checkbox-row">
+      <input type="checkbox" id="op-add" checked> Additions (+)
+    </label>
+    <label class="checkbox-row">
+      <input type="checkbox" id="op-sub" checked> Soustractions (−)
+    </label>
+    <label class="checkbox-row">
+      <input type="checkbox" id="op-mul"> Multiplications (×) par 1 chiffre (2-9)
+    </label>
+
+    <h2>Mise en page</h2>
+    <div class="field">
+      <label for="per-page">Exercices par page (1 à 6)</label>
+      <select id="per-page">
+        <option value="1">1 — très grand</option>
+        <option value="2">2 — grand</option>
+        <option value="3">3 — moyen-grand</option>
+        <option value="4">4 — moyen</option>
+        <option value="5">5 — compact</option>
+        <option value="6" selected>6 — serré (3×2)</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="nb-pages">Nombre de pages</label>
+      <input type="number" id="nb-pages" value="1" min="1" max="20">
+    </div>
+
+    <h2>Options</h2>
+    <label class="checkbox-row">
+      <input type="checkbox" id="opt-retenues" checked> Autoriser les retenues
+    </label>
+    <label class="checkbox-row">
+      <input type="checkbox" id="opt-noneg" checked> Pas de résultat négatif
+    </label>
+
+    <button class="btn btn-primary" onclick="generate()">🔄 Nouvelle fiche</button>
+    <button class="btn btn-secondary" onclick="window.print()">🖨️ Imprimer</button>
+  </aside>
+
+  <!-- ===================== APERÇU ===================== -->
+  <main class="preview-wrap" id="preview-wrap">
+    <!-- généré en JS -->
+  </main>
+</div>
+
+<script>
+// ─── Utilitaires ───────────────────────────────────────────────
+const rand = (min, max) => Math.floor(Math.random() * (max - min + 1)) + min;
+
+function additionHasCarry(a, b) {
+  let ca = String(a).padStart(Math.max(String(a).length, String(b).length), '0');
+  let cb = String(b).padStart(ca.length, '0');
+  let carry = 0;
+  for (let i = ca.length - 1; i >= 0; i--) {
+    if (parseInt(ca[i]) + parseInt(cb[i]) + carry >= 10) return true;
+    carry = 0;
+  }
+  return false;
+}
+function subtractionHasBorrow(a, b) {
+  const ca = String(a).padStart(Math.max(String(a).length, String(b).length), '0');
+  const cb = String(b).padStart(ca.length, '0');
+  for (let i = ca.length - 1; i >= 0; i--)
+    if (parseInt(ca[i]) < parseInt(cb[i])) return true;
+  return false;
+}
+
+// ─── Modules opérations ────────────────────────────────────────
+const MODULES = {
+  addition: {
+    symbol: '+',
+    generate(min, max, allowCarry) {
+      let a, b, n = 0;
+      do { a = rand(min, max); b = rand(min, max); }
+      while (!allowCarry && additionHasCarry(a, b) && ++n < 200);
+      return { a, b, result: a + b };
+    }
+  },
+  subtraction: {
+    symbol: '−',
+    generate(min, max, allowBorrow, noNeg) {
+      let a, b, n = 0;
+      do {
+        a = rand(min, max); b = rand(min, max);
+        if (noNeg && b > a) [a, b] = [b, a];
+      } while (!allowBorrow && subtractionHasBorrow(a, b) && ++n < 200);
+      return { a, b, result: a - b };
+    }
+  },
+  multiplication: {
+    symbol: '×',
+    generate(min, max) {
+      return { a: rand(min, max), b: rand(2, 9), result: null };
+    }
+  }
+};
+
+// ─── Rendu HTML d'une opération posée ──────────────────────────
+function renderOperation(op, symbol, num, fs) {
+  const aStr = String(op.a);
+  const bStr = String(op.b);
+  const resStr = op.result !== null ? String(Math.abs(op.result)) : '';
+  const width = Math.max(aStr.length, bStr.length, resStr.length);
+  const cellW = `${fs * 0.65}mm`;
+
+  const emptyTd  = () => `<td style="min-width:${cellW}"></td>`;
+  const digitTd  = (ch) => `<td style="min-width:${cellW}">${ch}</td>`;
+  const dotTd    = () => `<td style="min-width:${cellW}"><span class="dot" style="font-size:${Math.round(fs*0.7)}pt">•</span></td>`;
+  const padCells = (str) => {
+    let html = '';
+    for (let i = 0; i < width - str.length; i++) html += emptyTd();
+    for (const c of str) html += digitTd(c);
+    return html;
+  };
+
+  const rowA   = `<tr><td class="sign" style="min-width:${fs*0.5}mm;font-size:${fs}pt"></td>${padCells(aStr)}</tr>`;
+  const rowB   = `<tr><td class="sign" style="min-width:${fs*0.5}mm;font-size:${fs}pt">${symbol}</td>${padCells(bStr)}</tr>`;
+  const rowBar = `<tr class="bar"><td colspan="${width + 1}"></td></tr>`;
+  let resCells = `<td class="sign" style="font-size:${fs}pt"></td>`;
+  for (let i = 0; i < width - resStr.length; i++) resCells += emptyTd();
+  for (let i = 0; i < (resStr.length || width); i++) resCells += dotTd();
+  const rowRes = `<tr>${resCells}</tr>`;
+
+  return `<div class="op-cell">
+    <div class="op-num">${num})</div>
+    <table class="op-table" style="font-size:${fs}pt">
+      ${rowA}${rowB}${rowBar}${rowRes}
+    </table>
+  </div>`;
+}
+
+// ─── Config grille selon nb/page ───────────────────────────────
+// cols, rows, font-size (pt)
+const GRID_CFG = {
+  1: { cols: 1, rows: 1, fs: 52 },
+  2: { cols: 2, rows: 1, fs: 38 },
+  3: { cols: 3, rows: 1, fs: 28 },
+  4: { cols: 2, rows: 2, fs: 28 },
+  5: { cols: 3, rows: 2, fs: 21 },
+  6: { cols: 3, rows: 2, fs: 22 },
+};
+
+// ─── Génération ────────────────────────────────────────────────
+function generate() {
+  const min      = parseInt(document.getElementById('min').value) || 0;
+  const max      = parseInt(document.getElementById('max').value) || 99;
+  const perPage  = parseInt(document.getElementById('per-page').value) || 6;
+  const nbPages  = Math.max(1, parseInt(document.getElementById('nb-pages').value) || 1);
+  const useAdd   = document.getElementById('op-add').checked;
+  const useSub   = document.getElementById('op-sub').checked;
+  const useMul   = document.getElementById('op-mul').checked;
+  const allowCarry = document.getElementById('opt-retenues').checked;
+  const noNeg    = document.getElementById('opt-noneg').checked;
+
+  const activeOps = [];
+  if (useAdd) activeOps.push('addition');
+  if (useSub) activeOps.push('subtraction');
+  if (useMul) activeOps.push('multiplication');
+  if (activeOps.length === 0) {
+    document.getElementById('preview-wrap').innerHTML =
+      '<div style="padding:40px;color:#888;font-size:14pt">Coche au moins un type d\'opération.</div>';
+    return;
+  }
+
+  const cfg = GRID_CFG[perPage] || GRID_CFG[6];
+  const { cols, rows, fs } = cfg;
+  const gridStyle = `grid-template-columns: repeat(${cols}, 1fr); grid-template-rows: repeat(${rows}, 1fr);`;
+
+  const labels = { addition: 'Additions', subtraction: 'Soustractions', multiplication: 'Multiplications' };
+  const subtitle = activeOps.map(o => labels[o]).join(', ');
+  const total = perPage * nbPages;
+
+  let allOps = [];
+  for (let i = 0; i < total; i++) {
+    const type = activeOps[i % activeOps.length];
+    let op;
+    if (type === 'addition')       op = MODULES.addition.generate(min, max, allowCarry);
+    else if (type === 'subtraction') op = MODULES.subtraction.generate(min, max, allowCarry, noNeg);
+    else                           op = MODULES.multiplication.generate(min, max);
+    allOps.push({ op, type, symbol: MODULES[type].symbol });
+  }
+
+  // Construire les pages
+  let pagesHtml = '';
+  for (let p = 0; p < nbPages; p++) {
+    const slice = allOps.slice(p * perPage, (p + 1) * perPage);
+    let gridHtml = '';
+    slice.forEach(({ op, symbol }, i) => {
+      gridHtml += renderOperation(op, symbol, p * perPage + i + 1, fs);
+    });
+    // Cellules vides si dernier page incomplète (cas 5/page)
+    for (let i = slice.length; i < perPage; i++) {
+      gridHtml += `<div class="op-cell" style="border-style:dotted;opacity:0.3"></div>`;
+    }
+
+    pagesHtml += `<section class="sheet">
+      <header class="sheet-header">
+        <div class="student-info">Nom : <span></span> Date : <span></span></div>
+        <div class="sheet-title">Calcul posé${nbPages > 1 ? ` <span style="font-size:11pt;font-weight:normal">· page ${p+1}/${nbPages}</span>` : ''}
+          <div class="subtitle">${subtitle}</div>
+        </div>
+      </header>
+      <div class="operations-grid" style="${gridStyle}">${gridHtml}</div>
+    </section>`;
+  }
+
+  document.getElementById('preview-wrap').innerHTML = pagesHtml;
+}
+
+// ─── Préréglages niveau ────────────────────────────────────────
+const PRESETS = {
+  'cp':      { min: 1,   max: 20,   add: true,  sub: true,  mul: false, carry: false },
+  'cp-fin':  { min: 5,   max: 50,   add: true,  sub: true,  mul: false, carry: true  },
+  'ce1':     { min: 10,  max: 99,   add: true,  sub: true,  mul: false, carry: true  },
+  'ce1-fin': { min: 50,  max: 999,  add: true,  sub: true,  mul: true,  carry: true  },
+  'ce2':     { min: 100, max: 9999, add: true,  sub: true,  mul: true,  carry: true  },
+};
+document.getElementById('niveau').addEventListener('change', e => {
+  const p = PRESETS[e.target.value];
+  if (!p) return;
+  document.getElementById('min').value = p.min;
+  document.getElementById('max').value = p.max;
+  document.getElementById('op-add').checked = p.add;
+  document.getElementById('op-sub').checked = p.sub;
+  document.getElementById('op-mul').checked = p.mul;
+  document.getElementById('opt-retenues').checked = p.carry;
+  generate();
+});
+
+generate();
+</script>
+<script src="libs/clis-arcade.js"></script>
+</body>
+</html>
